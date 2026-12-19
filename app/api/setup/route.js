@@ -1,46 +1,49 @@
 import { NextResponse } from 'next/server';
 import { getRequestSecret, checkSharedSecret } from '@/lib/auth';
 import { applyWebhook, removeWebhook } from '@/lib/webhook-setup';
-import { getConfig, storageConfigured } from '@/lib/config';
+import { getConfig } from '@/lib/runtime-config';
+import { storageConfigured } from '@/lib/config';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
+const NO_STORE = { 'Cache-Control': 'no-store' };
+
 async function runSetup(req, dropPendingUpdates) {
-  if (!checkSharedSecret(getRequestSecret(req))) {
+  if (!(await checkSharedSecret(getRequestSecret(req)))) {
     return NextResponse.json(
       {
         ok: false,
         error:
-          'Неверный секрет. Передайте ?secret=SETUP_SECRET или заголовок Authorization: Bearer <SETUP_SECRET>.',
+          'Неверный секрет. Передайте ?secret=SETUP_SECRET (или Authorization: Bearer <SETUP_SECRET>). Секрет настраивается в админке: «Настройки бота» → «Секрет настройки».',
       },
-      { status: 403 }
+      { status: 403, headers: NO_STORE }
     );
   }
-  const config = getConfig();
   try {
+    const config = await getConfig();
     const result = await applyWebhook({ dropPendingUpdates });
-    return NextResponse.json({
-      ok: true,
-      ...result,
-      storage: storageConfigured() ? 'redis' : 'memory',
-      warnings: [
-        ...(storageConfigured()
-          ? []
-          : ['Redis не настроен: данные не будут сохраняться на Vercel. Подключите Upstash Redis / Vercel KV.']),
-        ...(config.webhookSecret
-          ? []
-          : ['TELEGRAM_WEBHOOK_SECRET не задан — вебхук принимает запросы без проверки секрета.']),
-        ...(config.adminIds.length
-          ? []
-          : ['ADMIN_IDS не задан — доступ к веб-панели только по паролю ADMIN_PASSWORD.']),
-        ...(config.adminPassword ? [] : ['ADMIN_PASSWORD не задан — вход в панель из браузера недоступен.']),
-      ],
-    });
+    const redis = storageConfigured();
+    return NextResponse.json(
+      {
+        ok: true,
+        ...result,
+        storage: redis ? 'redis' : 'memory',
+        warnings: [
+          ...(redis
+            ? []
+            : ['Redis не настроен: данные не будут сохраняться на Vercel. Подключите Upstash Redis / Vercel KV.']),
+          ...(config.sources.botToken === 'none'
+            ? ['Токен бота не задан. Укажите его в админке: «Настройки бота».']
+            : []),
+        ],
+      },
+      { headers: NO_STORE }
+    );
   } catch (error) {
     return NextResponse.json(
       { ok: false, error: error?.description || error?.message || String(error) },
-      { status: 500 }
+      { status: 500, headers: NO_STORE }
     );
   }
 }
@@ -61,16 +64,16 @@ export async function POST(req) {
 }
 
 export async function DELETE(req) {
-  if (!checkSharedSecret(getRequestSecret(req))) {
-    return NextResponse.json({ ok: false, error: 'Неверный секрет.' }, { status: 403 });
+  if (!(await checkSharedSecret(getRequestSecret(req)))) {
+    return NextResponse.json({ ok: false, error: 'Неверный секрет.' }, { status: 403, headers: NO_STORE });
   }
   try {
     await removeWebhook();
-    return NextResponse.json({ ok: true, webhook: 'removed' });
+    return NextResponse.json({ ok: true, webhook: 'removed' }, { headers: NO_STORE });
   } catch (error) {
     return NextResponse.json(
       { ok: false, error: error?.description || error?.message || String(error) },
-      { status: 500 }
+      { status: 500, headers: NO_STORE }
     );
   }
 }

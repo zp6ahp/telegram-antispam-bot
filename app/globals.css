@@ -150,6 +150,26 @@ select {
   padding: 8px 11px;
   font-size: 16px;
 }
+.link-btn {
+  background: none;
+  border: none;
+  padding: 0;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+.link-btn:hover {
+  color: #8fb5ff;
+}
+.btn-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
 
 /* ---------- forms ---------- */
 
@@ -229,6 +249,55 @@ select {
   font-weight: 600;
   color: #c9d8f2;
   letter-spacing: 0.01em;
+}
+.label-opt {
+  font-weight: 400;
+  color: var(--muted-2);
+  font-size: 12px;
+}
+.login-form .field-label {
+  margin-top: 6px;
+}
+.login-form .field-hint {
+  margin-top: -4px;
+}
+.input-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+.input-row .input {
+  flex: 1;
+  min-width: 0;
+}
+.input-row .btn {
+  flex: 0 0 auto;
+  height: 42px;
+}
+.status-line {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+}
+.status-note {
+  font-size: 12.5px;
+  color: var(--muted);
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+.security-list {
+  margin: 0;
+  padding-left: 20px;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  font-size: 13.5px;
+  color: #c8d6ef;
+  line-height: 1.55;
+}
+.security-list li::marker {
+  color: var(--accent);
 }
 .field-hint {
   font-size: 12.5px;
@@ -345,6 +414,9 @@ select {
   backdrop-filter: blur(14px);
   text-align: center;
 }
+.login-card-wide {
+  max-width: 480px;
+}
 .login-logo {
   width: 68px;
   height: 68px;
@@ -389,15 +461,19 @@ select {
 }
 
 .alert {
+  display: block;
+  padding: 11px 14px;
+  border-radius: 11px;
+  font-size: 13.5px;
+  line-height: 1.55;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.page-alert .alert {
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
-  padding: 11px 14px;
-  border-radius: 11px;
-  font-size: 13.5px;
-  line-height: 1.45;
-  text-align: left;
 }
 .alert-warn {
   background: rgba(255, 181, 71, 0.1);
@@ -408,6 +484,24 @@ select {
   background: rgba(255, 92, 122, 0.1);
   border: 1px solid rgba(255, 92, 122, 0.32);
   color: #ffb3c2;
+}
+.alert-ok {
+  background: rgba(53, 211, 154, 0.1);
+  border: 1px solid rgba(53, 211, 154, 0.32);
+  color: #a9f1d8;
+}
+.alert-ok .status-note {
+  color: #9bd9c3;
+}
+.alert-warn .status-note {
+  color: #f3c986;
+}
+.alert-error .status-note {
+  color: #ffc2ce;
+}
+.alert .status-note code {
+  background: rgba(0, 0, 0, 0.25);
+  color: inherit;
 }
 .alert-close {
   background: none;
@@ -732,8 +826,8 @@ select {
 
 .tabs {
   display: flex;
-  gap: 6px;
-  padding: 0 28px;
+  gap: 2px;
+  padding: 0 20px;
   overflow-x: auto;
   border-bottom: 1px solid var(--border);
   background: rgba(7, 11, 20, 0.6);
@@ -745,14 +839,14 @@ select {
 .tab {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding: 13px 14px 12px;
+  gap: 5px;
+  padding: 13px 9px 12px;
   background: transparent;
   border: none;
   border-bottom: 2px solid transparent;
   color: var(--muted);
   font-weight: 600;
-  font-size: 13.5px;
+  font-size: 13px;
   cursor: pointer;
   white-space: nowrap;
   transition:

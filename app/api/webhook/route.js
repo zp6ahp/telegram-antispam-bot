@@ -1,14 +1,24 @@
-import { getConfig } from '@/lib/config';
+import { getConfig } from '@/lib/runtime-config';
+import { safeEqualStr } from '@/lib/config';
 import { handleUpdate } from '@/lib/bot';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
+const NO_STORE = { 'Cache-Control': 'no-store' };
+
 export async function POST(request) {
-  const { webhookSecret } = getConfig();
-  if (webhookSecret) {
+  let config;
+  try {
+    config = await getConfig();
+  } catch (error) {
+    console.error('[webhook] config error:', error?.message || error);
+    return new Response('service unavailable', { status: 503 });
+  }
+
+  if (config.webhookSecret) {
     const got = request.headers.get('x-telegram-bot-api-secret-token') || '';
-    if (got !== webhookSecret) {
+    if (!safeEqualStr(got, config.webhookSecret)) {
       return new Response('forbidden', { status: 403 });
     }
   }
@@ -17,17 +27,23 @@ export async function POST(request) {
   try {
     update = await request.json();
   } catch {
-    return Response.json({ ok: true });
+    return Response.json({ ok: true }, { headers: NO_STORE });
+  }
+
+  if (!config.botToken) {
+    // Токен ещё не настроен в панели — подтверждаем получение, чтобы Telegram не копил ретраи.
+    return Response.json({ ok: true, configured: false }, { headers: NO_STORE });
   }
 
   try {
     await handleUpdate(update);
   } catch (error) {
+    // Логируем только описание ошибки: грамМатические ошибки не содержат токен.
     console.error('[webhook] error:', error?.description || error?.message || error);
   }
-  return Response.json({ ok: true });
+  return Response.json({ ok: true }, { headers: NO_STORE });
 }
 
 export async function GET() {
-  return Response.json({ ok: true, service: 'telegram-antispam-bot' });
+  return Response.json({ ok: true, service: 'telegram-antispam-bot' }, { headers: NO_STORE });
 }

@@ -5,9 +5,12 @@ import {
   serializeSessionCookie,
   publicUser,
 } from '@/lib/auth';
+import { getConfig } from '@/lib/runtime-config';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
+
+const NO_STORE = { 'Cache-Control': 'no-store' };
 
 /**
  * Вход в панель через Telegram Mini App: клиент присылает initData,
@@ -24,20 +27,28 @@ export async function POST(req) {
   if (!body?.initData) {
     return NextResponse.json(
       { ok: false, error: 'Нужен initData Telegram Mini App. Откройте панель через кнопку в боте.' },
-      { status: 400 }
+      { status: 400, headers: NO_STORE }
     );
   }
 
-  const user = validateInitData(String(body.initData));
+  const config = await getConfig();
+  if (!config.botToken) {
+    return NextResponse.json(
+      { ok: false, error: 'Токен бота ещё не настроен в панели.' },
+      { status: 503, headers: NO_STORE }
+    );
+  }
+
+  const user = await validateInitData(String(body.initData));
   if (!user) {
     return NextResponse.json(
       { ok: false, error: 'Не удалось проверить данные Telegram. Откройте панель через кнопку в боте.' },
-      { status: 401 }
+      { status: 401, headers: NO_STORE }
     );
   }
 
-  const session = sessionFromTelegramUser(user);
-  const res = NextResponse.json({ ok: true, user: publicUser(session) });
+  const session = sessionFromTelegramUser(user, config);
+  const res = NextResponse.json({ ok: true, user: publicUser({ ...session, global: config.adminIds.includes(user.id) }) }, { headers: NO_STORE });
   res.headers.append('Set-Cookie', serializeSessionCookie(session));
   return res;
 }

@@ -8,11 +8,11 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 async function runCron(req) {
-  if (!checkSharedSecret(getRequestSecret(req))) {
+  if (!(await checkSharedSecret(getRequestSecret(req)))) {
     return NextResponse.json({ ok: false, error: 'forbidden' }, { status: 403 });
   }
   try {
-    const api = getApi();
+    const api = await getApi();
     const ids = await getChatIds();
     let processed = 0;
     const details = [];

@@ -1,13 +1,16 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import LoginScreen from './LoginScreen';
+import SetupScreen from './SetupScreen';
 import OverviewTab from './OverviewTab';
 import SettingsTabs from './SettingsTabs';
 import LogsTab from './LogsTab';
+import SystemTab from './SystemTab';
 
 const TABS = [
   { id: 'overview', icon: '📊', label: 'Обзор' },
+  { id: 'system', icon: '⚙️', label: 'Бот и доступ', globalOnly: true },
   { id: 'links', icon: '🔗', label: 'Ссылки' },
   { id: 'words', icon: '🚫', label: 'Стоп-слова' },
   { id: 'antiflood', icon: '🌊', label: 'Антифлуд' },
@@ -16,6 +19,32 @@ const TABS = [
   { id: 'warnings', icon: '⚠️', label: 'Предупреждения' },
   { id: 'logs', icon: '📜', label: 'Журнал' },
 ];
+
+const SETTINGS_TABS = ['links', 'words', 'antiflood', 'text', 'captcha', 'warnings'];
+
+function makeSysDraft(system) {
+  return {
+    botToken: '',
+    webhookSecret: '',
+    setupSecret: '',
+    newPassword: '',
+    newPasswordConfirm: '',
+    adminIds: (system?.adminIds || []).join('\n'),
+    appUrl: system?.appUrlPanel || '',
+  };
+}
+
+function randomSecretHex() {
+  const bytes = new Uint8Array(24);
+  if (typeof crypto !== 'undefined' && crypto.getRandomValues) {
+    crypto.getRandomValues(bytes);
+  } else {
+    for (let i = 0; i < bytes.length; i++) bytes[i] = Math.floor(Math.random() * 256);
+  }
+  return Array.from(bytes)
+    .map((b) => b.toString(16).padStart(2, '0'))
+    .join('');
+}
 
 let initPromise = null;
 
@@ -64,6 +93,26 @@ function initOnce() {
   return initPromise;
 }
 
+function NoChatsBlock({ onOpenSystem }) {
+  return (
+    <div className="empty-block">
+      <div className="empty-icon">👥</div>
+      <h2>Бот пока не добавлен в чаты</h2>
+      <p>
+        Добавьте бота в группу и выдайте ему права администратора (удаление сообщений, ограничение
+        участников, закрепление сообщений). После этого чат появится в списке слева.
+      </p>
+      <p>
+        Токен бота, секреты и доступ настраиваются на вкладке{' '}
+        <button type="button" className="link-btn" onClick={onOpenSystem}>
+          «Бот и доступ»
+        </button>
+        .
+      </p>
+    </div>
+  );
+}
+
 export default function AdminApp() {
   const [phase, setPhase] = useState('checking');
   const [user, setUser] = useState(null);
@@ -79,27 +128,114 @@ export default function AdminApp() {
   const [toast, setToast] = useState(null);
   const [notices, setNotices] = useState([]);
 
-  const dirty = Boolean(draft && chatData && JSON.stringify(draft) !== JSON.stringify(chatData.settings));
+  const [setupRequired, setSetupRequired] = useState(false);
+  const [setupCodeRequired, setSetupCodeRequired] = useState(false);
+  const [showLoginForm, setShowLoginForm] = useState(false);
+
+  const [system, setSystem] = useState(null);
+  const [sysDraft, setSysDraft] = useState(null);
+  const [webhookBusy, setWebhookBusy] = useState(false);
+
+  const systemRef = useRef(system);
+  systemRef.current = system;
+
+  const chatDirty = Boolean(draft && chatData && JSON.stringify(draft) !== JSON.stringify(chatData.settings));
+  const sysDirty = Boolean(
+    system &&
+      sysDraft &&
+      (Boolean(
+        sysDraft.botToken ||
+          sysDraft.webhookSecret ||
+          sysDraft.setupSecret ||
+          sysDraft.newPassword ||
+          sysDraft.newPasswordConfirm
+      ) ||
+        sysDraft.adminIds !== (system.adminIds || []).join('\n') ||
+        (sysDraft.appUrl || '') !== (system.appUrlPanel || ''))
+  );
+  const dirty = chatDirty || sysDirty;
 
   const showToast = (message, kind = 'ok') => setToast({ message, kind, id: Date.now() });
 
   useEffect(() => {
     if (!toast) return undefined;
-    const timer = setTimeout(() => setToast(null), 3400);
+    const timer = setTimeout(() => setToast(null), 3800);
     return () => clearTimeout(timer);
   }, [toast]);
+
+  async function loadSystem() {
+    try {
+      const res = await fetch('/api/admin/system', { cache: 'no-store' });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) {
+        setSystem(null);
+        setSysDraft(null);
+        return null;
+      }
+      setSystem(data.system);
+      setSysDraft(makeSysDraft(data.system));
+      return data.system;
+    } catch {
+      setSystem(null);
+      setSysDraft(null);
+      return null;
+    }
+  }
+
+  async function refreshSystem() {
+    try {
+      const res = await fetch('/api/admin/system', { cache: 'no-store' });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) {
+        if (res.status === 401 || res.status === 403) {
+          showToast(data.error || 'Доступ к настройкам бота потерян', 'error');
+        } else {
+          showToast(data.error || 'Не удалось обновить статус', 'error');
+        }
+        return;
+      }
+      const currentSystem = systemRef.current;
+      setSystem(data.system);
+      setSysDraft((prev) => {
+        if (!prev || !currentSystem) return makeSysDraft(data.system);
+        const hadEdits =
+          Boolean(
+            prev.botToken ||
+              prev.webhookSecret ||
+              prev.setupSecret ||
+              prev.newPassword ||
+              prev.newPasswordConfirm
+          ) ||
+          prev.adminIds !== (currentSystem.adminIds || []).join('\n') ||
+          (prev.appUrl || '') !== (currentSystem.appUrlPanel || '');
+        return hadEdits ? prev : makeSysDraft(data.system);
+      });
+    } catch {
+      showToast('Ошибка сети при обновлении статуса', 'error');
+    }
+  }
 
   async function loadMe(preferredChatId = null) {
     try {
       const res = await fetch('/api/auth/me', { cache: 'no-store' });
+      const data = await res.json().catch(() => ({}));
       if (res.status === 401) {
         setUser(null);
         setChats([]);
         setActiveChatId(null);
+        setChatData(null);
+        setDraft(null);
+        setSystem(null);
+        setSysDraft(null);
+        setShowLoginForm(false);
+        setSetupRequired(Boolean(data.setupRequired));
+        setSetupCodeRequired(Boolean(data.setupCodeRequired));
         setPhase('login');
+        if (!data.setupRequired) {
+          setNotices((prev) => (prev.length ? prev : [data.error || 'Не авторизован.']));
+        }
         return;
       }
-      const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.ok) {
         setUser(null);
         setPhase('login');
@@ -109,6 +245,13 @@ export default function AdminApp() {
       const list = data.chats || [];
       setUser(data.user);
       setChats(list);
+      setSetupRequired(false);
+      setShowLoginForm(false);
+      if (data.user.global) await loadSystem();
+      else {
+        setSystem(null);
+        setSysDraft(null);
+      }
       setPhase('ready');
 
       const params = new URLSearchParams(window.location.search);
@@ -123,6 +266,7 @@ export default function AdminApp() {
         setActiveChatId(null);
         setChatData(null);
         setDraft(null);
+        if (data.user.global && list.length === 0) setTab('system');
       }
     } catch {
       setUser(null);
@@ -131,7 +275,7 @@ export default function AdminApp() {
     }
   }
 
-  // Первичная инициализация: вход по токену из /settings или по initData Telegram WebApp
+  // Первичная инициализация: вход по initData Telegram WebApp
   useEffect(() => {
     let active = true;
     (async () => {
@@ -197,6 +341,14 @@ export default function AdminApp() {
     });
   };
 
+  const setSysField = (key, value) => {
+    setSysDraft((prev) => (prev ? { ...prev, [key]: value } : prev));
+  };
+
+  const generateSecret = (field) => {
+    setSysDraft((prev) => (prev ? { ...prev, [field]: randomSecretHex() } : prev));
+  };
+
   const selectChat = (id) => {
     setSidebarOpen(false);
     if (String(id) === String(activeChatId)) return;
@@ -206,29 +358,109 @@ export default function AdminApp() {
     setChatData(null);
     setDraft(null);
     setActiveChatId(id);
+    setTab((prev) => (prev === 'system' || prev === 'overview' ? 'overview' : prev));
+  };
+
+  const resetChanges = () => {
+    if (chatData) setDraft(chatData.settings);
+    if (system) setSysDraft(makeSysDraft(system));
   };
 
   const save = async () => {
-    if (!draft || !activeChatId || saving) return;
+    if (saving) return;
+    if (sysDirty && sysDraft) {
+      if (sysDraft.newPassword || sysDraft.newPasswordConfirm) {
+        if (sysDraft.newPassword.length < 8) {
+          showToast('Пароль должен быть не короче 8 символов', 'error');
+          setTab('system');
+          return;
+        }
+        if (sysDraft.newPassword !== sysDraft.newPasswordConfirm) {
+          showToast('Пароли не совпадают', 'error');
+          setTab('system');
+          return;
+        }
+      }
+    }
     setSaving(true);
     try {
-      const res = await fetch(`/api/admin/chats/${activeChatId}`, {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ settings: draft }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok || !data.ok) {
-        showToast(data.error || 'Не удалось сохранить настройки', 'error');
-        return;
+      let savedSystem = null;
+      if (sysDirty && system && sysDraft) {
+        const payload = {
+          adminIds: sysDraft.adminIds,
+          appUrl: sysDraft.appUrl,
+        };
+        if (sysDraft.botToken.trim()) payload.botToken = sysDraft.botToken.trim();
+        if (sysDraft.webhookSecret.trim()) payload.webhookSecret = sysDraft.webhookSecret.trim();
+        if (sysDraft.setupSecret.trim()) payload.setupSecret = sysDraft.setupSecret.trim();
+        if (sysDraft.newPassword) payload.newPassword = sysDraft.newPassword;
+
+        const res = await fetch('/api/admin/system', {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.ok) {
+          showToast(data.error || 'Не удалось сохранить настройки бота', 'error');
+          setTab('system');
+          return;
+        }
+        setSystem(data.system);
+        setSysDraft(makeSysDraft(data.system));
+        savedSystem = data;
       }
-      setDraft(data.settings);
-      setChatData((prev) => (prev ? { ...prev, settings: data.settings } : prev));
-      showToast('Настройки сохранены');
+
+      if (chatDirty && draft && activeChatId) {
+        const res = await fetch(`/api/admin/chats/${activeChatId}`, {
+          method: 'PUT',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ settings: draft }),
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok || !data.ok) {
+          showToast(data.error || 'Не удалось сохранить настройки чата', 'error');
+          return;
+        }
+        setDraft(data.settings);
+        setChatData((prev) => (prev ? { ...prev, settings: data.settings } : prev));
+      }
+
+      if (savedSystem) {
+        const wr = savedSystem.webhookResult;
+        if (wr && wr.ok) {
+          showToast('Настройки сохранены, вебхук применён');
+        } else if (wr && !wr.skipped && wr.message) {
+          showToast(`Настройки сохранены, но вебхук не применён: ${wr.message}`, 'error');
+        } else {
+          showToast('Настройки бота сохранены');
+        }
+      } else {
+        showToast('Настройки сохранены');
+      }
     } catch {
       showToast('Ошибка сети при сохранении', 'error');
     } finally {
       setSaving(false);
+    }
+  };
+
+  const applyWebhook = async () => {
+    if (webhookBusy) return;
+    setWebhookBusy(true);
+    try {
+      const res = await fetch('/api/admin/system/webhook', { method: 'POST' });
+      const data = await res.json().catch(() => ({}));
+      if (data.system) setSystem(data.system);
+      if (res.ok && data.ok) {
+        showToast('Вебхук применён');
+      } else {
+        showToast(data.error || 'Не удалось применить вебхук', 'error');
+      }
+    } catch {
+      showToast('Ошибка сети при применении вебхука', 'error');
+    } finally {
+      setWebhookBusy(false);
     }
   };
 
@@ -242,7 +474,7 @@ export default function AdminApp() {
         showToast(data.error || 'Не удалось обновить данные', 'error');
         return;
       }
-      if (!dirty) setDraft(data.chat.settings);
+      if (!chatDirty) setDraft(data.chat.settings);
       setChatData(data.chat);
     } catch {
       showToast('Ошибка сети при обновлении', 'error');
@@ -262,6 +494,8 @@ export default function AdminApp() {
     setActiveChatId(null);
     setChatData(null);
     setDraft(null);
+    setSystem(null);
+    setSysDraft(null);
     setNotices([]);
     setSidebarOpen(false);
     setPhase('login');
@@ -271,6 +505,19 @@ export default function AdminApp() {
     setNotices([]);
     setPhase('checking');
     await loadMe();
+  };
+
+  const handleSetupDone = async (result) => {
+    setNotices([]);
+    setPhase('checking');
+    await loadMe();
+    if (result?.webhookResult?.ok) {
+      showToast('Настройка завершена, вебхук применён');
+    } else if (result?.webhookResult && !result.webhookResult.skipped && result.webhookResult.message) {
+      showToast(`Панель настроена. Вебхук: ${result.webhookResult.message}`, 'error');
+    } else {
+      showToast('Панель настроена');
+    }
   };
 
   if (phase === 'checking') {
@@ -283,8 +530,24 @@ export default function AdminApp() {
   }
 
   if (phase === 'login') {
+    if (setupRequired && !showLoginForm) {
+      return (
+        <SetupScreen
+          setupCodeRequired={setupCodeRequired}
+          onDone={handleSetupDone}
+          onSwitchToLogin={() => setShowLoginForm(true)}
+        />
+      );
+    }
     return <LoginScreen onLoggedIn={handleLoggedIn} notice={notices[0]} />;
   }
+
+  const visibleTabs = TABS.filter((t) => !t.globalOnly || user?.global);
+  const activeTab = visibleTabs.some((t) => t.id === tab) ? tab : 'overview';
+  const renderTabs = Boolean(draft && chatData) || Boolean(user?.global && system);
+  const onSystemTab = activeTab === 'system' && Boolean(user?.global);
+  const showChatChrome = Boolean(draft && chatData) || (Boolean(user?.global) && Boolean(system));
+  const noChats = !draft || !chatData;
 
   return (
     <div className="app-shell">
@@ -329,7 +592,7 @@ export default function AdminApp() {
               <div className="user-name">{user?.name}</div>
               <div className="user-role">
                 {user?.via === 'password'
-                  ? 'Вход по паролю'
+                  ? 'Администратор (пароль)'
                   : user?.global
                     ? 'Администратор бота'
                     : 'Администратор чата'}
@@ -354,7 +617,12 @@ export default function AdminApp() {
               >
                 ☰
               </button>
-              {chatData ? (
+              {onSystemTab ? (
+                <div className="page-heading">
+                  <h1 className="page-title">Настройки бота</h1>
+                  <div className="page-sub">Токен, секреты, доступ и вебхук</div>
+                </div>
+              ) : chatData && !noChats ? (
                 <div className="page-heading">
                   <h1 className="page-title">{chatData.info.title}</h1>
                   <div className="page-sub">
@@ -372,25 +640,25 @@ export default function AdminApp() {
             </div>
             <div className="topbar-actions">
               {dirty && <span className="unsaved">● не сохранено</span>}
-              {draft && (
-                <button
-                  type="button"
-                  className="btn btn-ghost"
-                  onClick={() => setDraft(chatData.settings)}
-                  disabled={!dirty || saving}
-                >
-                  Сбросить
-                </button>
-              )}
-              {draft && (
-                <button
-                  type="button"
-                  className="btn btn-primary"
-                  onClick={save}
-                  disabled={!dirty || saving}
-                >
-                  {saving ? 'Сохранение…' : 'Сохранить'}
-                </button>
+              {showChatChrome && (
+                <>
+                  <button
+                    type="button"
+                    className="btn btn-ghost"
+                    onClick={resetChanges}
+                    disabled={!dirty || saving}
+                  >
+                    Сбросить
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-primary"
+                    onClick={save}
+                    disabled={!dirty || saving}
+                  >
+                    {saving ? 'Сохранение…' : 'Сохранить'}
+                  </button>
+                </>
               )}
             </div>
           </header>
@@ -407,14 +675,14 @@ export default function AdminApp() {
           </div>
         )}
 
-        {draft && chatData ? (
+        {renderTabs ? (
           <>
             <nav className="tabs" aria-label="Разделы настроек">
-              {TABS.map((t) => (
+              {visibleTabs.map((t) => (
                 <button
                   key={t.id}
                   type="button"
-                  className={`tab ${tab === t.id ? 'active' : ''}`}
+                  className={`tab ${activeTab === t.id ? 'active' : ''}`}
                   onClick={() => setTab(t.id)}
                 >
                   <span className="tab-icon">{t.icon}</span> {t.label}
@@ -422,37 +690,63 @@ export default function AdminApp() {
               ))}
             </nav>
             <div className="content">
-              {tab === 'overview' && (
-                <OverviewTab chatData={chatData} draft={draft} setField={setField} onTab={setTab} />
-              )}
-              {tab === 'logs' && (
-                <LogsTab logs={chatData.logs} onRefresh={refreshChat} loading={refreshing} />
-              )}
-              {!['overview', 'logs'].includes(tab) && (
-                <SettingsTabs tab={tab} draft={draft} setField={setField} />
-              )}
+              {activeTab === 'system' &&
+                (system && sysDraft ? (
+                  <SystemTab
+                    system={system}
+                    sysDraft={sysDraft}
+                    setSysField={setSysField}
+                    onGenerateSecret={generateSecret}
+                    onApplyWebhook={applyWebhook}
+                    onRefresh={refreshSystem}
+                    webhookBusy={webhookBusy}
+                  />
+                ) : (
+                  <div className="empty-block">
+                    <div className="empty-icon">⚠️</div>
+                    <h2>Не удалось загрузить настройки бота</h2>
+                    <p>
+                      Проверьте подключение хранилища (Redis) и доступность приложения, затем
+                      попробуйте ещё раз.
+                    </p>
+                    <div className="btn-row" style={{ justifyContent: 'center', marginTop: 14 }}>
+                      <button type="button" className="btn btn-ghost" onClick={refreshSystem}>
+                        Повторить
+                      </button>
+                    </div>
+                  </div>
+                ))}
+
+              {activeTab === 'overview' &&
+                (draft && chatData ? (
+                  <OverviewTab chatData={chatData} draft={draft} setField={setField} onTab={setTab} />
+                ) : (
+                  <NoChatsBlock onOpenSystem={() => setTab('system')} />
+                ))}
+
+              {activeTab === 'logs' &&
+                (draft && chatData ? (
+                  <LogsTab logs={chatData.logs} onRefresh={refreshChat} loading={refreshing} />
+                ) : (
+                  <NoChatsBlock onOpenSystem={() => setTab('system')} />
+                ))}
+
+              {SETTINGS_TABS.includes(activeTab) &&
+                (draft ? (
+                  <SettingsTabs tab={activeTab} draft={draft} setField={setField} />
+                ) : (
+                  <NoChatsBlock onOpenSystem={() => setTab('system')} />
+                ))}
             </div>
           </>
-        ) : !chats.length ? (
-          <div className="content">
-            <div className="empty-block">
-              <div className="empty-icon">👥</div>
-              <h2>Бот пока не добавлен в чаты</h2>
-              <p>
-                Добавьте бота в группу и выдайте ему права администратора (удаление сообщений,
-                ограничение участников, закрепление сообщений). После этого чат появится в списке
-                слева.
-              </p>
-              <p>
-                Затем откройте панель заново командой <code>/admin</code> в личном чате с ботом или
-                обновите страницу.
-              </p>
-            </div>
-          </div>
         ) : chatLoading ? (
           <div className="loading-block">
             <div className="spinner" />
             <span>Загрузка чата…</span>
+          </div>
+        ) : !chats.length ? (
+          <div className="content">
+            <NoChatsBlock onOpenSystem={() => setTab('system')} />
           </div>
         ) : (
           <div className="content">
