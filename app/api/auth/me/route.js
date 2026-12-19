@@ -17,8 +17,8 @@ export async function GET(req) {
         ok: false,
         error: setupRequired ? 'Требуется первичная настройка панели.' : 'Не авторизован.',
         setupRequired,
-        // Код настройки требуется, только если задан SETUP_SECRET/CRON_SECRET в окружении
-        setupCodeRequired: Boolean(config.sources.setupSecret === 'env'),
+        // Мастер первого запуска всегда запрашивает код первого входа (по умолчанию 2468)
+        setupCodeRequired: setupRequired,
         passwordConfigured: Boolean(config.adminPasswordSet || config.envAdminPasswordSet),
       },
       { status: 401, headers: NO_STORE }

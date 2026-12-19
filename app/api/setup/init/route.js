@@ -5,7 +5,7 @@ import {
   initFirstConfig,
 } from '@/lib/runtime-config';
 import {
-  getEnvSetupSecret,
+  getFirstRunPassword,
   isValidPassword,
   parseAdminIdsInput,
   safeEqualStr,
@@ -63,11 +63,12 @@ export async function POST(req) {
     return NextResponse.json({ ok: false, error: 'Ожидается JSON.' }, { status: 400, headers: NO_STORE });
   }
 
-  // Если в окружении явно задан SETUP_SECRET/CRON_SECRET — требуем его для первичной настройки.
-  const requiredCode = getEnvSetupSecret();
-  if (requiredCode && !safeEqualStr(body.setupCode || '', requiredCode)) {
+  // Код первого входа: по умолчанию 2468 (FIRST_RUN_PASSWORD → SETUP_SECRET/CRON_SECRET → 2468).
+  const requiredCode = getFirstRunPassword();
+  const providedCode = String(body.setupCode ?? '').trim();
+  if (!safeEqualStr(providedCode, requiredCode)) {
     return NextResponse.json(
-      { ok: false, error: 'Неверный код настройки (SETUP_SECRET из переменных окружения).' },
+      { ok: false, error: 'Неверный код первого входа.' },
       { status: 403, headers: NO_STORE }
     );
   }

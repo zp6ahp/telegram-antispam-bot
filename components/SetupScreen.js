@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 
-export default function SetupScreen({ setupCodeRequired, onDone, onSwitchToLogin }) {
+export default function SetupScreen({ onDone, onSwitchToLogin }) {
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [adminIds, setAdminIds] = useState('');
@@ -20,6 +20,10 @@ export default function SetupScreen({ setupCodeRequired, onDone, onSwitchToLogin
     }
     if (password !== confirm) {
       setError('Пароли не совпадают.');
+      return;
+    }
+    if (!setupCode.trim()) {
+      setError('Введите код первого входа.');
       return;
     }
     setBusy(true);
@@ -52,9 +56,10 @@ export default function SetupScreen({ setupCodeRequired, onDone, onSwitchToLogin
         </p>
 
         <div className="alert alert-warn">
-          ⚠️ На свежем деплое завершите настройку сразу после публикации: до этого момента страница
-          доступна тому, кто первым откроет адрес. Для дополнительной защиты задайте переменную
-          окружения <code>SETUP_SECRET</code>.
+          ⚠️ Код первого входа по умолчанию — <code>2468</code>, он описан в документации. Чтобы
+          посторонний не смог им воспользоваться, задайте свой код через{' '}
+          <code>FIRST_RUN_PASSWORD</code> (или <code>SETUP_SECRET</code>) в переменных окружения и
+          завершите настройку сразу после деплоя.
         </div>
 
         <form onSubmit={submit} className="login-form">
@@ -120,25 +125,23 @@ export default function SetupScreen({ setupCodeRequired, onDone, onSwitchToLogin
             а вебхук настроится автоматически. Позже его можно задать в панели.
           </div>
 
-          {setupCodeRequired && (
-            <>
-              <label className="field-label" htmlFor="setup-code">
-                Код настройки
-              </label>
-              <input
-                id="setup-code"
-                className="input mono"
-                type="password"
-                value={setupCode}
-                onChange={(e) => setSetupCode(e.target.value)}
-                placeholder="SETUP_SECRET из переменных окружения"
-                autoComplete="off"
-              />
-              <div className="field-hint">
-                В окружении задан SETUP_SECRET — без него первичная настройка недоступна.
-              </div>
-            </>
-          )}
+          <label className="field-label" htmlFor="setup-code">
+            Код первого входа
+          </label>
+          <input
+            id="setup-code"
+            className="input mono"
+            type="password"
+            value={setupCode}
+            onChange={(e) => setSetupCode(e.target.value)}
+            placeholder="2468"
+            autoComplete="off"
+          />
+          <div className="field-hint">
+            По умолчанию — <code>2468</code> (если не задана переменная окружения{' '}
+            <code>FIRST_RUN_PASSWORD</code> или <code>SETUP_SECRET</code>). Код действует только до
+            завершения первичной настройки.
+          </div>
 
           {error && <div className="alert alert-error">{error}</div>}
 

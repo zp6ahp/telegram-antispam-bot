@@ -129,7 +129,6 @@ export default function AdminApp() {
   const [notices, setNotices] = useState([]);
 
   const [setupRequired, setSetupRequired] = useState(false);
-  const [setupCodeRequired, setSetupCodeRequired] = useState(false);
   const [showLoginForm, setShowLoginForm] = useState(false);
 
   const [system, setSystem] = useState(null);
@@ -229,7 +228,6 @@ export default function AdminApp() {
         setSysDraft(null);
         setShowLoginForm(false);
         setSetupRequired(Boolean(data.setupRequired));
-        setSetupCodeRequired(Boolean(data.setupCodeRequired));
         setPhase('login');
         if (!data.setupRequired) {
           setNotices((prev) => (prev.length ? prev : [data.error || 'Не авторизован.']));
@@ -533,7 +531,6 @@ export default function AdminApp() {
     if (setupRequired && !showLoginForm) {
       return (
         <SetupScreen
-          setupCodeRequired={setupCodeRequired}
           onDone={handleSetupDone}
           onSwitchToLogin={() => setShowLoginForm(true)}
         />
