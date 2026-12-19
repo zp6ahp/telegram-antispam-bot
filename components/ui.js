@@ -1,0 +1,122 @@
+'use client';
+
+export function Card({ title, subtitle, children, actions, className = '' }) {
+  const hasHead = Boolean(title || actions);
+  return (
+    <section className={`card ${className}`}>
+      {hasHead && (
+        <div className="card-head">
+          <div className="card-head-text">
+            {title && <h2 className="card-title">{title}</h2>}
+            {subtitle && <p className="card-sub">{subtitle}</p>}
+          </div>
+          {actions && <div className="card-actions">{actions}</div>}
+        </div>
+      )}
+      <div className="card-body">{children}</div>
+    </section>
+  );
+}
+
+export function Toggle({ label, hint, checked, onChange, disabled = false }) {
+  return (
+    <label className={`toggle ${disabled ? 'is-disabled' : ''}`}>
+      <span className="toggle-text">
+        <span className="toggle-label">{label}</span>
+        {hint && <span className="toggle-hint">{hint}</span>}
+      </span>
+      <input
+        type="checkbox"
+        checked={Boolean(checked)}
+        onChange={(e) => onChange(e.target.checked)}
+        disabled={disabled}
+      />
+      <span className="switch" aria-hidden="true" />
+    </label>
+  );
+}
+
+export function Field({ label, hint, children }) {
+  return (
+    <div className="field">
+      {label && <div className="field-label">{label}</div>}
+      {children}
+      {hint && <div className="field-hint">{hint}</div>}
+    </div>
+  );
+}
+
+export function TextInput({ value, onChange, placeholder, type = 'text', mono = false }) {
+  return (
+    <input
+      className={`input ${mono ? 'mono' : ''}`}
+      type={type}
+      value={value ?? ''}
+      placeholder={placeholder}
+      onChange={(e) => onChange(e.target.value)}
+      autoComplete="off"
+      spellCheck={false}
+    />
+  );
+}
+
+export function NumberInput({ value, onChange, min, max, step = 1, suffix }) {
+  return (
+    <div className="num-wrap">
+      <input
+        className="input num"
+        type="number"
+        inputMode="numeric"
+        value={value ?? ''}
+        min={min}
+        max={max}
+        step={step}
+        onChange={(e) => {
+          const v = e.target.value;
+          onChange(v === '' ? '' : Number(v));
+        }}
+      />
+      {suffix && <span className="num-suffix">{suffix}</span>}
+    </div>
+  );
+}
+
+export function TextArea({ value, onChange, rows = 5, placeholder, mono = false }) {
+  return (
+    <textarea
+      className={`input textarea ${mono ? 'mono' : ''}`}
+      rows={rows}
+      value={value ?? ''}
+      placeholder={placeholder}
+      onChange={(e) => onChange(e.target.value)}
+      spellCheck={false}
+    />
+  );
+}
+
+export function Select({ value, onChange, options }) {
+  return (
+    <div className="select-wrap">
+      <select className="input select" value={value ?? ''} onChange={(e) => onChange(e.target.value)}>
+        {options.map((o) => (
+          <option key={o.value} value={o.value}>
+            {o.label}
+          </option>
+        ))}
+      </select>
+      <span className="select-arrow" aria-hidden="true">
+        ▾
+      </span>
+    </div>
+  );
+}
+
+export function StatCard({ icon, label, value, tone = 'default' }) {
+  return (
+    <div className={`stat-card tone-${tone}`}>
+      <div className="stat-icon">{icon}</div>
+      <div className="stat-value">{Number(value || 0).toLocaleString('ru-RU')}</div>
+      <div className="stat-label">{label}</div>
+    </div>
+  );
+}
