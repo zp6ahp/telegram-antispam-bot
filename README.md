@@ -4,6 +4,11 @@
 из GitHub, настройки хранит в Upstash Redis (Vercel KV), а админка открывается как
 Telegram Mini App прямо из чата с ботом (или в браузере по паролю).
 
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fzp6ahp%2Ftelegram-antispam-bot&env=BOT_TOKEN,TELEGRAM_WEBHOOK_SECRET,ADMIN_IDS,ADMIN_PASSWORD,SETUP_SECRET,UPSTASH_REDIS_REST_URL,UPSTASH_REDIS_REST_TOKEN&envDescription=Telegram%20bot%20token%2C%20admin%20access%20and%20Upstash%20Redis%20REST%20credentials)
+
+> После импорта в Vercel не забудьте выполнить шаг 4 — открыть `/api/setup?secret=…`,
+> чтобы Telegram начал присылать обновления на ваш домен.
+
 ## Возможности
 
 - **Фильтр ссылок** — `http(s)://`, домены без протокола, `www.`, инвайт-ссылки
