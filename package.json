@@ -6,7 +6,7 @@
   "description": "Telegram-бот-антиспам с полной модерацией чатов и веб-админкой на Vercel",
   "license": "MIT",
   "engines": {
-    "node": ">=20.9.0"
+    "node": "26.x"
   },
   "scripts": {
     "dev": "next dev",
