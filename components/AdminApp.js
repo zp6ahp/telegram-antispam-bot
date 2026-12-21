@@ -7,21 +7,29 @@ import OverviewTab from './OverviewTab';
 import SettingsTabs from './SettingsTabs';
 import LogsTab from './LogsTab';
 import SystemTab from './SystemTab';
+import AdsTab from './AdsTab';
 
-const TABS = [
-  { id: 'overview', icon: '📊', label: 'Обзор' },
-  { id: 'system', icon: '⚙️', label: 'Бот и доступ', globalOnly: true },
-  { id: 'links', icon: '🔗', label: 'Ссылки' },
-  { id: 'words', icon: '🚫', label: 'Стоп-слова' },
-  { id: 'antiflood', icon: '🌊', label: 'Антифлуд' },
-  { id: 'text', icon: '🔠', label: 'КАПС и эмодзи' },
-  { id: 'captcha', icon: '🤖', label: 'Капча' },
-  { id: 'newbies', icon: '🧪', label: 'Новички и базы' },
-  { id: 'warnings', icon: '⚠️', label: 'Предупреждения' },
-  { id: 'logs', icon: '📜', label: 'Журнал' },
+const GROUPS = [
+  { id: 'main', icon: '⚙️', label: 'Основные' },
+  { id: 'antispam', icon: '🛡️', label: 'Антиспам' },
+  { id: 'ads', icon: '📣', label: 'Реклама', globalOnly: true },
 ];
 
-const SETTINGS_TABS = ['links', 'words', 'antiflood', 'text', 'captcha', 'newbies', 'warnings'];
+const TABS = [
+  { id: 'system', group: 'main', icon: '⚙️', label: 'Бот и доступ', globalOnly: true },
+  { id: 'rules', group: 'main', icon: '📜', label: 'Правила и приветствие' },
+  { id: 'logs', group: 'main', icon: '🗂️', label: 'Журнал' },
+  { id: 'links', group: 'antispam', icon: '🔗', label: 'Ссылки' },
+  { id: 'words', group: 'antispam', icon: '🚫', label: 'Стоп-слова' },
+  { id: 'antiflood', group: 'antispam', icon: '🌊', label: 'Антифлуд и дубли' },
+  { id: 'text', group: 'antispam', icon: '🔠', label: 'КАПС, эмодзи, пересылки' },
+  { id: 'captcha', group: 'antispam', icon: '🤖', label: 'Капча' },
+  { id: 'newbies', group: 'antispam', icon: '🧪', label: 'Новички и базы' },
+  { id: 'warnings', group: 'antispam', icon: '⚠️', label: 'Предупреждения' },
+  { id: 'ads', group: 'ads', icon: '📣', label: 'Посты и расписание', globalOnly: true },
+];
+
+const SETTINGS_TABS = ['rules', 'links', 'words', 'antiflood', 'text', 'captcha', 'newbies', 'warnings'];
 
 function makeSysDraft(system) {
   return {
@@ -529,6 +537,7 @@ export default function AdminApp() {
     setSysDraft(null);
     setNotices([]);
     setSidebarOpen(false);
+    setTab('overview');
     setPhase('login');
   };
 
@@ -573,8 +582,17 @@ export default function AdminApp() {
   }
 
   const visibleTabs = TABS.filter((t) => !t.globalOnly || user?.global);
-  const sectionTabs = visibleTabs.filter((t) => t.id !== 'overview');
-  const activeTab = visibleTabs.some((t) => t.id === tab) ? tab : 'overview';
+  const visibleGroups = GROUPS.filter((g) => !g.globalOnly || user?.global);
+  const activeTab = tab === 'overview' || visibleTabs.some((t) => t.id === tab) ? tab : 'overview';
+  const activeGroup =
+    activeTab === 'overview' ? null : visibleTabs.find((t) => t.id === activeTab)?.group || null;
+  const groupTabs = activeGroup ? visibleTabs.filter((t) => t.group === activeGroup) : [];
+  const openGroup = (groupId) => {
+    const tabs = visibleTabs.filter((t) => t.group === groupId);
+    if (!tabs.length) return;
+    if (activeGroup === groupId && tabs.some((t) => t.id === activeTab)) return;
+    setTab(tabs[0].id);
+  };
   const renderTabs = Boolean(draft && chatData) || Boolean(user?.global && system);
   const onSystemTab = activeTab === 'system' && Boolean(user?.global);
   const showChatChrome = Boolean(draft && chatData) || (Boolean(user?.global) && Boolean(system));
@@ -744,22 +762,40 @@ export default function AdminApp() {
 
         {renderTabs ? (
           <>
-            <nav className="section-nav" aria-label="Разделы настроек">
-              {sectionTabs.map((t) => (
+            <nav className="group-nav" aria-label="Разделы">
+              {visibleGroups.map((g) => (
                 <button
-                  key={t.id}
+                  key={g.id}
                   type="button"
-                  className={`section-btn ${activeTab === t.id ? 'active' : ''}`}
-                  onClick={() => setTab(t.id)}
-                  aria-current={activeTab === t.id ? 'page' : undefined}
+                  className={`group-btn ${activeGroup === g.id ? 'active' : ''}`}
+                  onClick={() => openGroup(g.id)}
+                  aria-current={activeGroup === g.id ? 'true' : undefined}
                 >
                   <span className="tab-icon" aria-hidden="true">
-                    {t.icon}
+                    {g.icon}
                   </span>
-                  <span>{t.label}</span>
+                  <span>{g.label}</span>
                 </button>
               ))}
             </nav>
+            {activeGroup && groupTabs.length > 0 && (
+              <nav className="section-nav" aria-label="Подразделы">
+                {groupTabs.map((t) => (
+                  <button
+                    key={t.id}
+                    type="button"
+                    className={`section-btn ${activeTab === t.id ? 'active' : ''}`}
+                    onClick={() => setTab(t.id)}
+                    aria-current={activeTab === t.id ? 'page' : undefined}
+                  >
+                    <span className="tab-icon" aria-hidden="true">
+                      {t.icon}
+                    </span>
+                    <span>{t.label}</span>
+                  </button>
+                ))}
+              </nav>
+            )}
             <div className="content">
               {activeTab === 'system' &&
                 (system && sysDraft ? (
@@ -801,6 +837,20 @@ export default function AdminApp() {
                 ) : (
                   <NoChatsBlock onOpenSystem={() => setTab('system')} />
                 ))}
+
+              {activeTab === 'ads' &&
+                (user?.global ? (
+                  draft && chatData ? (
+                    <AdsTab chatId={chatData.info.id} chatTitle={chatData.info.title} />
+                  ) : chatLoading ? (
+                    <div className="loading-block">
+                      <div className="spinner" />
+                      <span>Загрузка чата…</span>
+                    </div>
+                  ) : (
+                    <NoChatsBlock onOpenSystem={() => setTab('system')} />
+                  )
+                ) : null)}
 
               {SETTINGS_TABS.includes(activeTab) &&
                 (draft ? (
