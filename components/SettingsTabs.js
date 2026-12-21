@@ -92,111 +92,12 @@ export default function SettingsTabs({ tab, draft, setField }) {
     );
   }
 
-  if (tab === 'antiflood') {
-    return (
-      <div className="stack">
-        <Card
-          title="🌊 Антифлуд"
-          subtitle="Срабатывает, когда пользователь отправляет слишком много сообщений за короткое время."
-        >
-          <Toggle
-            label="Антифлуд включён"
-            checked={draft.flood.enabled}
-            onChange={(v) => setField('flood.enabled', v)}
-          />
-          <div className="form-grid">
-            <Field label="Количество сообщений" hint="Сколько сообщений за окно считаются флудом">
-              <NumberInput
-                value={draft.flood.count}
-                min={2}
-                max={100}
-                suffix="шт."
-                onChange={(v) => setField('flood.count', v)}
-              />
-            </Field>
-            <Field label="Окно времени" hint="Промежуток, в котором считаются сообщения">
-              <NumberInput
-                value={draft.flood.windowSec}
-                min={1}
-                max={300}
-                suffix="сек"
-                onChange={(v) => setField('flood.windowSec', v)}
-              />
-            </Field>
-            <Field label="Действие при нарушении">
-              <ActionSelect value={draft.flood.action} onChange={(v) => setField('flood.action', v)} />
-            </Field>
-            {draft.flood.action === 'mute' && (
-              <Field label="Длительность мута" hint="В минутах">
-                <NumberInput
-                  value={draft.flood.muteMinutes}
-                  min={1}
-                  max={525600}
-                  suffix="мин"
-                  onChange={(v) => setField('flood.muteMinutes', v)}
-                />
-              </Field>
-            )}
-          </div>
-        </Card>
-
-        <Card
-          title="🔁 Дубликаты сообщений"
-          subtitle="Наказание за многократный повтор одного и того же текста."
-        >
-          <Toggle
-            label="Фильтр дубликатов включён"
-            checked={draft.duplicates.enabled}
-            onChange={(v) => setField('duplicates.enabled', v)}
-          />
-          <div className="form-grid">
-            <Field label="Сколько повторов" hint="Одинаковых сообщений за окно">
-              <NumberInput
-                value={draft.duplicates.count}
-                min={2}
-                max={50}
-                suffix="раз"
-                onChange={(v) => setField('duplicates.count', v)}
-              />
-            </Field>
-            <Field label="Окно времени">
-              <NumberInput
-                value={draft.duplicates.windowSec}
-                min={5}
-                max={3600}
-                suffix="сек"
-                onChange={(v) => setField('duplicates.windowSec', v)}
-              />
-            </Field>
-            <Field label="Действие при нарушении">
-              <ActionSelect
-                value={draft.duplicates.action}
-                onChange={(v) => setField('duplicates.action', v)}
-              />
-            </Field>
-            {draft.duplicates.action === 'mute' && (
-              <Field label="Длительность мута" hint="В минутах">
-                <NumberInput
-                  value={draft.duplicates.muteMinutes}
-                  min={1}
-                  max={525600}
-                  suffix="мин"
-                  onChange={(v) => setField('duplicates.muteMinutes', v)}
-                />
-              </Field>
-            )}
-          </div>
-        </Card>
-      </div>
-    );
-  }
-
   if (tab === 'text') {
     return (
       <div className="stack">
         <div className="tab-note">
-          🛑 <b>СТОП</b> — фильтры текста и содержимого сообщений: стоп-слова, КАПС, эмодзи-спам,
-          пересылки из каналов и сообщения от имени каналов.
+          🛑 <b>СТОП</b> — фильтры текста и поведения в чате: стоп-слова, КАПС, эмодзи, пересылки и
+          сообщения от имени каналов, флуд и дубли.
         </div>
 
         <Card
@@ -294,7 +195,7 @@ export default function SettingsTabs({ tab, draft, setField }) {
         </Card>
 
         <Card
-          title="😀 Эмодзи-спам"
+          title="😀 Эмодзи"
           subtitle="Наказание за сообщения с большим количеством эмодзи подряд."
         >
           <Toggle
@@ -341,6 +242,99 @@ export default function SettingsTabs({ tab, draft, setField }) {
                 onChange={(v) => setField('forwards.action', v)}
               />
             </Field>
+          </div>
+        </Card>
+
+        <Card
+          title="🌊 Флуд"
+          subtitle="Срабатывает, когда пользователь отправляет слишком много сообщений за короткое время."
+        >
+          <Toggle
+            label="Фильтр флуда включён"
+            checked={draft.flood.enabled}
+            onChange={(v) => setField('flood.enabled', v)}
+          />
+          <div className="form-grid">
+            <Field label="Количество сообщений" hint="Сколько сообщений за окно считаются флудом">
+              <NumberInput
+                value={draft.flood.count}
+                min={2}
+                max={100}
+                suffix="шт."
+                onChange={(v) => setField('flood.count', v)}
+              />
+            </Field>
+            <Field label="Окно времени" hint="Промежуток, в котором считаются сообщения">
+              <NumberInput
+                value={draft.flood.windowSec}
+                min={1}
+                max={300}
+                suffix="сек"
+                onChange={(v) => setField('flood.windowSec', v)}
+              />
+            </Field>
+            <Field label="Действие при нарушении">
+              <ActionSelect value={draft.flood.action} onChange={(v) => setField('flood.action', v)} />
+            </Field>
+            {draft.flood.action === 'mute' && (
+              <Field label="Длительность мута" hint="В минутах">
+                <NumberInput
+                  value={draft.flood.muteMinutes}
+                  min={1}
+                  max={525600}
+                  suffix="мин"
+                  onChange={(v) => setField('flood.muteMinutes', v)}
+                />
+              </Field>
+            )}
+          </div>
+        </Card>
+
+        <Card
+          title="🔁 Дубли"
+          subtitle="Наказание за многократный повтор одного и того же текста."
+        >
+          <Toggle
+            label="Фильтр дублей включён"
+            checked={draft.duplicates.enabled}
+            onChange={(v) => setField('duplicates.enabled', v)}
+          />
+          <div className="form-grid">
+            <Field label="Сколько повторов" hint="Одинаковых сообщений за окно">
+              <NumberInput
+                value={draft.duplicates.count}
+                min={2}
+                max={50}
+                suffix="раз"
+                onChange={(v) => setField('duplicates.count', v)}
+              />
+            </Field>
+            <Field label="Окно времени">
+              <NumberInput
+                value={draft.duplicates.windowSec}
+                min={5}
+                max={3600}
+                suffix="сек"
+                onChange={(v) => setField('duplicates.windowSec', v)}
+              />
+            </Field>
+            <Field label="Действие при нарушении">
+              <ActionSelect
+                value={draft.duplicates.action}
+                onChange={(v) => setField('duplicates.action', v)}
+              />
+            </Field>
+            {draft.duplicates.action === 'mute' && (
+              <Field label="Длительность мута" hint="В минутах">
+                <NumberInput
+                  value={draft.duplicates.muteMinutes}
+                  min={1}
+                  max={525600}
+                  suffix="мин"
+                  onChange={(v) => setField('duplicates.muteMinutes', v)}
+                />
+              </Field>
+            )}
           </div>
         </Card>
       </div>
