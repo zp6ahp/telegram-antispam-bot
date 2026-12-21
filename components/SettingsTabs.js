@@ -417,7 +417,7 @@ export default function SettingsTabs({ tab, draft, setField }) {
             onChange={(v) => setField('sandbox.enabled', v)}
           />
           <div className="form-grid">
-            <Field label="Сообщений до доверия" hint="Сколько нормальных сообщений переводит в доверенные">
+            <Field label="Сообщений для включения доверия" hint="Сколько нормальных сообщений переводит новичка в доверенные">
               <NumberInput
                 value={draft.sandbox.messagesToTrust}
                 min={1}
@@ -443,6 +443,12 @@ export default function SettingsTabs({ tab, draft, setField }) {
             </Field>
           </div>
           <div className="stack-sm">
+            <Toggle
+              label="Запретить ссылки на другие чаты и каналы"
+              hint="t.me/…, telegram.me/…, telegram.dog/…, tg://… — каналы, чаты, инвайты. Работает отдельно: блокирует такие ссылки, даже если общий запрет ссылок ниже выключен"
+              checked={draft.sandbox.blockTelegramLinks}
+              onChange={(v) => setField('sandbox.blockTelegramLinks', v)}
+            />
             <Toggle
               label="Запретить ссылки, @упоминания и премиум-эмодзи"
               hint="Проверяются entities/caption_entities (url, text_link, mention, custom_emoji) и текст/подпись на ссылки и @username"

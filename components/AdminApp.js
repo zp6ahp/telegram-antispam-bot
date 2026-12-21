@@ -573,6 +573,7 @@ export default function AdminApp() {
   }
 
   const visibleTabs = TABS.filter((t) => !t.globalOnly || user?.global);
+  const sectionTabs = visibleTabs.filter((t) => t.id !== 'overview');
   const activeTab = visibleTabs.some((t) => t.id === tab) ? tab : 'overview';
   const renderTabs = Boolean(draft && chatData) || Boolean(user?.global && system);
   const onSystemTab = activeTab === 'system' && Boolean(user?.global);
@@ -700,6 +701,19 @@ export default function AdminApp() {
                 </>
               )}
             </div>
+            {renderTabs && (
+              <button
+                type="button"
+                className={`btn overview-btn ${activeTab === 'overview' ? 'is-active' : ''}`}
+                onClick={() => setTab('overview')}
+                aria-current={activeTab === 'overview' ? 'page' : undefined}
+              >
+                <span className="tab-icon" aria-hidden="true">
+                  📊
+                </span>
+                Обзор
+              </button>
+            )}
           </header>
         </div>
 
@@ -730,15 +744,19 @@ export default function AdminApp() {
 
         {renderTabs ? (
           <>
-            <nav className="tabs" aria-label="Разделы настроек">
-              {visibleTabs.map((t) => (
+            <nav className="section-nav" aria-label="Разделы настроек">
+              {sectionTabs.map((t) => (
                 <button
                   key={t.id}
                   type="button"
-                  className={`tab ${activeTab === t.id ? 'active' : ''}`}
+                  className={`section-btn ${activeTab === t.id ? 'active' : ''}`}
                   onClick={() => setTab(t.id)}
+                  aria-current={activeTab === t.id ? 'page' : undefined}
                 >
-                  <span className="tab-icon">{t.icon}</span> {t.label}
+                  <span className="tab-icon" aria-hidden="true">
+                    {t.icon}
+                  </span>
+                  <span>{t.label}</span>
                 </button>
               ))}
             </nav>
