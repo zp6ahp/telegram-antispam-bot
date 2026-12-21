@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getSession, canManageChat } from '@/lib/auth';
-import { getChatInfo, getSettings, saveSettings, getStats, getLogs } from '@/lib/chatdata';
+import { getChatInfo, getSettings, saveSettings, getStats, getLogs, removeChat } from '@/lib/chatdata';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -79,6 +79,38 @@ export async function PUT(req, { params }) {
   } catch (error) {
     return NextResponse.json(
       { ok: false, error: `Не удалось сохранить настройки: ${error?.message || error}` },
+      { status: 500, headers: NO_STORE }
+    );
+  }
+}
+
+/** Удалить запись о чате из панели (например, старый ID после превращения группы в супергруппу). */
+export async function DELETE(req, { params }) {
+  const session = await getSession(req);
+  if (!session) {
+    return NextResponse.json({ ok: false, error: 'Не авторизован.' }, { status: 401, headers: NO_STORE });
+  }
+  if (!session.global) {
+    return NextResponse.json(
+      { ok: false, error: 'Удалять чаты из списка могут только администраторы бота.' },
+      { status: 403, headers: NO_STORE }
+    );
+  }
+  const { chatId: raw } = await params;
+  const chatId = parseChatId(raw);
+  if (!chatId) {
+    return NextResponse.json({ ok: false, error: 'Некорректный ID чата.' }, { status: 400, headers: NO_STORE });
+  }
+  const info = await getChatInfo(chatId);
+  if (!info) {
+    return NextResponse.json({ ok: false, error: 'Чат не найден.' }, { status: 404, headers: NO_STORE });
+  }
+  try {
+    await removeChat(chatId);
+    return NextResponse.json({ ok: true, removed: Number(chatId) }, { headers: NO_STORE });
+  } catch (error) {
+    return NextResponse.json(
+      { ok: false, error: `Не удалось удалить чат: ${error?.message || error}` },
       { status: 500, headers: NO_STORE }
     );
   }

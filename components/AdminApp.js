@@ -462,6 +462,34 @@ export default function AdminApp() {
     }
   };
 
+  const removeInactiveChat = async () => {
+    if (!chatData || !activeChatId) return;
+    const title = chatData.info.title || 'Без названия';
+    const id = chatData.info.id;
+    if (
+      !window.confirm(
+        `Удалить чат «${title}» (ID ${id}) из списка? Его настройки, статистика и журнал будут удалены без возможности восстановления.`
+      )
+    ) {
+      return;
+    }
+    try {
+      const res = await fetch(`/api/admin/chats/${activeChatId}`, { method: 'DELETE' });
+      const data = await res.json().catch(() => ({}));
+      if (!res.ok || !data.ok) {
+        showToast(data.error || 'Не удалось удалить чат', 'error');
+        return;
+      }
+      setChatData(null);
+      setDraft(null);
+      setActiveChatId(null);
+      showToast('Чат удалён из списка');
+      await loadMe();
+    } catch {
+      showToast('Ошибка сети при удалении чата', 'error');
+    }
+  };
+
   const refreshChat = async () => {
     if (!activeChatId) return;
     setRefreshing(true);
@@ -636,6 +664,15 @@ export default function AdminApp() {
               )}
             </div>
             <div className="topbar-actions">
+              {chatData && chatData.info.active === false && user?.global && (
+                <button
+                  type="button"
+                  className="btn btn-ghost btn-danger-ghost"
+                  onClick={removeInactiveChat}
+                >
+                  Удалить из списка
+                </button>
+              )}
               {dirty && <span className="unsaved">● не сохранено</span>}
               {showChatChrome && (
                 <>
@@ -668,6 +705,20 @@ export default function AdminApp() {
               <button type="button" className="alert-close" onClick={() => setNotices([])}>
                 ✕
               </button>
+            </div>
+          </div>
+        )}
+
+        {chatData && chatData.info.active === false && (
+          <div className="page-alert">
+            <div className="alert alert-warn">
+              <span>
+                ⚠️ Бот сейчас не находится в этом чате. Обычно так бывает после превращения группы
+                в супергруппу: у чата сменился ID, и актуальная запись — в списке слева (ID вида{' '}
+                <code>-100…</code>). Настройки, статистика и журнал уже перенесены в актуальный
+                чат; эту старую запись можно удалить
+                {user?.global ? ' кнопкой «Удалить из списка» вверху справа' : ''}.
+              </span>
             </div>
           </div>
         )}

@@ -139,6 +139,14 @@ select {
   background: rgba(148, 163, 184, 0.16);
   border-color: var(--border-strong);
 }
+.btn-danger-ghost {
+  color: #ffb3c2;
+  border-color: rgba(255, 92, 122, 0.32);
+}
+.btn-danger-ghost:hover:not(:disabled) {
+  background: rgba(255, 92, 122, 0.12);
+  border-color: rgba(255, 92, 122, 0.5);
+}
 .btn-sm {
   padding: 7px 12px;
   font-size: 13px;
