@@ -20,13 +20,12 @@ const TABS = [
   { id: 'rules', group: 'main', icon: '📜', label: 'Правила и приветствие' },
   { id: 'logs', group: 'main', icon: '🗂️', label: 'Журнал' },
   { id: 'text', group: 'antispam', icon: '🛑', label: 'СТОП' },
-  { id: 'captcha', group: 'antispam', icon: '🤖', label: 'Капча' },
   { id: 'newbies', group: 'antispam', icon: '🧪', label: 'Новички и базы' },
   { id: 'warnings', group: 'antispam', icon: '⚠️', label: 'Предупреждения' },
   { id: 'ads', group: 'ads', icon: '📣', label: 'Посты и расписание', globalOnly: true },
 ];
 
-const SETTINGS_TABS = ['rules', 'text', 'captcha', 'newbies', 'warnings'];
+const SETTINGS_TABS = ['rules', 'text', 'newbies', 'warnings'];
 
 function makeSysDraft(system) {
   return {
