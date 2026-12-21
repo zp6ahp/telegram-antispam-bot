@@ -10,6 +10,8 @@ import {
   CAPTCHA_MODES_RU,
   CAPTCHA_FAIL_ACTIONS,
   CAPTCHA_FAIL_ACTIONS_RU,
+  SPAMDB_ACTIONS,
+  SPAMDB_ACTIONS_RU,
 } from '@/lib/settings';
 
 const opts = (values, labels) => values.map((v) => ({ value: v, label: labels[v] }));
@@ -327,6 +329,12 @@ export default function SettingsTabs({ tab, draft, setField }) {
             checked={draft.forwards.enabled}
             onChange={(v) => setField('forwards.enabled', v)}
           />
+          <Toggle
+            label="Блокировать сообщения от имени каналов"
+            hint="Если участник пишет от имени своего канала (sender_chat не равен чату) — сообщение удаляется, канал блокируется в чате через banChatSenderChat. Анонимные админы и автопости из привязанного канала не затрагиваются"
+            checked={draft.forwards.blockChannelSenders}
+            onChange={(v) => setField('forwards.blockChannelSenders', v)}
+          />
           <div className="form-grid">
             <Field label="Действие при нарушении">
               <ActionSelect
@@ -334,6 +342,131 @@ export default function SettingsTabs({ tab, draft, setField }) {
                 onChange={(v) => setField('forwards.action', v)}
               />
             </Field>
+          </div>
+        </Card>
+      </div>
+    );
+  }
+
+  if (tab === 'newbies') {
+    return (
+      <div className="stack">
+        <Card
+          title="🗃️ Внешние базы спамеров (CAS и LOLS)"
+          subtitle="Проверка user_id по мировым базам при входе в чат и в песочнице новичка. Запросы идут параллельно с таймаутом ~1.8 с, ошибки не ломают бота (fail-open), результат кэшируется в Redis."
+        >
+          <Toggle
+            label="Проверять по внешним базам"
+            checked={draft.spamDb.enabled}
+            onChange={(v) => setField('spamDb.enabled', v)}
+          />
+          <div className="form-grid">
+            <Field label="Действие при обнаружении" hint="Рекомендуется бан — это глобальные бан-листы">
+              <Select
+                value={draft.spamDb.action}
+                onChange={(v) => setField('spamDb.action', v)}
+                options={opts(SPAMDB_ACTIONS, SPAMDB_ACTIONS_RU)}
+              />
+            </Field>
+            <Field label="Кэш результата" hint="Сколько минут помнить ответ баз по пользователю">
+              <NumberInput
+                value={draft.spamDb.cacheMinutes}
+                min={1}
+                max={60}
+                suffix="мин"
+                onChange={(v) => setField('spamDb.cacheMinutes', v)}
+              />
+            </Field>
+          </div>
+          <div className="stack-sm">
+            <Toggle
+              label="LOLS (@LolsBot)"
+              hint="Русскоязычная база: api.lols.bot/account — бесплатно, без ключа"
+              checked={draft.spamDb.lols}
+              onChange={(v) => setField('spamDb.lols', v)}
+            />
+            <Toggle
+              label="CAS (Combot Anti-Spam)"
+              hint="Мировая база. Нужен бесплатный CAS API key из combot.org — укажите его во вкладке «Бот и доступ» → «CAS API key» (или переменной CAS_API_KEY). Без ключа проверка CAS пропускается"
+              checked={draft.spamDb.cas}
+              onChange={(v) => setField('spamDb.cas', v)}
+            />
+            <Toggle
+              label="Проверять при входе в чат"
+              hint="Сразу после входа участника, до капчи: найден в базе — тихий бан/кик и удаление служебного сообщения о входе"
+              checked={draft.spamDb.onJoin}
+              onChange={(v) => setField('spamDb.onJoin', v)}
+            />
+            <Toggle
+              label="Перепроверять в песочнице"
+              hint="Для непроверенных новичков базы проверяются заново (с учётом кэша) — ловит «спящих» спамеров, попавших в базы позже"
+              checked={draft.spamDb.inSandbox}
+              onChange={(v) => setField('spamDb.inSandbox', v)}
+            />
+          </div>
+        </Card>
+
+        <Card
+          title="🧪 Песочница для новичков"
+          subtitle="Новый участник (после капчи или входа) считается непроверенным, пока не отправит N сообщений, прошедших усиленные проверки. После этого становится доверенным и проверяется только обычными фильтрами."
+        >
+          <Toggle
+            label="Песочница включена"
+            hint="Затрагивает только новых участников, вступивших после включения; старые участники не ограничиваются"
+            checked={draft.sandbox.enabled}
+            onChange={(v) => setField('sandbox.enabled', v)}
+          />
+          <div className="form-grid">
+            <Field label="Сообщений до доверия" hint="Сколько нормальных сообщений переводит в доверенные">
+              <NumberInput
+                value={draft.sandbox.messagesToTrust}
+                min={1}
+                max={50}
+                suffix="шт."
+                onChange={(v) => setField('sandbox.messagesToTrust', v)}
+              />
+            </Field>
+            <Field label="Максимальная длина сообщения" hint="Символов текста или подписи к медиа">
+              <NumberInput
+                value={draft.sandbox.maxMessageLength}
+                min={50}
+                max={4000}
+                suffix="симв."
+                onChange={(v) => setField('sandbox.maxMessageLength', v)}
+              />
+            </Field>
+            <Field label="Действие при нарушении">
+              <ActionSelect
+                value={draft.sandbox.action}
+                onChange={(v) => setField('sandbox.action', v)}
+              />
+            </Field>
+          </div>
+          <div className="stack-sm">
+            <Toggle
+              label="Запретить ссылки, @упоминания и премиум-эмодзи"
+              hint="Проверяются entities/caption_entities (url, text_link, mention, custom_emoji) и текст/подпись на ссылки и @username"
+              checked={draft.sandbox.blockLinksMentions}
+              onChange={(v) => setField('sandbox.blockLinksMentions', v)}
+            />
+            <Toggle
+              label="Запретить пересылки"
+              hint="Любая пересылка (из канала или другого чата) от новичка удаляется"
+              checked={draft.sandbox.blockForwards}
+              onChange={(v) => setField('sandbox.blockForwards', v)}
+            />
+            <Toggle
+              label="Запретить медиа-вложения"
+              hint="Голосовые, видеокружки, контакты, геолокация, места, опросы"
+              checked={draft.sandbox.blockMedia}
+              onChange={(v) => setField('sandbox.blockMedia', v)}
+            />
+            <Toggle
+              label="Проверять описание профиля (bio)"
+              hint="На первом сообщении новичка бот пытается получить bio (getChat): ссылка/@username вместе со стоп-словом считается нарушением. Если Telegram не отдал bio — проверка пропускается"
+              checked={draft.sandbox.checkBio}
+              onChange={(v) => setField('sandbox.checkBio', v)}
+            />
           </div>
         </Card>
       </div>

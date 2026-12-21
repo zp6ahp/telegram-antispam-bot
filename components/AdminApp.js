@@ -16,17 +16,19 @@ const TABS = [
   { id: 'antiflood', icon: '🌊', label: 'Антифлуд' },
   { id: 'text', icon: '🔠', label: 'КАПС и эмодзи' },
   { id: 'captcha', icon: '🤖', label: 'Капча' },
+  { id: 'newbies', icon: '🧪', label: 'Новички и базы' },
   { id: 'warnings', icon: '⚠️', label: 'Предупреждения' },
   { id: 'logs', icon: '📜', label: 'Журнал' },
 ];
 
-const SETTINGS_TABS = ['links', 'words', 'antiflood', 'text', 'captcha', 'warnings'];
+const SETTINGS_TABS = ['links', 'words', 'antiflood', 'text', 'captcha', 'newbies', 'warnings'];
 
 function makeSysDraft(system) {
   return {
     botToken: '',
     webhookSecret: '',
     setupSecret: '',
+    casApiKey: '',
     newPassword: '',
     newPasswordConfirm: '',
     adminIds: (system?.adminIds || []).join('\n'),
@@ -146,6 +148,7 @@ export default function AdminApp() {
         sysDraft.botToken ||
           sysDraft.webhookSecret ||
           sysDraft.setupSecret ||
+          sysDraft.casApiKey ||
           sysDraft.newPassword ||
           sysDraft.newPasswordConfirm
       ) ||
@@ -202,6 +205,7 @@ export default function AdminApp() {
             prev.botToken ||
               prev.webhookSecret ||
               prev.setupSecret ||
+              prev.casApiKey ||
               prev.newPassword ||
               prev.newPasswordConfirm
           ) ||
@@ -391,6 +395,7 @@ export default function AdminApp() {
         if (sysDraft.botToken.trim()) payload.botToken = sysDraft.botToken.trim();
         if (sysDraft.webhookSecret.trim()) payload.webhookSecret = sysDraft.webhookSecret.trim();
         if (sysDraft.setupSecret.trim()) payload.setupSecret = sysDraft.setupSecret.trim();
+        if (sysDraft.casApiKey.trim()) payload.casApiKey = sysDraft.casApiKey.trim();
         if (sysDraft.newPassword) payload.newPassword = sysDraft.newPassword;
 
         const res = await fetch('/api/admin/system', {

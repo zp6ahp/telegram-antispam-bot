@@ -92,6 +92,7 @@ export default function SystemTab({
   const bot = system.bot || {};
   const ws = system.webhookSecret || {};
   const ss = system.setupSecret || {};
+  const cas = system.cas || {};
   const pwd = system.password || {};
   const adminCount = system.adminIds?.length || 0;
 
@@ -221,6 +222,29 @@ export default function SystemTab({
               Сгенерировать
             </button>
           </div>
+        </Field>
+        <Field
+          label="CAS API key (Combot Anti-Spam)"
+          hint="Бесплатный ключ из личного кабинета combot.org: войдите через Telegram → Settings → API key (если ключа нет — Reset API key). Нужен для проверки новых участников по мировой базе CAS; LOLS работает без ключа. Ключ хранится только в зашифрованном виде."
+        >
+          <div className="status-line">
+            <span className={`pill pill-${cas.keySet ? 'ok' : 'warn'}`}>
+              {cas.keySet ? 'Ключ задан' : 'Ключ не задан'}
+            </span>
+            <span className={`pill pill-${cas.source === 'panel' ? 'info' : 'muted'}`}>
+              {sourceLabel(cas.source)}
+            </span>
+          </div>
+          <input
+            className="input mono"
+            type="password"
+            name="cas-api-key"
+            value={sysDraft.casApiKey}
+            onChange={(e) => setSysField('casApiKey', e.target.value)}
+            placeholder={cas.keySet ? 'Скрыт — введите новый, чтобы заменить' : 'Ключ Combot API (необязательно)'}
+            autoComplete="new-password"
+            spellCheck={false}
+          />
         </Field>
       </Card>
 

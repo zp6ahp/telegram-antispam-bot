@@ -136,6 +136,17 @@ export async function PUT(req) {
     patch.setupSecret = secret;
   }
 
+  if (body.casApiKey !== undefined && String(body.casApiKey).trim() !== '') {
+    const key = String(body.casApiKey).trim();
+    if (!/^\S{8,200}$/.test(key)) {
+      return NextResponse.json(
+        { ok: false, error: 'CAS API key: от 8 до 200 символов без пробелов.' },
+        { status: 400, headers: NO_STORE }
+      );
+    }
+    patch.casApiKey = key;
+  }
+
   if (body.botToken !== undefined && String(body.botToken).trim() !== '') {
     const token = String(body.botToken).trim();
     if (!isTelegramTokenFormat(token)) {
