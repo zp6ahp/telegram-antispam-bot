@@ -915,29 +915,30 @@ select {
 }
 
 .group-nav {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
   width: 100%;
-  max-width: 1240px;
+  max-width: 540px;
   padding: 14px calc(28px + env(safe-area-inset-right)) 0 calc(28px + env(safe-area-inset-left));
 }
 .group-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  min-width: 150px;
-  min-height: 46px;
-  padding: 11px 18px;
+  gap: 7px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 10px 10px;
   border-radius: 13px;
   border: 1px solid var(--border-strong);
   background: rgba(148, 163, 184, 0.07);
   color: #dbe6fa;
   font-weight: 700;
-  font-size: 14.5px;
+  font-size: 14px;
   line-height: 1.2;
   cursor: pointer;
+  white-space: nowrap;
   transition:
     background 0.15s ease,
     border-color 0.15s ease,
@@ -961,8 +962,8 @@ select {
     inset 0 0 0 1px rgba(79, 140, 255, 0.25);
 }
 .section-nav {
-  display: flex;
-  flex-wrap: wrap;
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
   gap: 8px;
   width: 100%;
   max-width: 1240px;
@@ -971,8 +972,10 @@ select {
 .section-btn {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
-  padding: 9px 13px;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  padding: 9px 10px;
   border-radius: 11px;
   border: 1px solid var(--border);
   background: rgba(148, 163, 184, 0.06);
@@ -980,7 +983,7 @@ select {
   font-weight: 600;
   font-size: 13.5px;
   line-height: 1.2;
-  text-align: left;
+  text-align: center;
   min-height: 40px;
   cursor: pointer;
   transition:
@@ -1650,29 +1653,28 @@ select {
     max-width: 100%;
   }
   .group-nav {
-    display: grid;
-    grid-template-columns: repeat(auto-fit, minmax(100px, 1fr));
-    gap: 8px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    max-width: none;
+    gap: 6px;
   }
   .group-btn {
-    min-width: 0;
-    min-height: 46px;
-    padding: 10px 6px;
-    font-size: 13px;
-    gap: 5px;
-    border-radius: 12px;
+    min-height: 42px;
+    padding: 8px 4px;
+    font-size: 12.5px;
+    gap: 4px;
+    border-radius: 11px;
   }
   .section-nav {
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 8px;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 6px;
   }
   .section-btn {
-    width: 100%;
-    min-height: 44px;
-    padding: 10px 11px;
-    font-size: 13px;
-    gap: 6px;
+    min-height: 42px;
+    height: 100%;
+    padding: 7px 4px;
+    font-size: 12px;
+    line-height: 1.15;
+    border-radius: 10px;
   }
   .stats-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));

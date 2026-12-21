@@ -28,8 +28,8 @@ export default function SettingsTabs({ tab, draft, setField }) {
     return (
       <div className="stack">
         <div className="tab-note">
-          🛑 <b>СТОП</b> — фильтры текста, ссылок, капчи и поведения в чате: ссылки, стоп-слова,
-          КАПС, эмодзи, пересылки и сообщения от имени каналов, флуд, дубли и капча.
+          🛑 <b>СТОП</b> — фильтры текста, ссылок и поведения в чате: ссылки, стоп-слова, КАПС,
+          эмодзи, пересылки и сообщения от имени каналов, флуд и дубли.
         </div>
 
         <Card
@@ -331,7 +331,13 @@ export default function SettingsTabs({ tab, draft, setField }) {
             )}
           </div>
         </Card>
+      </div>
+    );
+  }
 
+  if (tab === 'newbies') {
+    return (
+      <div className="stack">
         <Card
           title="🤖 Капча"
           subtitle="Новичок не сможет писать в чат, пока не подтвердит, что он человек. Если не пройдёт проверку — бот применит выбранное действие."
@@ -368,13 +374,7 @@ export default function SettingsTabs({ tab, draft, setField }) {
             </Field>
           </div>
         </Card>
-      </div>
-    );
-  }
 
-  if (tab === 'newbies') {
-    return (
-      <div className="stack">
         <Card
           title="🗃️ Внешние базы спамеров (CAS и LOLS)"
           subtitle="Проверка user_id по мировым базам при входе в чат и в песочнице новичка. Запросы идут параллельно с таймаутом ~1.8 с, ошибки не ломают бота (fail-open), результат кэшируется в Redis."

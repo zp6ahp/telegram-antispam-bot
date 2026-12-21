@@ -20,7 +20,7 @@ const TABS = [
   { id: 'rules', group: 'main', icon: '📜', label: 'Правила и приветствие' },
   { id: 'logs', group: 'main', icon: '🗂️', label: 'Журнал' },
   { id: 'text', group: 'antispam', icon: '🛑', label: 'СТОП' },
-  { id: 'newbies', group: 'antispam', icon: '🧪', label: 'Новички и базы' },
+  { id: 'newbies', group: 'antispam', icon: '🧪', label: 'Новички' },
   { id: 'warnings', group: 'antispam', icon: '⚠️', label: 'Предупреждения' },
   { id: 'ads', group: 'ads', icon: '📣', label: 'Посты и расписание', globalOnly: true },
 ];
@@ -784,9 +784,6 @@ export default function AdminApp() {
                     onClick={() => setTab(t.id)}
                     aria-current={activeTab === t.id ? 'page' : undefined}
                   >
-                    <span className="tab-icon" aria-hidden="true">
-                      {t.icon}
-                    </span>
                     <span>{t.label}</span>
                   </button>
                 ))}
