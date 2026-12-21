@@ -1127,6 +1127,18 @@ select {
   justify-content: space-between;
   gap: 12px;
 }
+.tab-note {
+  padding: 10px 14px;
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  background: rgba(148, 163, 184, 0.05);
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
+}
+.tab-note b {
+  color: var(--text);
+}
 
 .content {
   padding: 22px calc(28px + env(safe-area-inset-right)) calc(60px + env(safe-area-inset-bottom))
