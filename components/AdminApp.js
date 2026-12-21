@@ -19,7 +19,6 @@ const TABS = [
   { id: 'system', group: 'main', icon: '⚙️', label: 'Бот и доступ', globalOnly: true },
   { id: 'rules', group: 'main', icon: '📜', label: 'Правила и приветствие' },
   { id: 'logs', group: 'main', icon: '🗂️', label: 'Журнал' },
-  { id: 'links', group: 'antispam', icon: '🔗', label: 'Ссылки' },
   { id: 'text', group: 'antispam', icon: '🛑', label: 'СТОП' },
   { id: 'captcha', group: 'antispam', icon: '🤖', label: 'Капча' },
   { id: 'newbies', group: 'antispam', icon: '🧪', label: 'Новички и базы' },
@@ -27,7 +26,7 @@ const TABS = [
   { id: 'ads', group: 'ads', icon: '📣', label: 'Посты и расписание', globalOnly: true },
 ];
 
-const SETTINGS_TABS = ['rules', 'links', 'text', 'captcha', 'newbies', 'warnings'];
+const SETTINGS_TABS = ['rules', 'text', 'captcha', 'newbies', 'warnings'];
 
 function makeSysDraft(system) {
   return {

@@ -24,15 +24,20 @@ function ActionSelect({ value, onChange }) {
 }
 
 export default function SettingsTabs({ tab, draft, setField }) {
-  if (tab === 'links') {
+  if (tab === 'text') {
     return (
       <div className="stack">
+        <div className="tab-note">
+          🛑 <b>СТОП</b> — фильтры текста, ссылок и поведения в чате: ссылки, стоп-слова, КАПС,
+          эмодзи, пересылки и сообщения от имени каналов, флуд и дубли.
+        </div>
+
         <Card
-          title="🔗 Фильтр ссылок"
+          title="🔗 Ссылки"
           subtitle="Ловит http(s)-ссылки, домены без протокола, www., инвайт-ссылки и (опционально) @username."
         >
           <Toggle
-            label="Фильтр включён"
+            label="Фильтр ссылок включён"
             checked={draft.links.enabled}
             onChange={(v) => setField('links.enabled', v)}
           />
@@ -88,17 +93,6 @@ export default function SettingsTabs({ tab, draft, setField }) {
             />
           </div>
         </Card>
-      </div>
-    );
-  }
-
-  if (tab === 'text') {
-    return (
-      <div className="stack">
-        <div className="tab-note">
-          🛑 <b>СТОП</b> — фильтры текста и поведения в чате: стоп-слова, КАПС, эмодзи, пересылки и
-          сообщения от имени каналов, флуд и дубли.
-        </div>
 
         <Card
           title="🚫 Стоп-слова"
