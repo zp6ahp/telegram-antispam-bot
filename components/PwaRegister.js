@@ -1,0 +1,73 @@
+'use client';
+
+import { useEffect, useState } from 'react';
+
+/**
+ * Регистрирует service worker (в production) и показывает кнопку установки
+ * приложения, когда браузер предлагает установку PWA (Chrome/Edge/Android).
+ */
+export default function PwaRegister() {
+  const [promptEvent, setPromptEvent] = useState(null);
+  const [installed, setInstalled] = useState(false);
+
+  useEffect(() => {
+    if (process.env.NODE_ENV === 'production' && 'serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {
+        /* ignore */
+      });
+    }
+
+    const checkStandalone = () => {
+      try {
+        if (window.matchMedia('(display-mode: standalone)').matches) setInstalled(true);
+      } catch {
+        /* ignore */
+      }
+    };
+    checkStandalone();
+
+    const onBeforeInstall = (event) => {
+      event.preventDefault();
+      setPromptEvent(event);
+    };
+    const onInstalled = () => {
+      setInstalled(true);
+      setPromptEvent(null);
+    };
+
+    window.addEventListener('beforeinstallprompt', onBeforeInstall);
+    window.addEventListener('appinstalled', onInstalled);
+    return () => {
+      window.removeEventListener('beforeinstallprompt', onBeforeInstall);
+      window.removeEventListener('appinstalled', onInstalled);
+    };
+  }, []);
+
+  if (installed || !promptEvent) return null;
+
+  const install = async () => {
+    try {
+      promptEvent.prompt();
+      await promptEvent.userChoice;
+    } catch {
+      /* ignore */
+    }
+    setPromptEvent(null);
+  };
+
+  return (
+    <div className="pwa-install">
+      <button type="button" className="btn btn-primary btn-sm" onClick={install}>
+        📲 Установить приложение
+      </button>
+      <button
+        type="button"
+        className="pwa-install-close"
+        aria-label="Скрыть"
+        onClick={() => setPromptEvent(null)}
+      >
+        ✕
+      </button>
+    </div>
+  );
+}

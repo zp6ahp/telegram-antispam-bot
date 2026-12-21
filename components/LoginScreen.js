@@ -64,6 +64,11 @@ export default function LoginScreen({ onLoggedIn, notice }) {
           чате и нажмите кнопку «Открыть панель». Администраторы чатов сначала получают доступ через
           команду <code>/settings</code> в группе.
         </div>
+
+        <div className="mobile-hint">
+          📱 На смартфоне панель можно установить как приложение: в Chrome — меню ⋮ →
+          «Установить приложение», в Safari на iPhone — «Поделиться» → «На экран „Домой“».
+        </div>
       </div>
     </main>
   );

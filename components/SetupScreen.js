@@ -156,6 +156,11 @@ export default function SetupScreen({ onDone, onSwitchToLogin }) {
             Войти с паролем
           </button>
         </div>
+
+        <div className="mobile-hint">
+          📱 На смартфоне панель можно установить как приложение: в Chrome — меню ⋮ →
+          «Установить приложение», в Safari на iPhone — «Поделиться» → «На экран „Домой“».
+        </div>
       </div>
     </main>
   );
