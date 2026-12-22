@@ -1,16 +1,22 @@
 import Script from 'next/script';
 import PwaRegister from '@/components/PwaRegister';
 import './styles/base.css';
+import './styles/layout.css';
 import './styles/buttons.css';
 import './styles/forms.css';
+import './styles/toggles.css';
 import './styles/login.css';
 import './styles/pwa.css';
 import './styles/sidebar.css';
 import './styles/topbar.css';
 import './styles/navigation.css';
 import './styles/ads.css';
+import './styles/format-toolbar.css';
+import './styles/settings.css';
+import './styles/system.css';
 import './styles/cards.css';
 import './styles/logs.css';
+import './styles/feedback.css';
 import './styles/rules.css';
 import './styles/responsive.css';
 

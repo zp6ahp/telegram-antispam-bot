@@ -18,6 +18,19 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run test:coverage
+      - name: Components coverage (80/75/80)
+        run: npm run test:coverage:components
+      - name: Redis CAS check (if secrets configured)
+        env:
+          UPSTASH_REDIS_REST_URL: ${{ secrets.UPSTASH_REDIS_REST_URL }}
+          UPSTASH_REDIS_REST_TOKEN: ${{ secrets.UPSTASH_REDIS_REST_TOKEN }}
+        run: |
+          if [ -z "$UPSTASH_REDIS_REST_URL" ] || [ -z "$UPSTASH_REDIS_REST_TOKEN" ]; then
+            echo "### Redis CAS check skipped" >> "$GITHUB_STEP_SUMMARY"
+            echo "Secrets UPSTASH_REDIS_REST_URL / UPSTASH_REDIS_REST_TOKEN не заданы — реальный Upstash не проверялся." >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          npm run check:redis-cas
       - run: npm run build
         env:
           NEXT_TELEMETRY_DISABLED: '1'

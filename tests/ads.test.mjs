@@ -154,11 +154,12 @@ test('ads suite', async () => {
     };
     let idemRes = await ads.processDueAds(countingApi, { saveAdsFn: flakySave });
     let idemList = await ads.getAds(idemChat);
-    check('ads idempotency: send once despite final save failure', sendCount === 1 && idemRes.sent === 1 && Boolean(idemList[0]?.inFlight), JSON.stringify({ idemRes, ad: idemList[0] }));
+    check('ads idempotency: send once despite final save failure', sendCount === 1 && idemRes.sent === 1 && Boolean(idemList[0]?.inFlight?.idempotencyKey), JSON.stringify({ idemRes, ad: idemList[0] }));
     sendCount = 0;
     idemRes = await ads.processDueAds(countingApi);
     idemList = await ads.getAds(idemChat);
-    check('ads idempotency: next run skips duplicate and disables once ad', sendCount === 0 && idemRes.skipped === 1 && idemList[0].enabled === false && idemList[0].nextRunAt === 0 && !idemList[0].inFlight, JSON.stringify({ idemRes, ad: idemList[0] }));
+    const idemKeys = await store.kvKeys(`ads:send-result:${idemChat}:*`);
+    check('ads idempotency: next run applies persisted result without duplicate', sendCount === 0 && idemRes.recovered === 1 && idemRes.sent === 0 && idemRes.skipped === 0 && idemList[0].enabled === false && idemList[0].nextRunAt === 0 && idemList[0].sentCount === 1 && idemList[0].lastMessageId === 9200 && !idemList[0].inFlight && idemKeys.length === 0, JSON.stringify({ idemRes, ad: idemList[0], idemKeys }));
   }
   {
     const recChat = '-100557';
@@ -181,7 +182,7 @@ test('ads suite', async () => {
     sendCount = 0;
     recRes = await ads.processDueAds(countingApi);
     listRec = await ads.getAds(recChat);
-    check('ads idempotency: recurring duplicate skipped, next run rescheduled', sendCount === 0 && recRes.skipped === 1 && listRec[0].enabled === true && listRec[0].nextRunAt > Date.now() && !listRec[0].inFlight && listRec[0].id === recAd.id, JSON.stringify({ recRes, ad: listRec[0] }));
+    check('ads idempotency: recurring result recovered, next run rescheduled', sendCount === 0 && recRes.recovered === 1 && recRes.sent === 0 && listRec[0].enabled === true && listRec[0].nextRunAt > Date.now() && listRec[0].sentCount === 1 && !listRec[0].inFlight && listRec[0].id === recAd.id, JSON.stringify({ recRes, ad: listRec[0] }));
   }
   {
     const preChat = '-100558';
@@ -200,6 +201,56 @@ test('ads suite', async () => {
     check('ads idempotency: pre-send save failure does not send', sendCount === 0);
     const preRes = await ads.processDueAds(countingApi);
     check('ads idempotency: retry sends after pre-send save failure', sendCount === 1 && preRes.sent === 1, JSON.stringify(preRes));
+  }
+  {
+    // Маркер без сохранённого результата (старый формат/сбой записи результата) — дубль не шлём.
+    const unknownChat = '-100559';
+    await ads.createAd(unknownChat, {
+      ...ads.normalizeAdInput({ name: 'Unknown', text: 'Unknown', schedule: { type: 'once', runAt: Date.now() - 1000 } }).fields,
+    });
+    const ulist = await ads.getAds(unknownChat);
+    ulist[0].inFlight = { runAt: ulist[0].nextRunAt, startedAt: Date.now() - 5000 };
+    await ads.saveAds(unknownChat, ulist);
+    let unknownSends = 0;
+    const unknownApi = { ...idemApi, sendMessage: async () => { unknownSends++; return { message_id: 9300 }; } };
+    const unknownRes = await ads.processDueAds(unknownApi);
+    const uAfter = await ads.getAds(unknownChat);
+    check('ads idempotency: unknown in-flight marker skips duplicate', unknownSends === 0 && unknownRes.skipped === 1 && unknownRes.sent === 0 && uAfter[0].enabled === false && !uAfter[0].inFlight, JSON.stringify({ unknownRes, ad: uAfter[0] }));
+  }
+  {
+    // Ручная отправка: сбой saveAds после отправки не приводит к дублю при повторе.
+    const manualChat = '-100560';
+    await ads.createAd(manualChat, {
+      ...ads.normalizeAdInput({ name: 'ManualIdem', text: 'Manual', schedule: { type: 'daily', time: '12:00', timezone: 'UTC' } }).fields,
+    });
+    const mlist = await ads.getAds(manualChat);
+    const manualId = mlist[0].id;
+    let manualSends = 0;
+    const manualApi = { ...idemApi, sendMessage: async () => { manualSends++; return { message_id: 9400 }; } };
+    let mSaveCalls = 0;
+    const mFlakySave = async (chat, list) => {
+      mSaveCalls++;
+      if (mSaveCalls === 2) throw new Error('saveAds boom after manual send');
+      return ads.saveAds(chat, list);
+    };
+    let manualErr = null;
+    try {
+      await ads.sendAdNow(manualApi, manualChat, manualId, { saveAdsFn: mFlakySave });
+    } catch (error) {
+      manualErr = error;
+    }
+    check('ads manual idempotency: save failure after send propagated', /manual send/.test(String(manualErr)) && manualSends === 1, String(manualErr));
+    const manualRetry = await ads.sendAdNow(manualApi, manualChat, manualId);
+    const mAfter = (await ads.getAds(manualChat))[0];
+    const mKeys = await store.kvKeys(`ads:send-result:${manualChat}:*`);
+    check('ads manual idempotency: retry recovers result without duplicate', manualRetry.ok === true && manualRetry.recovered === true && manualSends === 1 && mAfter.sentCount === 1 && mAfter.lastMessageId === 9400 && !mAfter.manualInFlight && mKeys.length === 0, JSON.stringify({ manualRetry, ad: mAfter, mKeys }));
+
+    // Маркер без результата: ручная отправка не шлёт дубль и просит проверить чат.
+    const mlist2 = await ads.getAds(manualChat);
+    mlist2[0].manualInFlight = { idempotencyKey: 'unknown-manual', startedAt: Date.now() };
+    await ads.saveAds(manualChat, mlist2);
+    const pendingRes = await ads.sendAdNow(manualApi, manualChat, manualId);
+    check('ads manual idempotency: unknown marker returns pending', pendingRes.ok === false && pendingRes.pending === true && manualSends === 1 && /не подтверждена/.test(pendingRes.error || ''), JSON.stringify(pendingRes));
   }
 
   // manual send now

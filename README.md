@@ -91,10 +91,10 @@ app/
     admin/system/…            метаданные системы, сохранение секретов, вебхук
   admin/page.js               страница админки
   rules/[chatId]/page.js      публичная страница правил чата
-app/styles/                   CSS-модули (base, buttons, forms, login, pwa, sidebar, topbar, navigation, ads, cards, logs, rules, responsive)
+app/styles/                   CSS-модули (base, layout, buttons, forms, toggles, login, pwa, sidebar, topbar, navigation, ads, format-toolbar, settings, system, cards, logs, feedback, rules, responsive)
 components/
   AdminApp.js                 оболочка админки (логика вынесена в admin/useAdmin*.js)
-  admin/                      Sidebar, Topbar, Navigation, AdminMain, AdminContent, AdminAlerts, AdminFallback, AdminHeader, AdminToast, useSystemSettings, systemApi, useAdminAuth, useAdminInit, useAdminChats, useChatActions, useAdminSave, useAdminNavigation
+  admin/                      Sidebar, Topbar, Navigation, AdminMain, AdminContent, AdminAlerts, AdminFallback, AdminHeader, AdminToast, useSystemSettings, useSystemActions, systemDraft, systemApi, useAdminAuth, useAdminInit, useAdminChats, useChatActions, useAdminSave, useAdminNavigation
   settings/                   карточки и вкладки настроек чата (СТОП, Новички, Правила, Предупреждения)
   setup/                      SetupForm для мастера первого запуска
   system/                     карточки раздела «Бот и доступ» (токен, секреты, CronCard/useCronStatus, WebhookCard/WebhookStatus, доступ)
@@ -123,18 +123,22 @@ lib/
   sandbox.js                  фасад: lib/sandbox/{trust,analyze,analyze-message,analyze-bio}
   ads.js                      фасад: lib/ads/{schedule,repository,sender,lock,keys,cron-heartbeat}
   ads/time.js, validation.js  расписание/таймзоны и валидация рекламных постов
-  ads/delivery.js, deletions.js, manual-send.js, runner.js  отправка, очередь удалений, ручная отправка, cron
+  ads/delivery.js, deletions.js, manual-send.js, runner.js, send-state.js  отправка, очередь удалений, ручная отправка, идемпотентность, cron
+  ads/send-state.js           идемпотентные ключи и результаты отправки (message_id/ошибка) для cron и ручной отправки
   auth.js                     фасад: lib/auth/{session,telegram,access,secrets}
   telegram.js                 фасад: lib/telegram/{api,member-cache,permissions}
   webhook-setup.js            фасад: lib/webhook-setup/{constants,api,apply}
   store.js                    фасад: lib/store/{memory,redis,primitives→kv/cas/scan/sets,locks,json}; cas-check.js — health-check Lua EVAL
-  chatdata.js                 фасад: lib/chatdata/{info,remove,migrate,migration-rollback,chat-keys,ad-deletions,stats,logs,warns}
+  chatdata.js                 фасад: lib/chatdata/{info,remove,migrate,migration-snapshot,migration-rollback,migration-recover,chat-keys,ad-deletions,stats,logs,warns}
   settings.js                 фасад: lib/settings/{constants,sanitize}
   settings/sanitize.js        фасад: primitives, normalize, sanitize-settings, merge
   stats.js                    статистика чата и дневные счётчики
+docs/
+  redis-cas-check.md          инструкция и статус проверки Lua EVAL/CAS на реальном Redis
 scripts/
   set-webhook.mjs             установка вебхука из терминала (npm run setup; требует секрет вебхука)
   check-redis-cas.mjs         проверка поддержки Lua EVAL и атомарных CAS в Redis (npm run check:redis-cas)
+  recover-migration.mjs       повторный откат миграции по маркеру rollbackIncomplete (npm run recover-migration -- <oldChatId>)
   load-env.mjs                загрузка .env.local/.env для CLI-скриптов
   check-scope.cjs             статическая проверка импортов/переменных (npm run lint)
 tests/                        автотесты node --test (npm test; JSX-компоненты через tests/jsx-loader.mjs)
@@ -488,7 +492,9 @@ npm run dev                    # http://localhost:3000/admin — мастер п
 скрипт завершится с ошибкой, а `/api/webhook` отклоняет запросы). Скрипт берёт настройки
 из панели (Redis), если они там сохранены, иначе из переменных окружения.
 
-Проверка Redis CAS (Lua EVAL): `npm run check:redis-cas` — проверяет `EVAL`, compare-and-del и compare-and-expire на временном ключе; при отсутствии поддержки Lua подскажет про `ALLOW_REDIS_CAS_FALLBACK=1`. Для production/staging запускайте с реальными `UPSTASH_REDIS_REST_URL`/`TOKEN`.
+Восстановление после сбоя отката миграции: если в маркере `chat:migration:<oldId>` остался `rollbackIncomplete: true`, снимок хранится в `chat:migration-snapshot:<oldId>`; повторный безопасный откат запускается командой `npm run recover-migration -- <oldChatId>` (или `recoverIncompleteMigration(oldChatId)` из `lib/chatdata.js`).
+
+Проверка Redis CAS (Lua EVAL): `npm run check:redis-cas` — проверяет `EVAL`, compare-and-del и compare-and-expire на временном ключе; при отсутствии поддержки Lua подскажет про `ALLOW_REDIS_CAS_FALLBACK=1`. Для production/staging запускайте с реальными `UPSTASH_REDIS_REST_URL`/`TOKEN`. Подробности и статус — в [`docs/redis-cas-check.md`](docs/redis-cas-check.md); в CI добавлен шаг и отдельный workflow `Redis CAS check` (запускаются, когда заданы secrets `UPSTASH_REDIS_REST_URL`/`UPSTASH_REDIS_REST_TOKEN`).
 
 Примеры настройки лимитов и сессий:
 ```bash
@@ -503,8 +509,8 @@ ALLOW_REDIS_CAS_FALLBACK=1
 ```
 
 Проверка сборки: `npm run build`.
-Проверка кода и тесты: `npm run lint`, `npm test`, `npm run test:coverage` (автотесты лежат в `tests/` и запускаются
-через встроенный `node --test` + JSX-loader; покрытие включает `components/**`; CI — `.github/workflows/ci.yml` с порогами 80/70/80 (строки/ветви/функции)).
+Проверка кода и тесты: `npm run lint`, `npm test`, `npm run test:coverage`, `npm run test:coverage:components` (автотесты лежат в `tests/` и запускаются
+через встроенный `node --test` + JSX-loader; общий отчёт — пороги 80/70/80, компоненты — 80/75/80; CI — `.github/workflows/ci.yml`).
 
 ## Безопасность
 

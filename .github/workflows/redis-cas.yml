@@ -1,0 +1,28 @@
+name: Redis CAS check
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '0 6 * * 1'
+
+jobs:
+  redis-cas:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '26'
+          cache: npm
+      - run: npm ci
+      - name: Check Redis Lua EVAL / CAS
+        env:
+          UPSTASH_REDIS_REST_URL: ${{ secrets.UPSTASH_REDIS_REST_URL }}
+          UPSTASH_REDIS_REST_TOKEN: ${{ secrets.UPSTASH_REDIS_REST_TOKEN }}
+        run: |
+          if [ -z "$UPSTASH_REDIS_REST_URL" ] || [ -z "$UPSTASH_REDIS_REST_TOKEN" ]; then
+            echo "::warning::Секреты UPSTASH_REDIS_REST_URL/TOKEN не заданы — проверка Redis CAS пропущена"
+            echo "### Redis CAS check skipped" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          npm run check:redis-cas

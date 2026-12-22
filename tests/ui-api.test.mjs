@@ -11,6 +11,7 @@ const adsFormat = await import(comp('ads/adsFormat.js'));
 const adsSerialize = await import(comp('ads/adsSerialize.js'));
 const formatText = await import(comp('ads/formatText.js'));
 const adminConstants = await import(comp('admin/constants.js'));
+const systemDraft = await import(comp('admin/systemDraft.js'));
 const systemShared = await import(comp('system/shared.js'));
 const systemApi = await import(comp('admin/systemApi.js'));
 
@@ -83,6 +84,9 @@ test('UI API clients and ad formatting helpers', async () => {
   check('adsSerialize: adToPayload overrides', adsSerialize.adToPayload({ id: 'a', name: 'n', schedule: { type: 'daily' } }, '-1', { enabled: false }).enabled === false);
   const draftSys = adminConstants.makeSysDraft({ adminIds: [1, 2], appUrlPanel: 'https://x' });
   check('admin constants: makeSysDraft', draftSys.adminIds === '1\n2' && draftSys.appUrl === 'https://x' && adminConstants.makeSysDraft(null).adminIds === '');
+  check('systemDraft: secret/edits detection', systemDraft.hasSecretDraft({ botToken: 'x' }) === true && systemDraft.hasSecretDraft({}) === false && systemDraft.hasSystemDraftEdits({ adminIds: '1', appUrl: '' }, { adminIds: [1], appUrlPanel: '' }) === false && systemDraft.hasSystemDraftEdits({ adminIds: '2', appUrl: '' }, { adminIds: [1], appUrlPanel: '' }) === true && systemDraft.hasSystemDraftEdits(null, null) === false);
+  const sysPayload = systemDraft.buildSystemPayload({ adminIds: '1', appUrl: 'https://x', botToken: ' tok ', webhookSecret: '', setupSecret: ' s ', casApiKey: '  ', newPassword: 'password123' });
+  check('systemDraft: payload trims and omits empty secrets', sysPayload.botToken === 'tok' && sysPayload.setupSecret === 's' && !('webhookSecret' in sysPayload) && !('casApiKey' in sysPayload) && sysPayload.newPassword === 'password123', JSON.stringify(sysPayload));
   const secret = adminConstants.randomSecretHex();
   check('admin constants: randomSecretHex 48 hex chars', /^[0-9a-f]{48}$/.test(secret));
   check('system shared: sourceLabel/formatAgo', systemShared.sourceLabel('panel') === 'сохранён в панели' && systemShared.sourceLabel('unknown') === 'не задан' && systemShared.formatAgo(1000) === 'только что' && /сек назад/.test(systemShared.formatAgo(10000)) && /мин назад/.test(systemShared.formatAgo(120000)) && /ч /.test(systemShared.formatAgo(7200000)) && /дн назад/.test(systemShared.formatAgo(3 * 86400000)));

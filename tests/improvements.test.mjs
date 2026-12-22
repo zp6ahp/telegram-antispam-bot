@@ -349,12 +349,14 @@ test('improvements suite', async () => {
     await store.kvDel(`chat:logs:${giveUpChat}`);
     await store.setJSON(`captchas:${giveUpChat}`, { 9009: { exp: Date.now() - 1000, messageId: 59, name: 'U' } });
     let restoreCalls2 = 0;
+    const giveUpMessages = [];
     const giveUpApi = {
       getChat: async () => ({ permissions: { can_send_messages: true } }),
       restrictChatMember: async () => { restoreCalls2++; return true; },
       banChatMember: async () => { throw new Error('CHAT_ADMIN_REQUIRED'); },
       unbanChatMember: async () => true,
       deleteMessage: async () => true,
+      sendMessage: async (chatId, text, options) => { giveUpMessages.push({ chatId, text, options }); return { message_id: 1 }; },
     };
     const giveUpSettings = sanitizeSettings({ captcha: { failAction: 'kick' } });
     for (let i = 0; i < 5; i++) {
@@ -367,6 +369,7 @@ test('improvements suite', async () => {
     const failLog = giveUpLogs.find((l) => l.type === 'captcha_fail');
     check('captcha expiry: give-up attempts restorePermissions fallback', restoreCalls2 >= 1, `calls=${restoreCalls2}`);
     check('captcha expiry: give-up log records fallback and error', Boolean(failLog) && /ограничения сняты повторной попыткой/i.test(failLog.reason || '') && /CHAT_ADMIN_REQUIRED/.test(failLog.error || ''), JSON.stringify(failLog));
+    check('captcha expiry: notifies chat directly without log channel', giveUpMessages.length === 1 && giveUpMessages[0].chatId === giveUpChat && /Капча не пройдена/.test(giveUpMessages[0].text) && /CHAT_ADMIN_REQUIRED/.test(giveUpMessages[0].text) && giveUpMessages[0].options?.parse_mode === 'HTML', JSON.stringify(giveUpMessages));
     await store.kvDel(`captchas:${giveUpChat}`);
   }
 

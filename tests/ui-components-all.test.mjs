@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { sanitizeSettings } from '../lib/settings.js';
@@ -102,6 +102,10 @@ test('all main UI components SSR', async () => {
     'menu buttons share size/typography',
     /\.group-btn,\s*\.section-btn\s*\{[^}]*min-height:\s*48px[^}]*font-size:\s*13\.5px/s.test(navCss)
   );
+  const layoutSrc = readFileSync(new URL('../app/layout.js', import.meta.url), 'utf8');
+  const styleFiles = readdirSync(new URL('../app/styles/', import.meta.url)).filter((f) => f.endsWith('.css'));
+  const missingImports = styleFiles.filter((f) => !layoutSrc.includes(`./styles/${f}`));
+  check('all CSS modules are imported by layout', missingImports.length === 0 && styleFiles.length >= 17, JSON.stringify(missingImports));
   check(
     'mobile menus share grid/button rules',
     /\.group-nav,\s*\.section-nav\s*\{[^}]*grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\)[^}]*max-width:\s*none/s.test(respCss) &&

@@ -47,7 +47,7 @@ test('migration partial failure and retry', async () => {
 
   // Повтор после снятия блокировки должен завершиться успешно.
   await chatdata.migrateChatData(oldId, newId, { title: 'New', type: 'supergroup' });
-  check('migration: retry succeeds, marker removed', (await store.kvGet(`chat:migration:${oldId}`)) === null);
+  check('migration: retry succeeds, marker removed', (await store.kvGet(`chat:migration:${oldId}`)) === null && (await store.kvGet(`chat:migration-snapshot:${oldId}`)) === null);
   check('migration: new chat data present', (await chatdata.getChatInfo(newId))?.title === 'New' && (await chatdata.getSettings(newId)).rules.text === 'migrate rules');
   check('migration: per-user key moved on retry', (await store.getJSON(`trust:${newId}:555`, null))?.count === 1 && (await store.kvGet(`trust:${oldId}:555`)) === null);
   check('migration: old chat removed on retry', (await chatdata.getChatInfo(oldId)) === null);
@@ -220,6 +220,58 @@ test('migration partial failure and retry', async () => {
     }
     const marker4 = await store.getJSON(`chat:migration:${oldId4}`, null);
     check('migration: rollback exception recorded in marker', /removeChat boom 4/.test(String(err4)) && marker4?.rollbackIncomplete === true && /rollback crashed/.test(marker4?.rollback?.errors?.[0]?.error || ''), JSON.stringify(marker4));
+  }
+
+  // Повторный откат по маркеру rollbackIncomplete и снимку.
+  {
+    const oldId5 = -8808;
+    const newId5 = -8809;
+    await chatdata.saveChatInfo({ id: oldId5, title: 'Old5', type: 'group' }, { active: true });
+    await chatdata.saveSettings(oldId5, { rules: { text: 'old5 rules' } });
+    await store.setJSON(`trust:${oldId5}:555`, { count: 5, trusted: false });
+    await chatdata.migrateChatData(
+      oldId5,
+      newId5,
+      { title: 'New5', type: 'supergroup' },
+      {
+        removeChatFn: async () => { throw new Error('remove boom 5'); },
+        rollbackFn: async () => ({ ok: false, errors: [{ operation: 'setJSON', target: `chat:info:${oldId5}`, attempts: 2, error: 'still down' }] }),
+      }
+    ).catch(() => {});
+    const markerBefore = await store.getJSON(`chat:migration:${oldId5}`, null);
+    const snapshotBefore = await store.getJSON(`chat:migration-snapshot:${oldId5}`, null);
+    check('recovery: failed rollback keeps marker and snapshot', markerBefore?.rollbackIncomplete === true && Boolean(snapshotBefore) && snapshotBefore?.old?.info?.title === 'Old5', JSON.stringify({ markerBefore, hasSnapshot: Boolean(snapshotBefore) }));
+    const rec = await chatdata.recoverIncompleteMigration(oldId5);
+    const markerAfter = await store.getJSON(`chat:migration:${oldId5}`, null);
+    check('recovery: retry restores old data and clears snapshot', rec.ok === true && rec.recovered === true && (await chatdata.getChatInfo(oldId5))?.title === 'Old5' && (await chatdata.getSettings(oldId5)).rules.text === 'old5 rules' && (await store.getJSON(`trust:${oldId5}:555`, null))?.count === 5 && (await chatdata.getChatInfo(newId5)) === null && (await store.getJSON(`trust:${newId5}:555`, null)) === null && (await store.kvGet(`chat:migration-snapshot:${oldId5}`)) === null, JSON.stringify({ rec, markerAfter }));
+    check('recovery: marker marked recovered', markerAfter?.rollbackIncomplete === false && markerAfter?.rollback?.ok === true && Boolean(markerAfter?.recoveredAt), JSON.stringify(markerAfter));
+    const recAgain = await chatdata.recoverIncompleteMigration(oldId5);
+    check('recovery: repeat call is no-op', recAgain.ok === false && /не требуется/i.test(recAgain.error || ''), JSON.stringify(recAgain));
+  }
+  {
+    const recMissing = await chatdata.recoverIncompleteMigration(-88999);
+    check('recovery: missing marker reported', recMissing.ok === false && /не найден/i.test(recMissing.error || ''), JSON.stringify(recMissing));
+  }
+  {
+    const oldId6 = -8810;
+    const newId6 = -8811;
+    await chatdata.saveChatInfo({ id: oldId6, title: 'Old6', type: 'group' }, { active: true });
+    await chatdata.migrateChatData(
+      oldId6,
+      newId6,
+      { title: 'New6', type: 'supergroup' },
+      {
+        removeChatFn: async () => { throw new Error('remove boom 6'); },
+        rollbackFn: async () => ({ ok: false, errors: [{ operation: 'rollback', target: `${oldId6}->${newId6}`, error: 'initial fail' }] }),
+      }
+    ).catch(() => {});
+    const recFail = await chatdata.recoverIncompleteMigration(oldId6, {
+      rollbackFn: async () => ({ ok: false, errors: [{ operation: 'setJSON', target: `chat:info:${oldId6}`, attempts: 2, error: 'still broken' }] }),
+    });
+    const markerFail = await store.getJSON(`chat:migration:${oldId6}`, null);
+    check('recovery: failure keeps snapshot and updates marker', recFail.ok === false && recFail.errors?.[0]?.error === 'still broken' && markerFail?.rollbackIncomplete === true && markerFail?.rollback?.errors?.[0]?.error === 'still broken' && Boolean(await store.kvGet(`chat:migration-snapshot:${oldId6}`)), JSON.stringify({ recFail, markerFail }));
+    const recOk = await chatdata.recoverIncompleteMigration(oldId6);
+    check('recovery: subsequent retry succeeds', recOk.ok === true && (await chatdata.getChatInfo(oldId6))?.title === 'Old6' && (await store.kvGet(`chat:migration-snapshot:${oldId6}`)) === null, JSON.stringify(recOk));
   }
 
   console.log(fails ? `\n${fails} FAILED` : '\nALL MIGRATION TESTS PASSED');

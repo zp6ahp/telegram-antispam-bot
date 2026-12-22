@@ -1,0 +1,19 @@
+/* ---------- layout ---------- */
+
+.content {
+  padding: 22px calc(28px + env(safe-area-inset-right)) calc(60px + env(safe-area-inset-bottom))
+    calc(28px + env(safe-area-inset-left));
+  width: 100%;
+  max-width: 1240px;
+}
+
+.page-alert {
+  padding: 14px 28px 0;
+}
+
+.page-alert-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
