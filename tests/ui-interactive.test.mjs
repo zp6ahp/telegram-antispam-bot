@@ -18,13 +18,25 @@ globalThis.cancelAnimationFrame = (id) => clearTimeout(id);
 globalThis.IS_REACT_ACT_ENVIRONMENT = true;
 
 const React = (await import('react')).default;
-const { render, screen, fireEvent, waitFor, cleanup, act } = await import('@testing-library/react');
+const { render, screen, fireEvent, waitFor, cleanup, act, renderHook } = await import('@testing-library/react');
 
 const SetupScreen = (await import('../components/SetupScreen.js')).default;
 const LoginScreen = (await import('../components/LoginScreen.js')).default;
 const AdCard = (await import('../components/ads/AdCard.js')).default;
 const AdminAlerts = (await import('../components/admin/AdminAlerts.js')).default;
 const CronCard = (await import('../components/system/CronCard.js')).default;
+const AdminApp = (await import('../components/AdminApp.js')).default;
+const AdsTab = (await import('../components/ads/AdsTab.js')).default;
+const SettingsTabs = (await import('../components/SettingsTabs.js')).default;
+const { sanitizeSettings } = await import('../lib/settings.js');
+const FormattedTextEditor = (await import('../components/ads/FormattedTextEditor.js')).default;
+const AdEditor = (await import('../components/ads/AdEditor.js')).default;
+const SecretInput = (await import('../components/system/SecretInput.js')).default;
+const { makeDraft } = await import('../components/ads/adsSerialize.js');
+const useAdminNavigation = (await import('../components/admin/useAdminNavigation.js')).default;
+const useAdminSave = (await import('../components/admin/useAdminSave.js')).default;
+const useChatActions = (await import('../components/admin/useChatActions.js')).default;
+const useSystemSettings = (await import('../components/admin/useSystemSettings.js')).default;
 
 afterEach(() => cleanup());
 
@@ -143,5 +155,689 @@ test('interactive UI components', async () => {
   }
 
   console.log(fails ? `\n${fails} FAILED` : '\nALL INTERACTIVE UI TESTS PASSED');
+  assert.equal(fails, 0, `${fails} checks failed`);
+});
+
+test('interactive AdminApp, AdsTab and SettingsTabs', async () => {
+  const origFetch = globalThis.fetch;
+  const origConfirm = window.confirm;
+  const origScroll = window.scrollTo;
+  window.confirm = () => true;
+  window.scrollTo = () => {};
+  try {
+    // --- AdminApp: login -> chat selection -> save ---
+    let meAuthed = false;
+    const baseSettings = sanitizeSettings({});
+    const mkChat = (id, title) => ({
+      info: { id, title, active: true, type: 'supergroup' },
+      settings: JSON.parse(JSON.stringify(baseSettings)),
+      stats: { messages: 1, spam: 0, warns: 0, punishments: 0, captchaPass: 0, captchaFail: 0, daily: {} },
+      logs: [],
+    });
+    const chat1 = mkChat(-100, 'Первый чат');
+    const chat2 = mkChat(-200, 'Второй чат');
+    const chatFetches = [];
+    let savedBody = null;
+    let loginPayload = null;
+    globalThis.fetch = async (url, init = {}) => {
+      const u = String(url);
+      const method = init.method || 'GET';
+      if (u === '/api/auth/me') {
+        if (!meAuthed) {
+          return jsonRes(
+            { ok: false, error: 'Не авторизован.', setupRequired: false, setupCodeConfigured: false },
+            false,
+            401
+          );
+        }
+        return jsonRes({
+          ok: true,
+          user: { name: 'Admin', via: 'password', global: true },
+          chats: [chat1.info, chat2.info],
+          accessWarning: false,
+        });
+      }
+      if (u === '/api/auth/login') {
+        loginPayload = JSON.parse(init.body);
+        meAuthed = true;
+        return jsonRes({ ok: true, user: { id: 0 } });
+      }
+      if (u === '/api/auth/logout') return jsonRes({ ok: true });
+      if (u === '/api/admin/system' && method === 'GET') {
+        return jsonRes({
+          ok: true,
+          system: { adminIds: [], appUrlPanel: '', appUrl: 'https://x', cron: null, serverNow: Date.now() },
+        });
+      }
+      if (u === '/api/admin/chats/-100' && method === 'GET') {
+        chatFetches.push(u);
+        return jsonRes({ ok: true, chat: chat1 });
+      }
+      if (u === '/api/admin/chats/-200' && method === 'GET') {
+        chatFetches.push(u);
+        return jsonRes({ ok: true, chat: chat2 });
+      }
+      if (u === '/api/admin/chats/-200' && method === 'PUT') {
+        savedBody = JSON.parse(init.body);
+        chat2.settings = savedBody.settings;
+        return jsonRes({ ok: true, settings: savedBody.settings });
+      }
+      throw new Error(`unexpected fetch ${u} ${method}`);
+    };
+    render(React.createElement(AdminApp));
+    await waitFor(() => assert.ok(screen.getByLabelText('Пароль администратора')));
+    fireEvent.change(screen.getByLabelText('Пароль администратора'), { target: { value: 'password123' } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Войти' }));
+    });
+    await waitFor(() => assert.ok(screen.getByRole('heading', { name: 'Первый чат' })));
+    await waitFor(() => assert.ok(screen.getByText(/Активность за 7 дней/)));
+    check('AdminApp: login flow shows panel', loginPayload?.password === 'password123');
+
+    fireEvent.click(screen.getByRole('button', { name: /Второй чат/ }));
+    await waitFor(() => assert.ok(screen.getByRole('heading', { name: 'Второй чат' })));
+    await waitFor(() => assert.ok(chatFetches.includes('/api/admin/chats/-200')));
+    check('AdminApp: chat selection loads second chat', chatFetches.includes('/api/admin/chats/-200'));
+
+    const modToggle = screen.getByRole('checkbox', { name: /Модерация включена/ });
+    fireEvent.click(modToggle);
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Сохранить' }));
+    });
+    await waitFor(() => assert.ok(savedBody));
+    check('AdminApp: save sends updated chat settings', savedBody?.settings?.enabled === false);
+    cleanup();
+
+    // --- AdsTab: create / toggle / send / edit-cancel / delete ---
+    let adsList = [
+      {
+        id: 'a1',
+        name: 'Пост 1',
+        text: 'Текст поста',
+        enabled: true,
+        sentCount: 1,
+        lastRunAt: 0,
+        nextRunAt: Date.now() + 60000,
+        schedule: { type: 'daily', time: '12:00', timezone: 'UTC' },
+      },
+    ];
+    let createdPayload = null;
+    let togglePayload = null;
+    let sendCalled = false;
+    let deleteUrl = null;
+    globalThis.fetch = async (url, init = {}) => {
+      const u = String(url);
+      const method = init.method || 'GET';
+      if (u.startsWith('/api/admin/ads?') && method === 'GET') {
+        return jsonRes({ ok: true, ads: adsList });
+      }
+      if (u === '/api/admin/ads' && method === 'POST') {
+        createdPayload = JSON.parse(init.body);
+        const ad = {
+          ...createdPayload,
+          id: 'a2',
+          sentCount: 0,
+          nextRunAt: Date.now() + 60000,
+          schedule: createdPayload.schedule,
+        };
+        adsList = [...adsList, ad];
+        return jsonRes({ ok: true, ad });
+      }
+      if (u === '/api/admin/ads' && method === 'PUT') {
+        togglePayload = JSON.parse(init.body);
+        adsList = adsList.map((a) => (a.id === togglePayload.id ? { ...a, ...togglePayload } : a));
+        return jsonRes({ ok: true, ad: adsList.find((a) => a.id === togglePayload.id) });
+      }
+      if (u === '/api/admin/ads/send' && method === 'POST') {
+        sendCalled = true;
+        return jsonRes({ ok: true, ad: adsList[0] });
+      }
+      if (u.startsWith('/api/admin/ads?') && method === 'DELETE') {
+        deleteUrl = u;
+        const id = new URL(u, 'http://localhost').searchParams.get('id');
+        adsList = adsList.filter((a) => a.id !== id);
+        return jsonRes({ ok: true, removed: id });
+      }
+      throw new Error(`unexpected ads fetch ${u} ${method}`);
+    };
+    render(React.createElement(AdsTab, { chatId: -100, chatTitle: 'Чат' }));
+    await waitFor(() => assert.ok(screen.getByText('Пост 1')));
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Пауза' }));
+    });
+    await waitFor(() => assert.ok(togglePayload));
+    check('AdsTab: toggle sends enabled=false', togglePayload?.enabled === false && togglePayload?.id === 'a1', JSON.stringify(togglePayload));
+
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Отправить сейчас' }));
+    });
+    await waitFor(() => assert.ok(sendCalled));
+    check('AdsTab: send now calls send endpoint', sendCalled === true);
+
+    fireEvent.click(screen.getByRole('button', { name: 'Изменить' }));
+    await waitFor(() => assert.ok(screen.getByText('Редактирование поста')));
+    fireEvent.click(screen.getByRole('button', { name: 'Отмена' }));
+    await waitFor(() => assert.ok(!screen.queryByText('Редактирование поста')));
+    check('AdsTab: edit opens and cancel closes editor', true);
+
+    fireEvent.click(screen.getByRole('button', { name: '+ Новый пост' }));
+    await waitFor(() => assert.ok(screen.getByText('Новый рекламный пост')));
+    const textArea = screen.getAllByPlaceholderText(/Анонс/).find((el) => el.tagName === 'TEXTAREA');
+    fireEvent.change(textArea, { target: { value: 'Новый текст' } });
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Создать пост' }));
+    });
+    await waitFor(() => assert.ok(createdPayload));
+    check('AdsTab: create sends payload and reloads list', createdPayload?.text === 'Новый текст' && adsList.length === 2, JSON.stringify(createdPayload));
+
+    await act(async () => {
+      fireEvent.click(screen.getAllByRole('button', { name: 'Удалить' })[0]);
+    });
+    await waitFor(() => assert.ok(deleteUrl));
+    check('AdsTab: delete calls DELETE and reloads', /id=a1/.test(deleteUrl || ''), deleteUrl || '');
+    cleanup();
+
+    // --- SettingsTabs: все вкладки и базовые интеракции ---
+    const draft = sanitizeSettings({});
+    for (const tab of ['text', 'newbies', 'rules', 'warnings']) {
+      const calls = [];
+      const { container } = render(
+        React.createElement(SettingsTabs, { tab, draft, setField: (p, v) => calls.push([p, v]) })
+      );
+      for (const cb of container.querySelectorAll('input[type="checkbox"]')) {
+        fireEvent.click(cb);
+      }
+      const select = container.querySelector('select');
+      if (select && select.options[1]) fireEvent.change(select, { target: { value: select.options[1].value } });
+      const number = container.querySelector('input[type="number"]');
+      if (number) fireEvent.change(number, { target: { value: '5' } });
+      const textarea = container.querySelector('textarea');
+      if (textarea) fireEvent.change(textarea, { target: { value: 'изменено' } });
+      check(`SettingsTabs ${tab}: interactions call setField`, calls.length > 0, JSON.stringify(calls));
+      cleanup();
+    }
+  } finally {
+    globalThis.fetch = origFetch;
+    window.confirm = origConfirm;
+    window.scrollTo = origScroll;
+  }
+});
+
+test('cron tick pauses while tab hidden', async () => {
+  const origFetch = globalThis.fetch;
+  const origSetInterval = globalThis.setInterval;
+  const origClearInterval = globalThis.clearInterval;
+  const intervals = new Map();
+  const cleared = [];
+  let nextId = 1;
+  globalThis.setInterval = (fn, ms) => {
+    const id = nextId++;
+    intervals.set(id, { fn, ms });
+    return id;
+  };
+  globalThis.clearInterval = (id) => {
+    cleared.push(id);
+    intervals.delete(id);
+  };
+  const proto = Object.getPrototypeOf(document);
+  const desc = Object.getOwnPropertyDescriptor(proto, 'hidden');
+  let hidden = false;
+  Object.defineProperty(document, 'hidden', { configurable: true, get: () => hidden });
+  globalThis.fetch = async (url) => {
+    if (String(url) === '/api/admin/system/cron') {
+      return jsonRes({ ok: true, cron: null, serverNow: Date.now() });
+    }
+    throw new Error('unexpected fetch ' + url);
+  };
+  try {
+    render(React.createElement(CronCard, { initialCron: null, serverNow: Date.now(), appUrl: 'https://x' }));
+    check('useCronStatus: tick interval started when visible', intervals.size === 1, JSON.stringify([...intervals.keys()]));
+    const firstId = [...intervals.keys()][0];
+    hidden = true;
+    await act(async () => {
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    check('useCronStatus: tick interval stopped when hidden', cleared.includes(firstId) && intervals.size === 0, JSON.stringify({ cleared, size: intervals.size }));
+    hidden = false;
+    await act(async () => {
+      document.dispatchEvent(new Event('visibilitychange'));
+    });
+    check('useCronStatus: tick interval restarted when visible', intervals.size === 1 && !cleared.includes([...intervals.keys()][0]), JSON.stringify({ cleared, size: intervals.size }));
+    cleanup();
+  } finally {
+    globalThis.fetch = origFetch;
+    globalThis.setInterval = origSetInterval;
+    globalThis.clearInterval = origClearInterval;
+    if (desc) Object.defineProperty(document, 'hidden', desc);
+    else delete document.hidden;
+  }
+  assert.equal(fails, 0, `${fails} checks failed`);
+});
+
+test('editors, secret input, cron copy and admin hooks', async () => {
+  const origPrompt = window.prompt;
+  const origConfirm = window.confirm;
+  const origFetch = globalThis.fetch;
+  const origClipboard = Object.getOwnPropertyDescriptor(navigator, 'clipboard');
+  try {
+    // --- FormattedTextEditor: форматирование, ссылка, ошибка, отмена ---
+    let changed = null;
+    let errors = [];
+    const r1 = render(
+      React.createElement(FormattedTextEditor, {
+        value: 'hello',
+        onChange: (v) => { changed = v; },
+        onError: (e) => errors.push(e),
+      })
+    );
+    const ta1 = r1.container.querySelector('textarea');
+    ta1.setSelectionRange(0, 5);
+    fireEvent.select(ta1);
+    fireEvent.click(screen.getByRole('button', { name: /Жирный/ }));
+    check('FormattedTextEditor: bold wraps selection', changed === '<b>hello</b>', String(changed));
+    cleanup();
+
+    changed = null;
+    errors = [];
+    window.prompt = () => 'https://example.com';
+    const r2 = render(
+      React.createElement(FormattedTextEditor, {
+        value: 'site',
+        onChange: (v) => { changed = v; },
+        onError: (e) => errors.push(e),
+      })
+    );
+    const ta2 = r2.container.querySelector('textarea');
+    ta2.setSelectionRange(0, 4);
+    fireEvent.click(screen.getByRole('button', { name: 'Вставить ссылку' }));
+    check('FormattedTextEditor: link wraps selection', changed === '<a href="https://example.com">site</a>', String(changed));
+    cleanup();
+
+    changed = null;
+    errors = [];
+    window.prompt = () => 'ftp://bad';
+    const r3 = render(
+      React.createElement(FormattedTextEditor, {
+        value: 'site',
+        onChange: (v) => { changed = v; },
+        onError: (e) => errors.push(e),
+      })
+    );
+    const ta3 = r3.container.querySelector('textarea');
+    ta3.setSelectionRange(0, 4);
+    fireEvent.click(screen.getByRole('button', { name: 'Вставить ссылку' }));
+    check('FormattedTextEditor: invalid link reports error', errors.length === 1 && /http/.test(errors[0]) && changed === null, JSON.stringify({ errors, changed }));
+    cleanup();
+
+    changed = null;
+    errors = [];
+    window.prompt = () => null;
+    const r4 = render(
+      React.createElement(FormattedTextEditor, {
+        value: '',
+        onChange: (v) => { changed = v; },
+        onError: (e) => errors.push(e),
+      })
+    );
+    const ta4 = r4.container.querySelector('textarea');
+    ta4.setSelectionRange(0, 0);
+    fireEvent.click(screen.getByRole('button', { name: 'Вставить ссылку' }));
+    fireEvent.click(screen.getByRole('button', { name: /Жирный/ }));
+    check('FormattedTextEditor: cancelled prompt and placeholder format', changed === '<b>жирный текст</b>' && errors.length === 0, JSON.stringify({ changed, errors }));
+    cleanup();
+
+    // --- AdEditor: все типы расписания, дни недели, тумблеры, кнопки ---
+    let adSave = 0;
+    let adCancel = 0;
+    function AdEditorHarness() {
+      const [draft, setDraft] = React.useState(() => makeDraft(null));
+      const setField = (k, v) => setDraft((prev) => ({ ...prev, [k]: v }));
+      return React.createElement(AdEditor, {
+        draft,
+        setDraftField: setField,
+        saving: false,
+        onSave: () => { adSave++; },
+        onCancel: () => { adCancel++; },
+        onError: () => {},
+      });
+    }
+    const ed = render(React.createElement(AdEditorHarness));
+    const schedSelect = ed.container.querySelector('select');
+    fireEvent.change(schedSelect, { target: { value: 'weekly' } });
+    const dayBtns = ed.container.querySelectorAll('.day-btn');
+    fireEvent.click(dayBtns[0]);
+    fireEvent.click(dayBtns[0]);
+    fireEvent.change(ed.container.querySelector('input[type="time"]'), { target: { value: '09:30' } });
+    fireEvent.change(ed.container.querySelector('input[placeholder="Например: Анонс вебинара"]'), { target: { value: 'Название' } });
+    fireEvent.change(ed.container.querySelector('textarea'), { target: { value: 'Текст' } });
+    for (const cb of ed.container.querySelectorAll('input[type="checkbox"]')) fireEvent.click(cb);
+    fireEvent.change(schedSelect, { target: { value: 'once' } });
+    fireEvent.change(ed.container.querySelector('input[type="datetime-local"]'), { target: { value: '2026-12-31T10:00' } });
+    fireEvent.change(schedSelect, { target: { value: 'interval' } });
+    fireEvent.change(ed.container.querySelector('input[type="number"]'), { target: { value: '6' } });
+    fireEvent.change(schedSelect, { target: { value: 'daily' } });
+    fireEvent.change(ed.container.querySelector('input[type="time"]'), { target: { value: '12:00' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Создать пост' }));
+    fireEvent.click(screen.getByRole('button', { name: 'Отмена' }));
+    check('AdEditor: schedule types, days, toggles and actions', adSave === 1 && adCancel === 1, JSON.stringify({ adSave, adCancel }));
+    cleanup();
+
+    // --- SecretInput: показать/скрыть, копировать, ввод ---
+    let copiedText = '';
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: { writeText: async (v) => { copiedText = v; } },
+    });
+    const secretChanges = [];
+    const si = render(
+      React.createElement(SecretInput, {
+        name: 'test-secret',
+        value: 'secret-value',
+        onChange: (v) => secretChanges.push(v),
+        placeholder: 'p',
+      })
+    );
+    const secretInput = si.container.querySelector('input[name="test-secret"]');
+    check('SecretInput: initially password', secretInput.type === 'password');
+    fireEvent.click(screen.getByRole('button', { name: 'Показать' }));
+    check('SecretInput: toggle shows value', secretInput.type === 'text');
+    fireEvent.click(screen.getByRole('button', { name: 'Скрыть' }));
+    check('SecretInput: toggle hides value again', secretInput.type === 'password');
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Копировать' }));
+    });
+    await waitFor(() => assert.ok(copiedText === 'secret-value'));
+    check('SecretInput: copy writes clipboard', copiedText === 'secret-value' && Boolean(screen.getByText('Скопировано ✓')));
+    fireEvent.change(secretInput, { target: { value: 'new-secret' } });
+    check('SecretInput: change calls onChange', secretChanges.includes('new-secret'));
+    cleanup();
+
+    // --- CronCard: копирование URL ---
+    const origSetTimeout = globalThis.setTimeout;
+    globalThis.setTimeout = (fn, ms, ...args) => (ms === 2000 ? 0 : origSetTimeout(fn, ms, ...args));
+    copiedText = '';
+    globalThis.fetch = async (url) => {
+      if (String(url) === '/api/admin/system/cron') return jsonRes({ ok: true, cron: null, serverNow: Date.now() });
+      throw new Error('unexpected fetch ' + url);
+    };
+    render(React.createElement(CronCard, { initialCron: null, serverNow: Date.now(), appUrl: 'https://app.example' }));
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Копировать URL' }));
+    });
+    check('CronCard: copies cron URL', copiedText === 'https://app.example/api/cron/ads', copiedText);
+    cleanup();
+    globalThis.setTimeout = origSetTimeout;
+
+    // --- useAdminNavigation ---
+    const navCalls = [];
+    const nav = renderHook((props) => useAdminNavigation(props), {
+      initialProps: { tab: 'overview', user: { global: false } },
+    });
+    check('useAdminNavigation: overview hides global groups', nav.result.current.visibleGroups.length === 2 && nav.result.current.activeGroup === null);
+    act(() => nav.result.current.openGroup('ads', (t) => navCalls.push(t)));
+    check('useAdminNavigation: hidden group ignored', navCalls.length === 0);
+    act(() => nav.result.current.openGroup('main', (t) => navCalls.push(t)));
+    act(() => nav.result.current.openGroup('nope', (t) => navCalls.push(t)));
+    check('useAdminNavigation: opens first visible tab of group', navCalls.join(',') === 'rules', JSON.stringify(navCalls));
+    nav.rerender({ tab: 'rules', user: { global: false } });
+    check('useAdminNavigation: active group/tabs resolved', nav.result.current.activeGroup === 'main' && nav.result.current.groupTabs.length === 2);
+    act(() => nav.result.current.openGroup('main', (t) => navCalls.push(t)));
+    check('useAdminNavigation: active group click is no-op', navCalls.length === 1);
+    act(() => nav.result.current.openGroup('antispam', (t) => navCalls.push(t)));
+    check('useAdminNavigation: switches to other group', navCalls[navCalls.length - 1] === 'text');
+    nav.rerender({ tab: 'bad-tab', user: { global: true } });
+    check('useAdminNavigation: unknown tab falls back to overview', nav.result.current.activeTab === 'overview' && nav.result.current.visibleGroups.length === 3);
+    act(() => nav.result.current.openGroup('ads', (t) => navCalls.push(t)));
+    check('useAdminNavigation: global group opens ads', navCalls[navCalls.length - 1] === 'ads');
+    cleanup();
+
+    // --- useAdminSave ---
+    const mkSave = (overrides = {}) => {
+      const calls = { toasts: [], tabs: [], drafts: [], chatDatas: [] };
+      const props = {
+        sysDirty: false,
+        sysDraft: null,
+        saveSystem: async () => ({ ok: true, skipped: true }),
+        chatDirty: false,
+        draft: null,
+        activeChatId: null,
+        setDraft: (v) => calls.drafts.push(v),
+        setChatData: (fn) => calls.chatDatas.push(typeof fn === 'function' ? fn({ settings: { old: true } }) : fn),
+        showToast: (m, k) => calls.toasts.push([m, k || 'ok']),
+        setTab: (t) => calls.tabs.push(t),
+        ...overrides,
+      };
+      const hook = renderHook((p) => useAdminSave(p), { initialProps: props });
+      return { hook, calls };
+    };
+    let saveCalls = 0;
+    let s = mkSave({
+      sysDirty: true,
+      sysDraft: { newPassword: '123', newPasswordConfirm: '123', adminIds: '', appUrl: '' },
+      saveSystem: async () => { saveCalls++; return { ok: true, skipped: true }; },
+    });
+    await act(async () => { await s.hook.result.current.save(); });
+    check('useAdminSave: short password rejected', saveCalls === 0 && /не короче 8/.test(s.calls.toasts[0][0]) && s.calls.tabs[0] === 'system', JSON.stringify(s.calls));
+    cleanup();
+
+    s = mkSave({
+      sysDirty: true,
+      sysDraft: { newPassword: 'password1', newPasswordConfirm: 'password2', adminIds: '', appUrl: '' },
+      saveSystem: async () => { saveCalls++; return { ok: true, skipped: true }; },
+    });
+    await act(async () => { await s.hook.result.current.save(); });
+    check('useAdminSave: password mismatch rejected', saveCalls === 0 && /не совпадают/.test(s.calls.toasts[0][0]), JSON.stringify(s.calls));
+    cleanup();
+
+    s = mkSave({
+      sysDirty: true,
+      sysDraft: { newPassword: '', newPasswordConfirm: '', adminIds: '', appUrl: '' },
+      saveSystem: async () => ({ ok: false, error: 'save fail' }),
+    });
+    await act(async () => { await s.hook.result.current.save(); });
+    check('useAdminSave: system save error shown', s.calls.toasts[0][0] === 'save fail' && s.calls.toasts[0][1] === 'error' && s.calls.tabs[0] === 'system');
+    cleanup();
+
+    globalThis.fetch = async (url, init = {}) => {
+      if (String(url) === '/api/admin/chats/-1' && init.method === 'PUT') {
+        const body = JSON.parse(init.body);
+        return jsonRes({ ok: true, settings: body.settings });
+      }
+      throw new Error('unexpected fetch ' + url);
+    };
+    s = mkSave({
+      sysDirty: true,
+      sysDraft: { newPassword: '', newPasswordConfirm: '', adminIds: '', appUrl: '' },
+      saveSystem: async () => ({ ok: true, data: { webhookResult: { ok: true } } }),
+      chatDirty: true,
+      draft: { enabled: false },
+      activeChatId: -1,
+    });
+    await act(async () => { await s.hook.result.current.save(); });
+    check('useAdminSave: saves system + chat, webhook applied toast', s.calls.drafts.length === 1 && s.calls.chatDatas.length === 1 && /вебхук применён/.test(s.calls.toasts[0][0]), JSON.stringify(s.calls));
+    cleanup();
+
+    s = mkSave({
+      sysDirty: true,
+      sysDraft: { newPassword: '', newPasswordConfirm: '', adminIds: '', appUrl: '' },
+      saveSystem: async () => ({ ok: true, data: { webhookResult: { skipped: false, message: 'bad webhook' } } }),
+    });
+    await act(async () => { await s.hook.result.current.save(); });
+    check('useAdminSave: webhook warning toast', s.calls.toasts[0][1] === 'error' && /bad webhook/.test(s.calls.toasts[0][0]), JSON.stringify(s.calls));
+    cleanup();
+
+    s = mkSave({
+      sysDirty: true,
+      sysDraft: { newPassword: '', newPasswordConfirm: '', adminIds: '', appUrl: '' },
+      saveSystem: async () => ({ ok: true, data: {} }),
+    });
+    await act(async () => { await s.hook.result.current.save(); });
+    check('useAdminSave: system saved without webhook toast', s.calls.toasts[0][0] === 'Настройки бота сохранены');
+    cleanup();
+
+    globalThis.fetch = async () => jsonRes({ ok: false, error: 'chat save fail' }, false, 400);
+    s = mkSave({ chatDirty: true, draft: { enabled: true }, activeChatId: -1 });
+    await act(async () => { await s.hook.result.current.save(); });
+    check('useAdminSave: chat save error toast', s.calls.toasts[0][0] === 'chat save fail' && s.calls.toasts[0][1] === 'error');
+    cleanup();
+
+    globalThis.fetch = async () => { throw new Error('network'); };
+    s = mkSave({ chatDirty: true, draft: { enabled: true }, activeChatId: -1 });
+    await act(async () => { await s.hook.result.current.save(); });
+    check('useAdminSave: network error toast', /Ошибка сети/.test(s.calls.toasts[0][0]));
+    cleanup();
+
+    globalThis.fetch = async () => jsonRes({ ok: true, settings: { enabled: true } });
+    s = mkSave({ chatDirty: true, draft: { enabled: true }, activeChatId: -1 });
+    await act(async () => { await s.hook.result.current.save(); });
+    check('useAdminSave: chat-only save toast', s.calls.toasts[0][0] === 'Настройки сохранены' && s.calls.drafts.length === 1);
+    cleanup();
+
+    // --- useChatActions ---
+    const cc = { active: [], chatData: [], drafts: [], toasts: [], loadMe: 0, tabs: [], sidebar: [] };
+    const chatActionProps = (overrides = {}) => ({
+      activeChatId: -1,
+      setActiveChatId: (id) => cc.active.push(id),
+      chatData: { info: { id: -1, title: 'Chat' }, settings: { a: 1 } },
+      setChatData: (v) => cc.chatData.push(v),
+      setDraft: (v) => cc.drafts.push(v),
+      dirty: false,
+      chatDirty: false,
+      showToast: (m, k) => cc.toasts.push([m, k]),
+      loadMe: async () => { cc.loadMe++; },
+      setTab: (fn) => cc.tabs.push(typeof fn === 'function' ? fn('system') : fn),
+      setSidebarOpen: (v) => cc.sidebar.push(v),
+      ...overrides,
+    });
+    let chatHook = renderHook((p) => useChatActions(p), { initialProps: chatActionProps({ dirty: true }) });
+    act(() => chatHook.result.current.selectChat(-1));
+    check('useChatActions: same chat selection closes sidebar only', cc.sidebar[0] === false && cc.active.length === 0);
+    window.confirm = () => false;
+    act(() => chatHook.result.current.selectChat(-2));
+    check('useChatActions: dirty cancel keeps chat', cc.active.length === 0);
+    window.confirm = () => true;
+    act(() => chatHook.result.current.selectChat(-2));
+    check('useChatActions: dirty confirm switches chat', cc.active[0] === -2 && cc.tabs[0] === 'overview' && cc.chatData[0] === null && cc.drafts[0] === null);
+    act(() => chatHook.result.current.resetChatDraft());
+    check('useChatActions: resetChatDraft restores settings', cc.drafts[cc.drafts.length - 1]?.a === 1);
+    cleanup();
+
+    globalThis.fetch = async (url, init = {}) => {
+      if (String(url) === '/api/admin/chats/-1' && (init.method || 'GET') === 'GET') {
+        return jsonRes({ ok: true, chat: { info: { id: -1 }, settings: { b: 2 } } });
+      }
+      if (String(url) === '/api/admin/chats/-1' && init.method === 'DELETE') return jsonRes({ ok: true });
+      throw new Error('unexpected fetch ' + url);
+    };
+    chatHook = renderHook((p) => useChatActions(p), { initialProps: chatActionProps() });
+    await act(async () => { await chatHook.result.current.refreshChat(); });
+    check('useChatActions: refreshChat updates data/draft', cc.chatData.some((c) => c?.settings?.b === 2) && cc.drafts.includes(undefined) === false && cc.drafts.some((d) => d?.b === 2));
+    window.confirm = () => true;
+    await act(async () => { await chatHook.result.current.removeInactiveChat(); });
+    check('useChatActions: removeInactiveChat success reloads', cc.loadMe === 1 && cc.toasts.some((t) => /удалён/.test(t[0])) && cc.active.includes(null));
+    cleanup();
+
+    globalThis.fetch = async () => jsonRes({ ok: false, error: 'refresh fail' }, false, 500);
+    chatHook = renderHook((p) => useChatActions(p), { initialProps: chatActionProps() });
+    await act(async () => { await chatHook.result.current.refreshChat(); });
+    check('useChatActions: refreshChat error toast', cc.toasts.some((t) => t[0] === 'refresh fail'));
+    globalThis.fetch = async () => { throw new Error('network'); };
+    await act(async () => { await chatHook.result.current.refreshChat(); });
+    check('useChatActions: refreshChat network toast', cc.toasts.some((t) => /Ошибка сети/.test(t[0])));
+    cleanup();
+
+    globalThis.fetch = async () => jsonRes({ ok: false, error: 'delete fail' }, false, 400);
+    chatHook = renderHook((p) => useChatActions(p), { initialProps: chatActionProps() });
+    window.confirm = () => true;
+    await act(async () => { await chatHook.result.current.removeInactiveChat(); });
+    check('useChatActions: remove error toast', cc.toasts.some((t) => t[0] === 'delete fail'));
+    globalThis.fetch = async () => { throw new Error('network'); };
+    await act(async () => { await chatHook.result.current.removeInactiveChat(); });
+    check('useChatActions: remove network toast', cc.toasts.some((t) => /Ошибка сети при удалении/.test(t[0])));
+    cleanup();
+
+    // --- useSystemSettings ---
+    const toasts = [];
+    const sysSystem = (extra = {}) => ({
+      adminIds: [1],
+      appUrlPanel: 'https://a.example',
+      bot: { botTokenSet: true },
+      ...extra,
+    });
+    let sysFetch = async () => jsonRes({ ok: true, system: sysSystem() });
+    globalThis.fetch = (...args) => sysFetch(...args);
+    const sys = renderHook(() => useSystemSettings((m, k) => toasts.push([m, k])));
+    await act(async () => { await sys.result.current.loadSystem(); });
+    check('useSystemSettings: loadSystem sets system and draft', sys.result.current.system?.appUrlPanel === 'https://a.example' && sys.result.current.sysDraft?.adminIds === '1' && sys.result.current.sysDirty === false);
+    act(() => sys.result.current.setSysField('botToken', ' 123:abc '));
+    act(() => sys.result.current.generateSecret('webhookSecret'));
+    check('useSystemSettings: field edit and secret generation', sys.result.current.sysDraft.botToken === ' 123:abc ' && /^[0-9a-f]{48}$/.test(sys.result.current.sysDraft.webhookSecret) && sys.result.current.sysDirty === true);
+    sysFetch = async () => jsonRes({ ok: true, system: sysSystem({ appUrlPanel: 'https://b.example' }) });
+    await act(async () => { await sys.result.current.refreshSystem(); });
+    check('useSystemSettings: refresh keeps edited draft', sys.result.current.system?.appUrlPanel === 'https://b.example' && sys.result.current.sysDraft.botToken === ' 123:abc ');
+    act(() => sys.result.current.resetSystem());
+    check('useSystemSettings: resetSystem restores draft', sys.result.current.sysDraft.botToken === '' && sys.result.current.sysDirty === false);
+    let putPayload = null;
+    sysFetch = async (url, init = {}) => {
+      if (init.method === 'PUT') {
+        putPayload = JSON.parse(init.body);
+        return jsonRes({ ok: true, system: sysSystem({ appUrlPanel: putPayload.appUrl, adminIds: [5] }) });
+      }
+      return jsonRes({ ok: true, system: sysSystem() });
+    };
+    act(() => {
+      sys.result.current.setSysField('botToken', ' 123:newtoken ');
+      sys.result.current.setSysField('webhookSecret', ' secret_12345678 ');
+      sys.result.current.setSysField('setupSecret', ' setup_12345678 ');
+      sys.result.current.setSysField('casApiKey', ' cas_key ');
+      sys.result.current.setSysField('newPassword', 'password123');
+      sys.result.current.setSysField('adminIds', '5');
+      sys.result.current.setSysField('appUrl', 'https://new.example');
+    });
+    let saveRes;
+    await act(async () => { saveRes = await sys.result.current.saveSystem(); });
+    check('useSystemSettings: saveSystem sends trimmed payload and updates state', saveRes?.ok === true && putPayload?.botToken === '123:newtoken' && putPayload?.webhookSecret === 'secret_12345678' && putPayload?.setupSecret === 'setup_12345678' && putPayload?.casApiKey === 'cas_key' && putPayload?.newPassword === 'password123' && putPayload?.adminIds === '5' && putPayload?.appUrl === 'https://new.example' && sys.result.current.sysDraft.botToken === '', JSON.stringify({ saveRes, putPayload }));
+
+    sysFetch = async () => jsonRes({ ok: false, error: 'put fail' }, false, 400);
+    act(() => sys.result.current.setSysField('botToken', 'tok'));
+    await act(async () => { saveRes = await sys.result.current.saveSystem(); });
+    check('useSystemSettings: saveSystem error', saveRes?.ok === false && saveRes?.error === 'put fail');
+    sysFetch = async () => { throw new Error('network'); };
+    await act(async () => { saveRes = await sys.result.current.saveSystem(); });
+    check('useSystemSettings: saveSystem network error', saveRes?.ok === false && /Ошибка сети/.test(saveRes?.error || ''));
+
+    sysFetch = async () => jsonRes({ ok: false, error: 'refresh 401' }, false, 401);
+    await act(async () => { await sys.result.current.refreshSystem(); });
+    check('useSystemSettings: refresh 401 toast', toasts.some((t) => t[0] === 'refresh 401'));
+    sysFetch = async () => { throw new Error('network'); };
+    await act(async () => { await sys.result.current.refreshSystem(); });
+    check('useSystemSettings: refresh network toast', toasts.some((t) => /Ошибка сети при обновлении/.test(t[0])));
+    sysFetch = async () => jsonRes({ ok: false, error: 'refresh 500' }, false, 500);
+    await act(async () => { await sys.result.current.refreshSystem(); });
+    check('useSystemSettings: refresh other error toast', toasts.some((t) => t[0] === 'refresh 500'));
+    sysFetch = async () => jsonRes({ ok: false, error: 'load fail' }, false, 500);
+    await act(async () => { await sys.result.current.loadSystem(); });
+    check('useSystemSettings: loadSystem error clears state', sys.result.current.system === null && sys.result.current.sysDraft === null);
+
+    sysFetch = async () => jsonRes({ ok: true, system: sysSystem({ appUrl: 'https://after-webhook.example' }) });
+    await act(async () => { await sys.result.current.applyWebhook(); });
+    check('useSystemSettings: applyWebhook success toast and system update', toasts.some((t) => t[0] === 'Вебхук применён') && sys.result.current.system?.appUrl === 'https://after-webhook.example');
+    sysFetch = async () => jsonRes({ ok: false, error: 'webhook fail' }, false, 400);
+    await act(async () => { await sys.result.current.applyWebhook(); });
+    check('useSystemSettings: applyWebhook error toast', toasts.some((t) => t[0] === 'webhook fail'));
+    sysFetch = async () => { throw new Error('network'); };
+    await act(async () => { await sys.result.current.applyWebhook(); });
+    check('useSystemSettings: applyWebhook network toast', toasts.some((t) => /Ошибка сети при применении/.test(t[0])));
+    act(() => sys.result.current.clearSystem());
+    check('useSystemSettings: clearSystem', sys.result.current.system === null && sys.result.current.sysDraft === null);
+    cleanup();
+  } finally {
+    window.prompt = origPrompt;
+    window.confirm = origConfirm;
+    globalThis.fetch = origFetch;
+    if (origClipboard) Object.defineProperty(navigator, 'clipboard', origClipboard);
+    else delete navigator.clipboard;
+  }
   assert.equal(fails, 0, `${fails} checks failed`);
 });

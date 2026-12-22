@@ -342,6 +342,34 @@ test('improvements suite', async () => {
   check('captcha expiry: gives up after max attempts', !(await store.getJSON(`captchas:${expChat}`, {}))['9008']);
   await store.kvDel(`captchas:${expChat}`);
 
+  // После исчерпания попыток наказания пробуем снять ограничения и пишем причину в лог.
+  {
+    const giveUpChat = -8501;
+    await store.kvDel(`captchas:${giveUpChat}`);
+    await store.kvDel(`chat:logs:${giveUpChat}`);
+    await store.setJSON(`captchas:${giveUpChat}`, { 9009: { exp: Date.now() - 1000, messageId: 59, name: 'U' } });
+    let restoreCalls2 = 0;
+    const giveUpApi = {
+      getChat: async () => ({ permissions: { can_send_messages: true } }),
+      restrictChatMember: async () => { restoreCalls2++; return true; },
+      banChatMember: async () => { throw new Error('CHAT_ADMIN_REQUIRED'); },
+      unbanChatMember: async () => true,
+      deleteMessage: async () => true,
+    };
+    const giveUpSettings = sanitizeSettings({ captcha: { failAction: 'kick' } });
+    for (let i = 0; i < 5; i++) {
+      const m = await store.getJSON(`captchas:${giveUpChat}`, {});
+      if (m['9009']) m['9009'].retryAfter = 0;
+      await store.setJSON(`captchas:${giveUpChat}`, m);
+      await captcha.processExpiredCaptchas({ api: giveUpApi, chatId: giveUpChat, chatTitle: 'C', settings: giveUpSettings });
+    }
+    const giveUpLogs = await chatdata.getLogs(giveUpChat);
+    const failLog = giveUpLogs.find((l) => l.type === 'captcha_fail');
+    check('captcha expiry: give-up attempts restorePermissions fallback', restoreCalls2 >= 1, `calls=${restoreCalls2}`);
+    check('captcha expiry: give-up log records fallback and error', Boolean(failLog) && /ограничения сняты повторной попыткой/i.test(failLog.reason || '') && /CHAT_ADMIN_REQUIRED/.test(failLog.error || ''), JSON.stringify(failLog));
+    await store.kvDel(`captchas:${giveUpChat}`);
+  }
+
   // --- session revocation ---
   const { makeSession, serializeSessionCookie, getSession, revokeSession } = await import(lib('auth.js'));
   process.env.ADMIN_IDS = '123456';
@@ -394,6 +422,18 @@ test('improvements suite', async () => {
   globalThis.__asbApiToken = '123:test';
   const preserved = await telegram.getMemberCached(-8601, 1);
   check('member cache: known admin preserved on API error', preserved.status === 'administrator');
+
+  // --- access: unknown status returns separate reason ---
+  const { getChatAccess, canManageChat } = await import(lib('auth.js'));
+  await chatdata.saveChatInfo({ id: -8610, title: 'UnknownAccess', type: 'supergroup' }, { active: true });
+  await store.kvDel('member:-8610:777');
+  globalThis.__asbApi = { getChatMember: async () => { throw new Error('network down'); } };
+  globalThis.__asbApiToken = '123:test';
+  const accessUnknown = await getChatAccess({ uid: 777, global: false }, '-8610');
+  check('access: unknown status returns reason unknown', accessUnknown.ok === false && accessUnknown.reason === 'unknown', JSON.stringify(accessUnknown));
+  check('access: canManageChat false for unknown', (await canManageChat({ uid: 777, global: false }, '-8610')) === false);
+  const accessGlobal = await getChatAccess({ uid: 1, global: true }, '-8610');
+  check('access: global admin allowed', accessGlobal.ok === true);
 
   console.log(fails ? `\n${fails} FAILED` : '\nALL IMPROVEMENT TESTS PASSED');
   assert.equal(fails, 0, `${fails} checks failed`);

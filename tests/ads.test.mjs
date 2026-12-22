@@ -132,6 +132,76 @@ test('ads suite', async () => {
   flist = await ads.getAds('-100999');
   check('failed send: lastError set, failed=1, rescheduled', res.failed === 1 && /chat not found/.test(flist[0].lastError) && flist[0].nextRunAt > Date.now() && flist[0].enabled === true, JSON.stringify({ res, ad: flist[0] }));
 
+  // ---- idempotency: saveAds failure after send ----
+  const idemApi = {
+    sendMessage: async () => ({ message_id: 9100 }),
+    sendPhoto: async () => ({ message_id: 9101 }),
+    pinChatMessage: async () => true,
+    deleteMessage: async () => true,
+  };
+  {
+    const idemChat = '-100556';
+    await ads.createAd(idemChat, {
+      ...ads.normalizeAdInput({ name: 'OnceIdem', text: 'Once', schedule: { type: 'once', runAt: Date.now() - 1000 } }).fields,
+    });
+    let sendCount = 0;
+    const countingApi = { ...idemApi, sendMessage: async () => { sendCount++; return { message_id: 9200 }; } };
+    let saveCalls = 0;
+    const flakySave = async (chat, list) => {
+      saveCalls++;
+      if (saveCalls === 2) throw new Error('saveAds boom after send');
+      return ads.saveAds(chat, list);
+    };
+    let idemRes = await ads.processDueAds(countingApi, { saveAdsFn: flakySave });
+    let idemList = await ads.getAds(idemChat);
+    check('ads idempotency: send once despite final save failure', sendCount === 1 && idemRes.sent === 1 && Boolean(idemList[0]?.inFlight), JSON.stringify({ idemRes, ad: idemList[0] }));
+    sendCount = 0;
+    idemRes = await ads.processDueAds(countingApi);
+    idemList = await ads.getAds(idemChat);
+    check('ads idempotency: next run skips duplicate and disables once ad', sendCount === 0 && idemRes.skipped === 1 && idemList[0].enabled === false && idemList[0].nextRunAt === 0 && !idemList[0].inFlight, JSON.stringify({ idemRes, ad: idemList[0] }));
+  }
+  {
+    const recChat = '-100557';
+    const recAd = await ads.createAd(recChat, {
+      ...ads.normalizeAdInput({ name: 'RecIdem', text: 'Rec', schedule: { type: 'daily', time: '12:00', timezone: 'UTC' } }).fields,
+    });
+    let listRec = await ads.getAds(recChat);
+    listRec[0].nextRunAt = Date.now() - 1000;
+    await ads.saveAds(recChat, listRec);
+    let sendCount = 0;
+    const countingApi = { ...idemApi, sendMessage: async () => { sendCount++; return { message_id: 9201 }; } };
+    let saveCalls = 0;
+    const flakySave = async (chat, list) => {
+      saveCalls++;
+      if (saveCalls === 2) throw new Error('saveAds boom after send');
+      return ads.saveAds(chat, list);
+    };
+    let recRes = await ads.processDueAds(countingApi, { saveAdsFn: flakySave });
+    check('ads idempotency: recurring send happened once', sendCount === 1 && recRes.sent === 1, JSON.stringify(recRes));
+    sendCount = 0;
+    recRes = await ads.processDueAds(countingApi);
+    listRec = await ads.getAds(recChat);
+    check('ads idempotency: recurring duplicate skipped, next run rescheduled', sendCount === 0 && recRes.skipped === 1 && listRec[0].enabled === true && listRec[0].nextRunAt > Date.now() && !listRec[0].inFlight && listRec[0].id === recAd.id, JSON.stringify({ recRes, ad: listRec[0] }));
+  }
+  {
+    const preChat = '-100558';
+    await ads.createAd(preChat, {
+      ...ads.normalizeAdInput({ name: 'PreFail', text: 'Pre', schedule: { type: 'once', runAt: Date.now() - 1000 } }).fields,
+    });
+    let sendCount = 0;
+    const countingApi = { ...idemApi, sendMessage: async () => { sendCount++; return { message_id: 9202 }; } };
+    let saveCalls = 0;
+    const failFirstSave = async (chat, list) => {
+      saveCalls++;
+      if (saveCalls === 1) throw new Error('save before send');
+      return ads.saveAds(chat, list);
+    };
+    await ads.processDueAds(countingApi, { saveAdsFn: failFirstSave });
+    check('ads idempotency: pre-send save failure does not send', sendCount === 0);
+    const preRes = await ads.processDueAds(countingApi);
+    check('ads idempotency: retry sends after pre-send save failure', sendCount === 1 && preRes.sent === 1, JSON.stringify(preRes));
+  }
+
   // manual send now
   calls.length = 0;
   const manual = await ads.sendAdNow(mockApi, '-100888', recurring.id);

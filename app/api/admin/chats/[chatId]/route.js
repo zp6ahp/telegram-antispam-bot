@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { requireSession, parseChatId, NO_STORE } from '@/lib/api-auth';
-import { canManageChat } from '@/lib/auth';
+import { getChatAccess } from '@/lib/auth';
 import { getChatInfo, getSettings, saveSettings, getStats, getLogs, removeChat } from '@/lib/chatdata';
 import { readJsonBody } from '@/lib/http';
 
@@ -16,7 +16,26 @@ async function resolveChat(req, rawChatId) {
       error: NextResponse.json({ ok: false, error: 'Некорректный ID чата.' }, { status: 400, headers: NO_STORE }),
     };
   }
-  if (!(await canManageChat(session, chatId))) {
+  const access = await getChatAccess(session, chatId);
+  if (!access.ok) {
+    if (access.reason === 'not_found') {
+      return {
+        error: NextResponse.json({ ok: false, error: 'Чат не найден.' }, { status: 404, headers: NO_STORE }),
+      };
+    }
+    if (access.reason === 'unknown') {
+      return {
+        error: NextResponse.json(
+          {
+            ok: false,
+            code: 'ACCESS_UNKNOWN',
+            error:
+              'Не удалось проверить права администратора в этом чате (Telegram API временно недоступен). Попробуйте позже.',
+          },
+          { status: 503, headers: NO_STORE }
+        ),
+      };
+    }
     return {
       error: NextResponse.json({ ok: false, error: 'Нет доступа к этому чату.' }, { status: 403, headers: NO_STORE }),
     };

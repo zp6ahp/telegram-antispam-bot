@@ -8,6 +8,10 @@ const comp = (name) => pathToFileURL(path.resolve(ROOT_DIR, 'components', name))
 
 const adsApi = await import(comp('ads/adsApi.js'));
 const adsFormat = await import(comp('ads/adsFormat.js'));
+const adsSerialize = await import(comp('ads/adsSerialize.js'));
+const formatText = await import(comp('ads/formatText.js'));
+const adminConstants = await import(comp('admin/constants.js'));
+const systemShared = await import(comp('system/shared.js'));
 const systemApi = await import(comp('admin/systemApi.js'));
 
 let fails = 0;
@@ -69,6 +73,44 @@ test('UI API clients and ad formatting helpers', async () => {
   response = { networkError: true };
   r = await systemApi.fetchSystem();
   check('systemApi: network error flagged', !r.ok && r.network === true && r.status === 0);
+
+  // adsFormat / adsSerialize / constants / shared helpers
+  check('adsSerialize: localTimezone fallback', typeof adsSerialize.localTimezone() === 'string' && adsSerialize.localTimezone().length > 0);
+  check('adsFormat: describeSchedule variants', /Расписание не задано/.test(adsFormat.describeSchedule(null)) && /Разово:/.test(adsFormat.describeSchedule({ type: 'once', runAt: Date.now() })) && /Ежедневно/.test(adsFormat.describeSchedule({ type: 'daily', time: '12:00', timezone: 'UTC' })) && /По дням: Пн/.test(adsFormat.describeSchedule({ type: 'weekly', days: [1], time: '10:00', timezone: 'UTC' })) && /Каждые 6 ч/.test(adsFormat.describeSchedule({ type: 'interval', intervalHours: 6 })));
+  check('adsFormat: formatDateTime empty/date', adsFormat.formatDateTime(0) === '—' && adsFormat.formatDateTime(Date.now()).length > 0);
+  const draftWithOnce = adsSerialize.makeDraft({ id: 'o1', text: 'x', schedule: { type: 'once', runAt: Date.now() + 3600000, timezone: 'UTC' } });
+  check('adsSerialize: makeDraft once payload', draftWithOnce.schedType === 'once' && /^\d{4}-\d{2}-\d{2}T/.test(draftWithOnce.schedRunAtLocal) && adsSerialize.draftToPayload(draftWithOnce, '-1').schedule.runAt > 0);
+  check('adsSerialize: adToPayload overrides', adsSerialize.adToPayload({ id: 'a', name: 'n', schedule: { type: 'daily' } }, '-1', { enabled: false }).enabled === false);
+  const draftSys = adminConstants.makeSysDraft({ adminIds: [1, 2], appUrlPanel: 'https://x' });
+  check('admin constants: makeSysDraft', draftSys.adminIds === '1\n2' && draftSys.appUrl === 'https://x' && adminConstants.makeSysDraft(null).adminIds === '');
+  const secret = adminConstants.randomSecretHex();
+  check('admin constants: randomSecretHex 48 hex chars', /^[0-9a-f]{48}$/.test(secret));
+  check('system shared: sourceLabel/formatAgo', systemShared.sourceLabel('panel') === 'сохранён в панели' && systemShared.sourceLabel('unknown') === 'не задан' && systemShared.formatAgo(1000) === 'только что' && /сек назад/.test(systemShared.formatAgo(10000)) && /мин назад/.test(systemShared.formatAgo(120000)) && /ч /.test(systemShared.formatAgo(7200000)) && /дн назад/.test(systemShared.formatAgo(3 * 86400000)));
+
+  // formatText helpers
+  const state = formatText.getFormatState({ value: '<b>hi</b>', start: 0, end: 9 });
+  check('formatText: getFormatState selected bold', state.b === true && state.i === false);
+  const stateAround = formatText.getFormatState({ value: '<i>hi</i>', start: 3, end: 5 });
+  check('formatText: getFormatState around selection', stateAround.i === true);
+  const stateLink = formatText.getFormatState({ value: '<a href="https://x">hi</a>', start: 20, end: 22 });
+  check('formatText: getFormatState link', stateLink.link === true);
+  const fmt = formatText.FORMATS[0];
+  let applied = formatText.applyFormatToValue({ value: 'hello', start: 0, end: 5, fmt });
+  check('formatText: apply wrap', applied.nextValue === '<b>hello</b>' && applied.selStart === 3 && applied.selEnd === 8);
+  applied = formatText.applyFormatToValue({ value: '<b>hello</b>', start: 0, end: 12, fmt });
+  check('formatText: apply unwrap selected', applied.nextValue === 'hello' && applied.selStart === 0 && applied.selEnd === 5);
+  applied = formatText.applyFormatToValue({ value: '<b>hello</b>', start: 3, end: 8, fmt });
+  check('formatText: apply unwrap around', applied.nextValue === 'hello' && applied.selStart === 0 && applied.selEnd === 5);
+  applied = formatText.applyFormatToValue({ value: '', start: 0, end: 0, fmt });
+  check('formatText: apply placeholder', applied.nextValue === '<b>жирный текст</b>');
+  let linked = formatText.applyLinkToValue({ value: 'site', start: 0, end: 4, url: 'https://ex.com/"q"' });
+  check('formatText: apply link wrap + quote escape', linked.nextValue === '<a href="https://ex.com/&quot;q&quot;">site</a>' && linked.selStart === linked.nextValue.indexOf('site') && linked.selEnd === linked.selStart + 4);
+  linked = formatText.applyLinkToValue({ value: '<a href="https://x">site</a>', start: 0, end: 28, url: '' });
+  check('formatText: apply link unwrap selected', linked.nextValue === 'site' && linked.selEnd === 4);
+  linked = formatText.applyLinkToValue({ value: '<a href="https://x">site</a>', start: 20, end: 24, url: '' });
+  check('formatText: apply link unwrap around', linked.nextValue === 'site' && linked.selStart === 0 && linked.selEnd === 4);
+  linked = formatText.applyLinkToValue({ value: '', start: 0, end: 0, url: 'https://x' });
+  check('formatText: apply link placeholder', linked.nextValue === '<a href="https://x">текст ссылки</a>');
 
   console.log(fails ? `\n${fails} FAILED` : '\nALL UI API TESTS PASSED');
   assert.equal(fails, 0, `${fails} checks failed`);

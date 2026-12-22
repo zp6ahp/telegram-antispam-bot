@@ -27,6 +27,8 @@ const stopwords = await import(lib('moderation/text/stopwords.js'));
 const content = await import(lib('moderation/text/content.js'));
 const normalize = await import(lib('moderation/text/normalize.js'));
 const rateLimit = await import(lib('rate-limit.js'));
+const casCheck = await import(lib('store/cas-check.js'));
+const { computeBackoffDelay } = await import(lib('backoff.js'));
 
 let fails = 0;
 const check = (name, cond, extra = '') => {
@@ -197,6 +199,7 @@ test('unit helpers coverage', async () => {
 
   // rate-limit fail-closed option
   const origFetch2 = globalThis.fetch;
+  const prevNodeEnv2 = process.env.NODE_ENV;
   try {
     process.env.UPSTASH_REDIS_REST_URL = 'https://redis.test';
     process.env.UPSTASH_REDIS_REST_TOKEN = 't';
@@ -204,12 +207,59 @@ test('unit helpers coverage', async () => {
     globalThis.fetch = async () => { throw new Error('redis down'); };
     const lim = await rateLimit.getRateLimit('rl:test');
     check('rate-limit: fail-closed on Redis error', lim === Number.MAX_SAFE_INTEGER, String(lim));
+
+    // В production fail-closed по умолчанию; явный 0 возвращает memory-fallback.
+    delete process.env.RATE_LIMIT_FAIL_CLOSED;
+    process.env.NODE_ENV = 'production';
+    const prodLim = await rateLimit.getRateLimit('rl:prod');
+    check('rate-limit: production defaults to fail-closed', prodLim === Number.MAX_SAFE_INTEGER, String(prodLim));
+    process.env.RATE_LIMIT_FAIL_CLOSED = '0';
+    const prodFallback = await rateLimit.getRateLimit('rl:prod2');
+    const prodHit = await rateLimit.hitRateLimit('rl:prod2', 60);
+    check('rate-limit: explicit 0 keeps memory-fallback in production', prodFallback === 0 && prodHit === 1, JSON.stringify({ prodFallback, prodHit }));
   } finally {
     delete process.env.UPSTASH_REDIS_REST_URL;
     delete process.env.UPSTASH_REDIS_REST_TOKEN;
     delete process.env.RATE_LIMIT_FAIL_CLOSED;
+    if (prevNodeEnv2 === undefined) delete process.env.NODE_ENV;
+    else process.env.NODE_ENV = prevNodeEnv2;
     globalThis.fetch = origFetch2;
   }
+
+  // Redis EVAL health-check
+  const origFetch3 = globalThis.fetch;
+  try {
+    delete process.env.UPSTASH_REDIS_REST_URL;
+    delete process.env.UPSTASH_REDIS_REST_TOKEN;
+    delete process.env.KV_REST_API_URL;
+    delete process.env.KV_REST_API_TOKEN;
+    let res = await casCheck.checkRedisCasSupport();
+    check('cas-check: unconfigured Redis reported', res.ok === false && res.configured === false, JSON.stringify(res));
+
+    process.env.UPSTASH_REDIS_REST_URL = 'https://redis.test';
+    process.env.UPSTASH_REDIS_REST_TOKEN = 't';
+    globalThis.fetch = async (url, init) => {
+      const [cmd] = JSON.parse(init.body);
+      const op = cmd[0];
+      if (op === 'EVAL' && cmd[1] === 'return 1') return { ok: true, status: 200, json: async () => [{ result: 1 }] };
+      if (op === 'EVAL') return { ok: true, status: 200, json: async () => [{ result: 1 }] };
+      if (op === 'SET') return { ok: true, status: 200, json: async () => [{ result: 'OK' }] };
+      if (op === 'DEL') return { ok: true, status: 200, json: async () => [{ result: 1 }] };
+      return { ok: true, status: 200, json: async () => [{ result: null }] };
+    };
+    res = await casCheck.checkRedisCasSupport();
+    check('cas-check: EVAL supported passes probes', res.ok === true && res.supported === true, JSON.stringify(res));
+
+    globalThis.fetch = async () => ({ ok: true, status: 200, json: async () => [{ error: 'ERR unknown command EVAL' }] });
+    res = await casCheck.checkRedisCasSupport();
+    check('cas-check: EVAL unsupported reported with hint', res.ok === false && res.supported === false && /ALLOW_REDIS_CAS_FALLBACK=1/.test(res.hint || ''), JSON.stringify(res));
+  } finally {
+    delete process.env.UPSTASH_REDIS_REST_URL;
+    delete process.env.UPSTASH_REDIS_REST_TOKEN;
+    globalThis.fetch = origFetch3;
+  }
+
+  check('backoff: exponential with cap', computeBackoffDelay(1, 1000, 5000) === 1000 && computeBackoffDelay(3, 1000, 5000) === 4000 && computeBackoffDelay(5, 1000, 5000) === 5000 && computeBackoffDelay(0, 1000, 5000) === 1000);
 
   console.log(fails ? `\n${fails} FAILED` : '\nALL UNIT TESTS PASSED');
   assert.equal(fails, 0, `${fails} checks failed`);

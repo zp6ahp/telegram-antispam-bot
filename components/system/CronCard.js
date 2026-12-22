@@ -66,6 +66,7 @@ export default function CronCard({ initialCron, serverNow, appUrl }) {
             {Number(cronInfo.sent) || 0} · ошибок: {Number(cronInfo.failed) || 0} · удалено по
             автоудалению: {Number(cronInfo.deleted) || 0}
             {cronInfo.locked ? ' · один запуск пересекался с другим (пропущен)' : ''}
+            {Number(cronInfo.skipped) > 0 ? ` · пропущено дублей: ${Number(cronInfo.skipped)}` : ''}
           </div>
         ) : null}
         {cronInfo?.error ? <div className="ad-error">Ошибка: {cronInfo.error}</div> : null}

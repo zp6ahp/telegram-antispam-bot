@@ -44,15 +44,15 @@ export default function useCronStatus({ initialCron, serverNow }) {
   useEffect(() => {
     let cancelled = false;
     let pollTimer = null;
+    let tickTimer = null;
     let delay = POLL_INTERVAL_MS;
+    const isHidden = () => typeof document !== 'undefined' && document.hidden;
 
     const schedulePoll = (nextDelay) => {
-      if (cancelled) return;
+      if (cancelled || isHidden()) return;
       pollTimer = setTimeout(async () => {
-        if (typeof document !== 'undefined' && document.hidden) {
-          schedulePoll(POLL_INTERVAL_MS);
-          return;
-        }
+        pollTimer = null;
+        if (cancelled || isHidden()) return;
         const ok = await refreshCron();
         if (cancelled) return;
         delay = ok ? POLL_INTERVAL_MS : Math.min(MAX_POLL_INTERVAL_MS, Math.max(POLL_INTERVAL_MS, delay * 2));
@@ -60,21 +60,46 @@ export default function useCronStatus({ initialCron, serverNow }) {
       }, nextDelay);
     };
 
-    const onVisibility = () => {
-      if (typeof document !== 'undefined' && !document.hidden) {
-        if (pollTimer) clearTimeout(pollTimer);
-        delay = POLL_INTERVAL_MS;
-        schedulePoll(0);
-      }
+    const startTick = () => {
+      if (cancelled || tickTimer || isHidden()) return;
+      tickTimer = setInterval(() => setNowTick(Date.now()), TICK_INTERVAL_MS);
     };
 
-    const tick = setInterval(() => setNowTick(Date.now()), TICK_INTERVAL_MS);
-    schedulePoll(POLL_INTERVAL_MS);
+    const stopTick = () => {
+      if (!tickTimer) return;
+      clearInterval(tickTimer);
+      tickTimer = null;
+    };
+
+    const stopPoll = () => {
+      if (!pollTimer) return;
+      clearTimeout(pollTimer);
+      pollTimer = null;
+    };
+
+    const onVisibility = () => {
+      if (cancelled) return;
+      if (isHidden()) {
+        stopTick();
+        stopPoll();
+        return;
+      }
+      stopPoll();
+      stopTick();
+      startTick();
+      delay = POLL_INTERVAL_MS;
+      schedulePoll(0);
+    };
+
+    if (!isHidden()) {
+      startTick();
+      schedulePoll(POLL_INTERVAL_MS);
+    }
     if (typeof document !== 'undefined') document.addEventListener('visibilitychange', onVisibility);
     return () => {
       cancelled = true;
-      clearInterval(tick);
-      if (pollTimer) clearTimeout(pollTimer);
+      stopTick();
+      stopPoll();
       if (typeof document !== 'undefined') document.removeEventListener('visibilitychange', onVisibility);
     };
   }, [refreshCron]);

@@ -1,7 +1,7 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { initOnce } from './initOnce';
+import { useState } from 'react';
+import useAdminInit from './useAdminInit';
 
 /**
  * Авторизация и первичная инициализация панели:
@@ -73,29 +73,7 @@ export default function useAdminAuth({ showToast, loadSystem, clearSystem, onNoC
     }
   }
 
-  // Первичная инициализация: вход по initData Telegram WebApp
-  useEffect(() => {
-    let active = true;
-    (async () => {
-      try {
-        const { authError, preferredChat } = await initOnce();
-        if (!active) return;
-        if (authError) {
-          setNotices((prev) => (prev.includes(authError) ? prev : [...prev, authError]));
-        }
-        await loadMe(preferredChat);
-      } catch {
-        if (active) {
-          setPhase('login');
-          setNotices((prev) => [...prev, 'Не удалось инициализировать панель.']);
-        }
-      }
-    })();
-    return () => {
-      active = false;
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  useAdminInit({ loadMe, setNotices, setPhase });
 
   const logout = async () => {
     try {

@@ -86,6 +86,142 @@ test('migration partial failure and retry', async () => {
   check('migration: old chat remains in ads:chats', (await store.setMembers(ADS_CHATS_KEY)).includes(String(oldId2)) && !(await store.setMembers(ADS_CHATS_KEY)).includes(String(newId2)));
   check('migration: failure marker saved', Boolean((await store.getJSON(`chat:migration:${oldId2}`, null))?.error));
 
+  // Прямой тест отката: первая попытка kvRename падает, повтор succeeds.
+  const { rollbackMigration } = await import(lib('chatdata/migration-rollback.js'));
+  {
+    const state = new Map([
+      ['trust:-8801:1', 'new-value'],
+      ['chat:info:-8801', 'new-info'],
+      ['chat:info:-8800', 'old-info'],
+    ]);
+    const calls = [];
+    let renameCalls = 0;
+    const ops = {
+      kvRename: async (from, to) => {
+        renameCalls++;
+        calls.push(['kvRename', from, to]);
+        if (renameCalls === 1) throw new Error('transient rename');
+        const v = state.get(from);
+        state.delete(from);
+        state.set(to, v);
+        return true;
+      },
+      kvDel: async (key) => {
+        calls.push(['kvDel', key]);
+        return state.delete(key) ? 1 : 0;
+      },
+      setJSON: async (key, value) => {
+        calls.push(['setJSON', key]);
+        state.set(key, value);
+      },
+      setAdd: async (key, member) => {
+        calls.push(['setAdd', key, member]);
+      },
+      setRemove: async (key, member) => {
+        calls.push(['setRemove', key, member]);
+      },
+    };
+    const report = await rollbackMigration(
+      {
+        oldId: '-8800',
+        newId: '-8801',
+        old: { info: { id: -8800, title: 'Old' }, settings: null, stats: null, logs: null, captchas: null, ads: null, adDeletions: null },
+        newKeys: { info: 'chat:info:-8801', settings: 'chat:settings:-8801' },
+        newBefore: { info: null, settings: null },
+        chatsBefore: ['-8800'],
+        adsChatsBefore: [],
+        movedKeys: [{ from: 'trust:-8800:1', to: 'trust:-8801:1' }],
+      },
+      { ops, retries: 1 }
+    );
+    check('rollback: retries transient failure and succeeds', report.ok === true && renameCalls === 2 && state.get('trust:-8800:1') === 'new-value' && !state.has('trust:-8801:1'), JSON.stringify({ report, renameCalls }));
+    check('rollback: restores old info and removes new keys', state.get('chat:info:-8800')?.title === 'Old' && !state.has('chat:info:-8801') && !state.has('chat:settings:-8801'), JSON.stringify([...state.entries()]));
+    check('rollback: restores membership sets', calls.some((c) => c[0] === 'setAdd' && c[1] === 'chats' && c[2] === '-8800') && calls.some((c) => c[0] === 'setRemove' && c[1] === 'chats' && c[2] === '-8801'), JSON.stringify(calls));
+    check('rollback: removes ad deletions when absent before', calls.some((c) => c[0] === 'kvDel' && c[1] === 'ads:deletions'), JSON.stringify(calls));
+  }
+  {
+    const calls = [];
+    const ops = {
+      kvRename: async () => true,
+      kvDel: async () => 1,
+      setJSON: async (key) => {
+        calls.push(['setJSON', key]);
+        if (key === 'chat:info:-8802') throw new Error('disk full');
+      },
+      setAdd: async () => 1,
+      setRemove: async () => 1,
+    };
+    const report = await rollbackMigration(
+      {
+        oldId: '-8802',
+        newId: '-8803',
+        old: { info: { id: -8802 }, settings: { enabled: true }, stats: null, logs: null, captchas: null, ads: null, adDeletions: null },
+        newKeys: { info: 'chat:info:-8803' },
+        newBefore: { info: null },
+        chatsBefore: [],
+        adsChatsBefore: [],
+        movedKeys: [],
+      },
+      { ops, retries: 1 }
+    );
+    const err = report.errors.find((e) => e.target === 'chat:info:-8802');
+    check('rollback: permanent failure reported with attempts', report.ok === false && err?.attempts === 2 && /disk full/.test(err.error), JSON.stringify(report));
+    check('rollback: continues restoring other keys after failure', calls.some((c) => c[1] === 'chat:settings:-8802'), JSON.stringify(calls));
+  }
+
+  // Сбой самого отката при миграции: подробный отчёт сохраняется в маркере.
+  {
+    const oldId3 = -8804;
+    const newId3 = -8805;
+    await chatdata.saveChatInfo({ id: oldId3, title: 'Old3', type: 'group' }, { active: true });
+    let err3 = null;
+    try {
+      await chatdata.migrateChatData(
+        oldId3,
+        newId3,
+        { title: 'New3', type: 'supergroup' },
+        {
+          removeChatFn: async () => {
+            throw new Error('removeChat boom 3');
+          },
+          rollbackFn: async () => ({
+            ok: false,
+            errors: [{ operation: 'setJSON', target: `chat:info:${oldId3}`, attempts: 2, error: 'disk full' }],
+          }),
+        }
+      );
+    } catch (error) {
+      err3 = error;
+    }
+    const marker3 = await store.getJSON(`chat:migration:${oldId3}`, null);
+    check('migration: rollback failure propagated', /removeChat boom 3/.test(String(err3)));
+    check('migration: marker reports incomplete rollback with details', marker3?.rollbackIncomplete === true && marker3?.rollback?.ok === false && marker3?.rollback?.errors?.[0]?.error === 'disk full' && marker3?.rollback?.errors?.[0]?.attempts === 2, JSON.stringify(marker3));
+
+    const oldId4 = -8806;
+    const newId4 = -8807;
+    await chatdata.saveChatInfo({ id: oldId4, title: 'Old4', type: 'group' }, { active: true });
+    let err4 = null;
+    try {
+      await chatdata.migrateChatData(
+        oldId4,
+        newId4,
+        { title: 'New4', type: 'supergroup' },
+        {
+          removeChatFn: async () => {
+            throw new Error('removeChat boom 4');
+          },
+          rollbackFn: async () => {
+            throw new Error('rollback crashed');
+          },
+        }
+      );
+    } catch (error) {
+      err4 = error;
+    }
+    const marker4 = await store.getJSON(`chat:migration:${oldId4}`, null);
+    check('migration: rollback exception recorded in marker', /removeChat boom 4/.test(String(err4)) && marker4?.rollbackIncomplete === true && /rollback crashed/.test(marker4?.rollback?.errors?.[0]?.error || ''), JSON.stringify(marker4));
+  }
+
   console.log(fails ? `\n${fails} FAILED` : '\nALL MIGRATION TESTS PASSED');
   assert.equal(fails, 0, `${fails} checks failed`);
 });

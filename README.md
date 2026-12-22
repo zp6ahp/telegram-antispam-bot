@@ -94,11 +94,12 @@ app/
 app/styles/                   CSS-модули (base, buttons, forms, login, pwa, sidebar, topbar, navigation, ads, cards, logs, rules, responsive)
 components/
   AdminApp.js                 оболочка админки (логика вынесена в admin/useAdmin*.js)
-  admin/                      Sidebar, Topbar, Navigation, AdminMain, AdminContent, AdminAlerts, AdminFallback, AdminHeader, AdminToast, useSystemSettings, systemApi, useAdminAuth, useAdminChats, useChatActions, useAdminSave, useAdminNavigation
+  admin/                      Sidebar, Topbar, Navigation, AdminMain, AdminContent, AdminAlerts, AdminFallback, AdminHeader, AdminToast, useSystemSettings, systemApi, useAdminAuth, useAdminInit, useAdminChats, useChatActions, useAdminSave, useAdminNavigation
   settings/                   карточки и вкладки настроек чата (СТОП, Новички, Правила, Предупреждения)
   setup/                      SetupForm для мастера первого запуска
   system/                     карточки раздела «Бот и доступ» (токен, секреты, CronCard/useCronStatus, WebhookCard/WebhookStatus, доступ)
-  ads/                        AdsTab, AdEditor, AdCard, FormattedTextEditor, formatText, useAds, useAdActions, adsApi, adsFormat
+  ads/                        AdsTab, AdEditor, AdCard, FormattedTextEditor, formatText, useAds, useAdActions, adsApi, adsFormat, adsSerialize
+  apiRequest.js               общий JSON-клиент API панели (fetch + обработка сетевых ошибок)
   OverviewTab.js, LogsTab.js, LoginScreen.js, SetupScreen.js, ui.js, PwaRegister.js
 public/
   manifest.webmanifest        манифест PWA (иконка на домашнем экране, standalone-режим)
@@ -111,6 +112,7 @@ lib/
   api-auth.js                 общие проверки API
   system-service.js           фасад: lib/system-service/{patch,webhook}
   rate-limit.js               IP-адрес и счётчики попыток для login/setup
+  backoff.js                  экспоненциальная задержка повторов (реклама, капча)
   setup/                      validation.js и complete.js для первичной настройки
   bot.js                      точка входа getBot/handleUpdate
   bot/                        join, events/ (captcha-callback, chat-lifecycle, member-join, messages), messages/ (migration, channel-sender, sandbox), helpers/ (targets, replies, panel, actions), commands/ (general, help, info, reports, warnings, moderation→punish→ban/mute, message-actions)
@@ -125,13 +127,15 @@ lib/
   auth.js                     фасад: lib/auth/{session,telegram,access,secrets}
   telegram.js                 фасад: lib/telegram/{api,member-cache,permissions}
   webhook-setup.js            фасад: lib/webhook-setup/{constants,api,apply}
-  store.js                    фасад: lib/store/{memory,redis,primitives→kv/cas/scan/sets,locks,json}
-  chatdata.js                 фасад: lib/chatdata/{info,remove,migrate,chat-keys,ad-deletions,stats,logs,warns}
+  store.js                    фасад: lib/store/{memory,redis,primitives→kv/cas/scan/sets,locks,json}; cas-check.js — health-check Lua EVAL
+  chatdata.js                 фасад: lib/chatdata/{info,remove,migrate,migration-rollback,chat-keys,ad-deletions,stats,logs,warns}
   settings.js                 фасад: lib/settings/{constants,sanitize}
   settings/sanitize.js        фасад: primitives, normalize, sanitize-settings, merge
   stats.js                    статистика чата и дневные счётчики
 scripts/
   set-webhook.mjs             установка вебхука из терминала (npm run setup; требует секрет вебхука)
+  check-redis-cas.mjs         проверка поддержки Lua EVAL и атомарных CAS в Redis (npm run check:redis-cas)
+  load-env.mjs                загрузка .env.local/.env для CLI-скриптов
   check-scope.cjs             статическая проверка импортов/переменных (npm run lint)
 tests/                        автотесты node --test (npm test; JSX-компоненты через tests/jsx-loader.mjs)
 ```
@@ -428,9 +432,9 @@ Create cronjob → URL выше → Schedule «Every 1 minute» → метод G
 | `FIRST_RUN_PASSWORD` | ⬜ / ✅ production | Код первого входа в мастер `/admin` (имеет приоритет над `SETUP_SECRET`). В production обязателен; в development/test по умолчанию `2468` |
 | `SETUP_SECRET` | ⬜ рекомендуется | Секрет для `/api/setup` и `/api/cron`, а также код первого входа, если `FIRST_RUN_PASSWORD` не задан |
 | `ALLOW_DEFAULT_FIRST_RUN_CODE` | ⬜ только dev/test | `1` разрешает код первого входа `2468` вне development/test (не рекомендуется в production) |
-| `SESSION_REVOKE_CACHE_TTL_MS` | ⬜ | TTL негативного кэша отозванных сессий в мс (по умолчанию 1000, 0 — проверять Redis каждый раз) |
-| `RATE_LIMIT_FAIL_CLOSED` | ⬜ | `1` — при недоступности Redis блокировать login/setup (иначе локальный memory-fallback) |
-| `ALLOW_REDIS_CAS_FALLBACK` | ⬜ | `1` — разрешить неатомарный fallback CAS при отсутствии Lua EVAL (по умолчанию запрещён) |
+| `SESSION_REVOKE_CACHE_TTL_MS` | ⬜ | TTL негативного кэша активных сессий в мс. По умолчанию `1000` (отзыв из другого инстанса применяется ≤1 с); `0` — проверять Redis на каждом запросе. Чувствительные операции (`PUT /api/admin/system`, `POST /api/admin/system/webhook`) всегда идут с `fresh: true` в обход кэша |
+| `RATE_LIMIT_FAIL_CLOSED` | ⬜ | `1` — всегда блокировать login/setup при недоступности Redis; `0` — всегда локальный memory-fallback. Если не задано: в production (`NODE_ENV=production` или `VERCEL_ENV=production`) включён fail-closed, локально — memory-fallback. Пример для production: `RATE_LIMIT_FAIL_CLOSED=1`; для отладки на staging: `RATE_LIMIT_FAIL_CLOSED=0` |
+| `ALLOW_REDIS_CAS_FALLBACK` | ⬜ | `1` — разрешить неатомарный fallback CAS (GET+DEL/EXPIRE) при отсутствии Lua EVAL. По умолчанию запрещён: CAS/блокировки бросают `REDIS_LUA_UNSUPPORTED`. Проверка: `npm run check:redis-cas`; если Lua не поддерживается, включите `ALLOW_REDIS_CAS_FALLBACK=1` как временную меру или перейдите на Redis с Lua |
 | `BOT_TOKEN` | ⬜ fallback | Токен бота; в панели имеет приоритет значение, сохранённое в панели |
 | `TELEGRAM_WEBHOOK_SECRET` | ⬜ fallback | Секрет вебхука; при первичной настройке переиспользуется и сохраняется в панели |
 | `ADMIN_IDS` | ⬜ fallback | ID глобальных администраторов; список из панели заменяет переменную |
@@ -484,9 +488,23 @@ npm run dev                    # http://localhost:3000/admin — мастер п
 скрипт завершится с ошибкой, а `/api/webhook` отклоняет запросы). Скрипт берёт настройки
 из панели (Redis), если они там сохранены, иначе из переменных окружения.
 
+Проверка Redis CAS (Lua EVAL): `npm run check:redis-cas` — проверяет `EVAL`, compare-and-del и compare-and-expire на временном ключе; при отсутствии поддержки Lua подскажет про `ALLOW_REDIS_CAS_FALLBACK=1`. Для production/staging запускайте с реальными `UPSTASH_REDIS_REST_URL`/`TOKEN`.
+
+Примеры настройки лимитов и сессий:
+```bash
+# production: блокировать login/setup при недоступности Redis (по умолчанию и так включено)
+RATE_LIMIT_FAIL_CLOSED=1
+# staging: разрешить локальный memory-fallback для отладки
+RATE_LIMIT_FAIL_CLOSED=0
+# проверять отзыв сессии в Redis на каждом запросе (без 1-секундного кэша)
+SESSION_REVOKE_CACHE_TTL_MS=0
+# временно разрешить неатомарный CAS, если Redis не поддерживает Lua
+ALLOW_REDIS_CAS_FALLBACK=1
+```
+
 Проверка сборки: `npm run build`.
 Проверка кода и тесты: `npm run lint`, `npm test`, `npm run test:coverage` (автотесты лежат в `tests/` и запускаются
-через встроенный `node --test` + JSX-loader; покрытие включает `components/**`; CI — `.github/workflows/ci.yml` с порогами 75/65/70).
+через встроенный `node --test` + JSX-loader; покрытие включает `components/**`; CI — `.github/workflows/ci.yml` с порогами 80/70/80 (строки/ветви/функции)).
 
 ## Безопасность
 
