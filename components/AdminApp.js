@@ -9,7 +9,7 @@ import { GroupNav, SectionNav } from './admin/Navigation';
 import AdminContent from './admin/AdminContent';
 import NoChatsBlock from './admin/NoChatsBlock';
 import useSystemSettings from './admin/useSystemSettings';
-import { GROUPS, TABS, makeSysDraft } from './admin/constants';
+import { GROUPS, TABS } from './admin/constants';
 import { initOnce } from './admin/initOnce';
 
 export default function AdminApp() {

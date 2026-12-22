@@ -143,13 +143,13 @@ export default function AdEditor({ draft, setDraftField, saving, onSave, onCance
       </div>
 
       <div className="btn-row">
-        <button type="button" className="btn btn-primary" onClick={save} disabled={saving}>
+        <button type="button" className="btn btn-primary" onClick={onSave} disabled={saving}>
           {saving ? 'Сохранение…' : draft.id ? 'Сохранить пост' : 'Создать пост'}
         </button>
         <button
           type="button"
           className="btn btn-ghost"
-          onClick={() => setDraft(null)}
+          onClick={onCancel}
           disabled={saving}
         >
           Отмена

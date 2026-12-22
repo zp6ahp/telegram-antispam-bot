@@ -12,7 +12,7 @@ import {
 } from '@/lib/config';
 import { verifyBotToken, applyWebhook } from '@/lib/webhook-setup';
 import { makeSession, serializeSessionCookie, publicUser } from '@/lib/auth';
-import { kvExpire, kvGet, kvIncr } from '@/lib/store';
+import { kvExpire, kvIncr } from '@/lib/store';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
