@@ -1,6 +1,7 @@
 'use client';
 
 import { Card, Toggle, Field, TextInput, TextArea, StatCard } from './ui';
+import { listText } from '@/lib/format';
 
 function lastDays(n) {
   const out = [];
@@ -10,9 +11,6 @@ function lastDays(n) {
   return out;
 }
 
-function listText(v) {
-  return Array.isArray(v) ? v.join('\n') : String(v ?? '');
-}
 
 export default function OverviewTab({ chatData, draft, setField, onTab }) {
   const stats = chatData.stats || {};

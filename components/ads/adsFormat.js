@@ -1,3 +1,5 @@
+import { formatDateTime as formatDateTimeBase } from '@/lib/format';
+
 export const WEEKDAYS = [
   { v: 1, l: 'Пн' },
   { v: 2, l: 'Вт' },
@@ -23,7 +25,7 @@ export function localTimezone() {
   }
 }
 
-export function pad2(n) {
+function pad2(n) {
   return String(n).padStart(2, '0');
 }
 
@@ -34,17 +36,7 @@ export function toLocalDateTimeInput(ts) {
 
 export function formatDateTime(ts) {
   if (!ts) return '—';
-  try {
-    return new Date(ts).toLocaleString('ru-RU', {
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
-  } catch {
-    return '—';
-  }
+  return formatDateTimeBase(ts, { year: true, fallback: '—' });
 }
 
 export function describeSchedule(schedule) {

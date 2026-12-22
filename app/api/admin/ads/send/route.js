@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { requireGlobalAdmin, parseChatId, NO_STORE } from '@/lib/api-auth';
 import { getApi } from '@/lib/telegram';
 import { sendAdNow } from '@/lib/ads';
+import { readJsonBody } from '@/lib/http';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -10,12 +11,7 @@ export const dynamic = 'force-dynamic';
 export async function POST(req) {
   const { error } = await requireGlobalAdmin(req, 'Рекламой могут управлять только глобальные администраторы бота.');
   if (error) return error;
-  let body = null;
-  try {
-    body = await req.json();
-  } catch {
-    body = null;
-  }
+  const body = await readJsonBody(req);
   const chatId = parseChatId(body?.chatId);
   const id = String(body?.id || '').trim();
   if (!chatId || !id) {

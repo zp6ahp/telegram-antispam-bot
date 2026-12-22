@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { requireGlobalAdmin, parseChatId, NO_STORE } from '@/lib/api-auth';
 import { getChatInfo } from '@/lib/chatdata';
 import { getAds, createAd, updateAd, deleteAd, normalizeAdInput } from '@/lib/ads';
+import { readJsonBody } from '@/lib/http';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -32,12 +33,7 @@ export async function GET(req) {
 export async function POST(req) {
   const { error } = await requireGlobalAdmin(req, GLOBAL_ONLY);
   if (error) return error;
-  let body = null;
-  try {
-    body = await req.json();
-  } catch {
-    body = null;
-  }
+  const body = await readJsonBody(req);
   if (!body || typeof body !== 'object') {
     return NextResponse.json({ ok: false, error: 'Ожидается JSON.' }, { status: 400, headers: NO_STORE });
   }
@@ -67,12 +63,7 @@ export async function POST(req) {
 export async function PUT(req) {
   const { error } = await requireGlobalAdmin(req, GLOBAL_ONLY);
   if (error) return error;
-  let body = null;
-  try {
-    body = await req.json();
-  } catch {
-    body = null;
-  }
+  const body = await readJsonBody(req);
   if (!body || typeof body !== 'object') {
     return NextResponse.json({ ok: false, error: 'Ожидается JSON.' }, { status: 400, headers: NO_STORE });
   }
@@ -113,9 +104,16 @@ export async function DELETE(req) {
   if (!chatId || !id) {
     return NextResponse.json({ ok: false, error: 'Не указан chatId или id поста.' }, { status: 400, headers: NO_STORE });
   }
-  const removed = await deleteAd(chatId, id);
-  if (!removed) {
-    return NextResponse.json({ ok: false, error: 'Пост не найден.' }, { status: 404, headers: NO_STORE });
+  try {
+    const removed = await deleteAd(chatId, id);
+    if (!removed) {
+      return NextResponse.json({ ok: false, error: 'Пост не найден.' }, { status: 404, headers: NO_STORE });
+    }
+    return NextResponse.json({ ok: true, removed: id }, { headers: NO_STORE });
+  } catch (err) {
+    return NextResponse.json(
+      { ok: false, error: `Не удалось удалить пост: ${err?.message || err}` },
+      { status: 500, headers: NO_STORE }
+    );
   }
-  return NextResponse.json({ ok: true, removed: id }, { headers: NO_STORE });
 }

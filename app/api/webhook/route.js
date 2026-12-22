@@ -1,11 +1,11 @@
-import { getConfig } from '@/lib/runtime-config';
-import { safeEqualStr } from '@/lib/config';
-import { handleUpdate } from '@/lib/bot';
+import { getConfig } from '../../../lib/runtime-config.js';
+import { safeEqualStr } from '../../../lib/config.js';
+import { handleUpdate } from '../../../lib/bot.js';
+import { NO_STORE, readJsonBody } from '../../../lib/http.js';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-const NO_STORE = { 'Cache-Control': 'no-store' };
 
 export async function POST(request) {
   let config;
@@ -26,10 +26,8 @@ export async function POST(request) {
     return new Response('forbidden', { status: 403 });
   }
 
-  let update;
-  try {
-    update = await request.json();
-  } catch {
+  const update = await readJsonBody(request);
+  if (!update) {
     return Response.json({ ok: true }, { headers: NO_STORE });
   }
 

@@ -2,11 +2,11 @@ import { NextResponse } from 'next/server';
 import { checkPassword, makeSession, serializeSessionCookie, publicUser } from '@/lib/auth';
 import { getConfig } from '@/lib/runtime-config';
 import { kvDel, kvExpire, kvGet, kvIncr } from '@/lib/store';
+import { NO_STORE, readJsonBody } from '@/lib/http';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-const NO_STORE = { 'Cache-Control': 'no-store' };
 const MAX_FAILS = 10;
 const FAIL_WINDOW_SEC = 600;
 
@@ -44,12 +44,7 @@ export async function POST(req) {
     /* если хранилище недоступно — не блокируем вход, просто продолжаем */
   }
 
-  let body = {};
-  try {
-    body = await req.json();
-  } catch {
-    body = {};
-  }
+  const body = (await readJsonBody(req)) || {};
 
   if (!(await checkPassword(body?.password || ''))) {
     try {

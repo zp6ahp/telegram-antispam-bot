@@ -123,7 +123,7 @@ export default function useSystemSettings(showToast) {
       if (!res.ok || !data.ok) {
         return { ok: false, error: data.error || 'Не удалось сохранить настройки бота' };
       }
-      setSystem(data.system);
+      setSystem((prev) => ({ ...(prev || {}), ...data.system }));
       setSysDraft(makeSysDraft(data.system));
       return { ok: true, data };
     } catch {
@@ -137,7 +137,7 @@ export default function useSystemSettings(showToast) {
     try {
       const res = await fetch('/api/admin/system/webhook', { method: 'POST' });
       const data = await res.json().catch(() => ({}));
-      if (data.system) setSystem(data.system);
+      if (data.system) setSystem((prev) => ({ ...(prev || {}), ...data.system }));
       if (res.ok && data.ok) {
         showToast('Вебхук применён');
       } else {

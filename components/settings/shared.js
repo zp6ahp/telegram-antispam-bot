@@ -4,7 +4,7 @@ import { Select } from '../ui';
 import { FILTER_ACTIONS, FILTER_ACTIONS_RU } from '@/lib/settings';
 
 export const opts = (values, labels) => values.map((v) => ({ value: v, label: labels[v] }));
-export const listText = (v) => (Array.isArray(v) ? v.join('\n') : String(v ?? ''));
+export { listText } from '@/lib/format';
 
 export function ActionSelect({ value, onChange }) {
   return (

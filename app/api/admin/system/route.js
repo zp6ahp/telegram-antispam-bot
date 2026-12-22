@@ -12,6 +12,7 @@ import { requireGlobalAdmin, NO_STORE } from '@/lib/api-auth';
 import { buildSystemPatch, syncWebhookAfterSave } from '@/lib/system-service';
 import { getCronHeartbeat } from '@/lib/ads';
 import { getWebhookStatus } from '@/lib/webhook-setup';
+import { readJsonBody } from '@/lib/http';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -47,12 +48,7 @@ export async function PUT(req) {
   const { error, session } = await requireGlobalAdmin(req);
   if (error) return error;
 
-  let body = null;
-  try {
-    body = await req.json();
-  } catch {
-    body = null;
-  }
+  const body = await readJsonBody(req);
   if (!body || typeof body !== 'object') {
     return NextResponse.json({ ok: false, error: 'Ожидается JSON.' }, { status: 400, headers: NO_STORE });
   }
@@ -96,6 +92,7 @@ export async function PUT(req) {
       system: { ...publicSystemInfo(freshConfig), webhook },
       webhookResult,
       passwordChanged: Boolean(result.passwordChanged),
+      secretsReset: Boolean(result.secretsReset),
     },
     { headers: NO_STORE }
   );

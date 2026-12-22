@@ -1,11 +1,11 @@
 import { NextResponse } from 'next/server';
 import { getSession, getAccessibleChats, publicUser } from '@/lib/auth';
 import { getConfig, isSetupRequired } from '@/lib/runtime-config';
+import { NO_STORE } from '@/lib/http';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-const NO_STORE = { 'Cache-Control': 'no-store' };
 
 export async function GET(req) {
   const session = await getSession(req);

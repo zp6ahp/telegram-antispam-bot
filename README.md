@@ -91,7 +91,14 @@ app/
     admin/system/…            метаданные системы, сохранение секретов, вебхук
   admin/page.js               страница админки
   rules/[chatId]/page.js      публичная страница правил чата
-components/                   React-компоненты админки (обзор, фильтры, журнал, «Бот и доступ», первый запуск, PWA)
+app/styles/                   CSS-модули (base, buttons, forms, shell, ads, cards, logs, rules, responsive)
+components/
+  AdminApp.js                 оболочка админки (авторизация/чаты вынесены в admin/useAdmin*.js)
+  admin/                      Sidebar, Topbar, Navigation, AdminContent, useSystemSettings, useAdminAuth, useAdminChats
+  settings/                   карточки и вкладки настроек чата (СТОП, Новички, Правила, Предупреждения)
+  system/                     карточки раздела «Бот и доступ» (токен, секреты, cron, вебхук, доступ)
+  ads/                        AdsTab, AdEditor, AdCard, FormattedTextEditor, useAds, adsFormat
+  OverviewTab.js, LogsTab.js, LoginScreen.js, SetupScreen.js, ui.js, PwaRegister.js
 public/
   manifest.webmanifest        манифест PWA (иконка на домашнем экране, standalone-режим)
   sw.js                       service worker (оболочка и статика; API не кэширует)
@@ -99,16 +106,23 @@ public/
 lib/
   config.js                   env-хранилище, шифрование AES-256-GCM, scrypt, валидация
   runtime-config.js           конфигурация из Redis + fallback на env, публичные метаданные
-  bot.js                      команды, события и модерация сообщений
-  moderation.js               фильтры текста, наказания, предупреждения, логи
+  http.js                     NO_STORE и безопасное чтение JSON-тела запросов
+  api-auth.js, system-service.js  общие проверки API и логика сохранения системных настроек
+  bot.js                      точка входа getBot/handleUpdate (обработчики в lib/bot/)
+  bot/                        helpers, join, messages, events, commands/{general,warnings,moderation}
+  moderation.js               фасад (lib/moderation/{text-analysis,punishments,warnings,filters,apply-violation,event-log})
   captcha.js                  капча новых участников и её жизненный цикл
   spamdb.js                   проверка по CAS / LOLS с кэшем и fail-open
   sandbox.js                  песочница новичков: trust-записи, проверки сообщений и bio
-  ads.js                      рекламные посты: хранение, расписание (таймзоны), отправка, автоудаление
+  ads.js                      фасад (lib/ads/{schedule,repository,sender,lock,keys,cron-heartbeat})
   auth.js, telegram.js        сессии, проверка initData, права, кэш участников
-  store.js, chatdata.js       Redis REST / память, чаты, настройки, статистика, логи
-  settings.js                 схема настроек чатов по умолчанию
-scripts/set-webhook.mjs       установка вебхука из терминала (npm run setup)
+  store.js, chatdata.js       Redis REST / память, чаты, настройки, статистика, логи, блокировки
+  settings.js                 фасад (lib/settings/{constants,sanitize})
+  stats.js                    статистика чата и дневные счётчики
+scripts/
+  set-webhook.mjs             установка вебхука из терминала (npm run setup; требует секрет вебхука)
+  check-scope.cjs             статическая проверка импортов/переменных (npm run lint)
+tests/                        автотесты node --test (npm test)
 ```
 
 ## Быстрый старт: GitHub → Vercel
@@ -190,15 +204,17 @@ Telegram → **Settings** → блок **API key** (если ключа нет �
 ответ разбирается по `result.offender` / `result.banned` / `result === true`),
 `GET https://api.lols.bot/account?id=…&quick=1` (ответ `banned: true` / `scammer: true`).
 Запросы идут параллельно с таймаутом 1.8 с, результат кэшируется в Redis
-(`spamdb:<user_id>`, по умолчанию 10 минут); при ошибке/недоступности API проверка
-не блокирует сообщение (fail-open), а ошибка кэшируется на минуту, чтобы не тормозить чат.
+(`spamdb:<user_id>:<providers>`, где providers — реально опрашиваемые базы: `lols`, `cas`,
+`lols+cas`; по умолчанию 10 минут); при ошибке/недоступности API проверка не блокирует
+сообщение (fail-open), а ошибка кэшируется на минуту, чтобы не тормозить чат.
 
 **Логика:**
 1. **Вход в чат** (`chat_member` / `new_chat_members`): до капчи и приветствия — проверка
    по включённым базам. Найден → тихий бан или кик (настраивается), служебное сообщение
    о входе удаляется, событие пишется в журнал с фильтром «База спамеров (CAS / LOLS)».
 2. **Капча / вход**: после успешной капчи (или сразу при выключенной капче) создаётся
-   trust-запись `trust:<chat_id>:<user_id>`: `count = 0`, `trusted = false`.
+   trust-запись `trust:<chat_id>:<user_id>`: `count = 0`, `trusted = false` (TTL 7 дней;
+   после достижения `trusted = true` — 30 дней, при повторном `startTrust` TTL обновляется).
 3. **Песочница** (пока `trusted = false`): на каждое сообщение —
    - повторная проверка по CAS/LOLS (с учётом кэша — ловит «спящих» спамеров);
    - один раз на первом сообщении — попытка получить `bio` через `getChat(user_id)`:
@@ -208,14 +224,16 @@ Telegram → **Settings** → блок **API key** (если ключа нет �
      `tg://…`, инвайты) — отдельный переключатель, работает независимо от общего запрета ссылок;
    - ссылки, `@username`, `custom_emoji` — по `entities`/`caption_entities`
      (`url`, `text_link`, `mention`, `custom_emoji`) и по тексту/подписи;
-   - пересылки (`forward_origin`), сообщения длиннее `maxMessageLength`, голосовые,
-     видеокружки, контакты, геолокация, места, опросы;
+   - пересылки (`forward_origin`), сообщения длиннее `maxMessageLength`, фото, документы,
+     видео, анимации/GIF, стикеры, аудио, голосовые, видеокружки, контакты, геолокация,
+     места, опросы;
    - нарушение → действие из настроек песочницы (по умолчанию «удалять сообщение»),
      счётчик не растёт; чистое сообщение → `count += 1`, при достижении
      `messagesToTrust` → `trusted = true`, и дальше работают только обычные фильтры.
 4. **Все пользователи**: обычные фильтры (ссылки, стоп-слова, КАПС, эмодзи, флуд,
    дубликаты) продолжают работать и для доверенных; сообщения от имени чужих каналов
-   удаляются с блокировкой канала.
+   удаляются с блокировкой канала; отредактированные сообщения (`edited_message`)
+   проверяются так же, как новые.
 5. Песочница затрагивает только новых участников, вступивших после её включения —
    старые участники без trust-записи считаются доверенными.
 
@@ -447,9 +465,13 @@ npm run dev                    # http://localhost:3000/admin — мастер п
 на локальную машину, нужен публичный HTTPS-туннель (например,
 `cloudflared tunnel --url http://localhost:3000`): укажите его в поле «Публичный адрес»
 в панели и нажмите «Применить вебхук». Альтернатива — `npm run setup` с `.env.local`
-(`BOT_TOKEN`, `APP_URL`, `TELEGRAM_WEBHOOK_SECRET`).
+(`BOT_TOKEN`, `APP_URL`, `TELEGRAM_WEBHOOK_SECRET`; секрет вебхука обязателен — без него
+скрипт завершится с ошибкой, а `/api/webhook` отклоняет запросы). Скрипт берёт настройки
+из панели (Redis), если они там сохранены, иначе из переменных окружения.
 
 Проверка сборки: `npm run build`.
+Проверка кода и тесты: `npm run lint`, `npm test` (автотесты лежат в `tests/` и запускаются
+через встроенный `node --test`; CI — `.github/workflows/ci.yml`).
 
 ## Безопасность
 
@@ -483,8 +505,9 @@ npm run dev                    # http://localhost:3000/admin — мастер п
   только от случайного посетителя — для реальной защиты переопределите его переменной
   окружения или завершите настройку сразу после деплоя.
 - **Вебхук.** Секрет вебхука обязателен для применения; каждый входящий запрос сверяется
-  за постоянное время. Для `/api/setup` и `/api/cron` используется секрет настройки
-  (или секрет вебхука).
+  с ним за постоянное время. Если секрет не настроен, `/api/webhook` отвечает 503 и не
+  обрабатывает обновления (fail-closed). Для `/api/setup` и `/api/cron` используется
+  секрет настройки (или секрет вебхука).
 - **Валидация.** `appUrl` — только `http(s)` без логина/пароля; токен — по формату и
   через `getMe`; секреты — `[A-Za-z0-9_-]{8,256}`; ID администраторов — строго числовые.
   Все ответы API отдаются с `Cache-Control: no-store`.

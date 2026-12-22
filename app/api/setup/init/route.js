@@ -13,11 +13,11 @@ import {
 import { verifyBotToken, applyWebhook } from '@/lib/webhook-setup';
 import { makeSession, serializeSessionCookie, publicUser } from '@/lib/auth';
 import { kvExpire, kvIncr } from '@/lib/store';
+import { NO_STORE, readJsonBody } from '@/lib/http';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-const NO_STORE = { 'Cache-Control': 'no-store' };
 const MAX_ATTEMPTS = 20;
 const WINDOW_SEC = 600;
 
@@ -53,12 +53,7 @@ export async function POST(req) {
     /* ignore */
   }
 
-  let body = null;
-  try {
-    body = await req.json();
-  } catch {
-    body = null;
-  }
+  const body = await readJsonBody(req);
   if (!body || typeof body !== 'object') {
     return NextResponse.json({ ok: false, error: 'Ожидается JSON.' }, { status: 400, headers: NO_STORE });
   }

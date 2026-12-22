@@ -12,7 +12,9 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
-    "setup": "node scripts/set-webhook.mjs"
+    "setup": "node scripts/set-webhook.mjs",
+    "test": "node --test tests/",
+    "lint": "node scripts/check-scope.cjs"
   },
   "dependencies": {
     "grammy": "^1.48.0",

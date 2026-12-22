@@ -7,11 +7,15 @@
  *   npm run setup -- --drop  — установить вебхук и сбросить очередь старых обновлений
  *   npm run setup -- --delete — удалить вебхук
  *
- * Переменные окружения берутся из .env.local, .env или из окружения процесса.
+ * Настройки берутся из панели (Redis), а при отсутствии — из переменных окружения
+ * (.env.local, .env или окружение процесса). Секрет вебхука обязателен: без него
+ * /api/webhook отклоняет все запросы (fail-closed).
  */
 
 import fs from 'node:fs';
 import path from 'node:path';
+import { getConfig } from '../lib/runtime-config.js';
+import { applyWebhook, removeWebhook, BOT_COMMANDS } from '../lib/webhook-setup.js';
 
 function loadEnvFile(file) {
   const full = path.resolve(process.cwd(), file);
@@ -37,78 +41,50 @@ function loadEnvFile(file) {
 loadEnvFile('.env.local');
 loadEnvFile('.env');
 
-const token = process.env.BOT_TOKEN || process.env.TELEGRAM_BOT_TOKEN || '';
-const appUrl = (process.env.APP_URL || '').replace(/\/+$/, '');
-const webhookSecret = process.env.TELEGRAM_WEBHOOK_SECRET || '';
 const args = new Set(process.argv.slice(2));
 
-if (!token) {
-  console.error('❌ BOT_TOKEN не задан. Добавьте его в .env.local или в переменные окружения.');
-  process.exit(1);
-}
-
-async function callApi(method, payload = {}) {
-  const res = await fetch(`https://api.telegram.org/bot${token}/${method}`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(payload),
-  });
-  const data = await res.json().catch(() => ({}));
-  if (!data.ok) {
-    throw new Error(`${method}: ${data.description || `HTTP ${res.status}`}`);
-  }
-  return data.result;
-}
-
-const ALLOWED_UPDATES = ['message', 'callback_query', 'my_chat_member', 'chat_member', 'chat_join_request'];
-
-const COMMANDS = [
-  { command: 'help', description: 'Справка по командам' },
-  { command: 'rules', description: 'Правила чата' },
-  { command: 'report', description: 'Пожаловаться на сообщение' },
-  { command: 'warns', description: 'Предупреждения пользователя' },
-  { command: 'id', description: 'ID чата и пользователя' },
-  { command: 'settings', description: 'Настройки чата (для админов)' },
-  { command: 'admin', description: 'Веб-панель управления' },
-];
-
 async function main() {
+  const config = await getConfig();
+
+  if (!config.botToken) {
+    console.error('❌ Токен бота не задан. Укажите его в панели или добавьте BOT_TOKEN в .env.local / переменные окружения.');
+    process.exitCode = 1;
+    return;
+  }
+
   if (args.has('--delete')) {
-    await callApi('deleteWebhook', { drop_pending_updates: args.has('--drop') });
+    await removeWebhook({ dropPendingUpdates: args.has('--drop') });
     console.log('✅ Вебхук удалён.');
     return;
   }
 
-  if (!appUrl) {
+  if (!config.appUrl) {
     console.error('❌ APP_URL не задан. Укажите публичный HTTPS-адрес приложения, например https://my-bot.vercel.app');
-    process.exit(1);
+    process.exitCode = 1;
+    return;
   }
-  if (!/^https:\/\//i.test(appUrl)) {
+  if (!/^https:\/\//i.test(config.appUrl)) {
     console.error('❌ APP_URL должен начинаться с https:// — Telegram принимает вебхуки только по HTTPS.');
-    process.exit(1);
+    process.exitCode = 1;
+    return;
+  }
+  if (!config.webhookSecret) {
+    console.error('❌ Секрет вебхука не задан. Задайте TELEGRAM_WEBHOOK_SECRET в .env.local / переменных окружения или сохраните секрет в панели.');
+    process.exitCode = 1;
+    return;
   }
 
-  const webhookUrl = `${appUrl}/api/webhook`;
-  const payload = {
-    url: webhookUrl,
-    allowed_updates: ALLOWED_UPDATES,
-    drop_pending_updates: args.has('--drop'),
-  };
-  if (webhookSecret) payload.secret_token = webhookSecret;
-
-  await callApi('setWebhook', payload);
-  await callApi('setMyCommands', { commands: COMMANDS });
-  const info = await callApi('getWebhookInfo');
-
-  console.log('✅ Вебхук установлен:', info.url);
+  const result = await applyWebhook({ dropPendingUpdates: args.has('--drop') });
+  const info = result.webhook || {};
+  console.log('✅ Вебхук установлен:', result.webhookUrl);
   console.log('   Ожидает обновлений:', info.pending_update_count ?? 0);
   if (info.last_error_message) {
     console.log('   ⚠️ Последняя ошибка доставки:', info.last_error_message);
   }
-  console.log('   Команды бота:', COMMANDS.map((c) => `/${c.command}`).join(', '));
+  console.log('   Команды бота:', BOT_COMMANDS.map((c) => `/${c.command}`).join(', '));
 }
 
 main().catch((error) => {
-  console.error('❌ Ошибка:', error?.message || error);
+  console.error('❌ Ошибка:', error?.description || error?.message || error);
   process.exit(1);
 });

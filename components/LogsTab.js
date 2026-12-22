@@ -2,6 +2,7 @@
 
 import { Card } from './ui';
 import { FILTER_LABELS, LOG_LABELS } from '@/lib/labels';
+import { formatDateTime } from '@/lib/format';
 
 const TONES = {
   delete: 'muted',
@@ -18,20 +19,6 @@ const TONES = {
   manual_delete: 'muted',
   settings: 'info',
 };
-
-function formatTime(ts) {
-  try {
-    return new Date(ts).toLocaleString('ru-RU', {
-      day: '2-digit',
-      month: '2-digit',
-      hour: '2-digit',
-      minute: '2-digit',
-      second: '2-digit',
-    });
-  } catch {
-    return '';
-  }
-}
 
 export default function LogsTab({ logs, onRefresh, loading }) {
   const list = Array.isArray(logs) ? logs : [];
@@ -63,7 +50,7 @@ export default function LogsTab({ logs, onRefresh, loading }) {
                       {l.userName ? l.userName : 'Система'}
                       {l.userId ? ` · ID ${l.userId}` : ''}
                     </span>
-                    <span className="log-time">{formatTime(l.t)}</span>
+                    <span className="log-time">{formatDateTime(l.t, { seconds: true })}</span>
                   </div>
                   {l.reason && <div className="log-reason">{l.reason}</div>}
                   {l.snippet && <div className="log-snippet">«{l.snippet}»</div>}

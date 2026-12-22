@@ -3,11 +3,11 @@ import { getRequestSecret, checkSharedSecret } from '@/lib/auth';
 import { applyWebhook, removeWebhook } from '@/lib/webhook-setup';
 import { getConfig } from '@/lib/runtime-config';
 import { storageConfigured } from '@/lib/config';
+import { NO_STORE } from '@/lib/http';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-const NO_STORE = { 'Cache-Control': 'no-store' };
 
 async function runSetup(req, dropPendingUpdates) {
   if (!(await checkSharedSecret(getRequestSecret(req)))) {

@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { requireSession, parseChatId, NO_STORE } from '@/lib/api-auth';
 import { canManageChat } from '@/lib/auth';
 import { getChatInfo, getSettings, saveSettings, getStats, getLogs, removeChat } from '@/lib/chatdata';
+import { readJsonBody } from '@/lib/http';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -50,12 +51,7 @@ export async function PUT(req, { params }) {
   if (resolved.error) return resolved.error;
   const { chatId } = resolved;
 
-  let body = null;
-  try {
-    body = await req.json();
-  } catch {
-    body = null;
-  }
+  const body = await readJsonBody(req);
   if (!body || typeof body !== 'object') {
     return NextResponse.json({ ok: false, error: 'Ожидается JSON с настройками.' }, { status: 400, headers: NO_STORE });
   }

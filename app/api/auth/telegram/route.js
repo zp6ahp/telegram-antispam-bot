@@ -6,23 +6,18 @@ import {
   publicUser,
 } from '@/lib/auth';
 import { getConfig } from '@/lib/runtime-config';
+import { NO_STORE, readJsonBody } from '@/lib/http';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-const NO_STORE = { 'Cache-Control': 'no-store' };
 
 /**
  * Вход в панель через Telegram Mini App: клиент присылает initData,
  * подписанный Telegram, сервер проверяет подпись и выдаёт HttpOnly-cookie сессию.
  */
 export async function POST(req) {
-  let body = {};
-  try {
-    body = await req.json();
-  } catch {
-    body = {};
-  }
+  const body = (await readJsonBody(req)) || {};
 
   if (!body?.initData) {
     return NextResponse.json(

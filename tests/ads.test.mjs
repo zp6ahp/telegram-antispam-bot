@@ -1,0 +1,153 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import path from 'node:path';
+import { fileURLToPath, pathToFileURL } from 'node:url';
+
+const ROOT_DIR = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+test('ads suite', async () => {
+  const ROOT = pathToFileURL(path.resolve(ROOT_DIR, 'lib') + '/').href;
+  for (const k of ['BOT_TOKEN', 'CAS_API_KEY', 'UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN', 'KV_REST_API_URL', 'KV_REST_API_TOKEN']) delete process.env[k];
+  const ads = await import(ROOT + 'ads.js');
+  const store = await import(ROOT + 'store.js');
+
+  let fails = 0;
+  const check = (name, cond, extra = '') => {
+    console.log(`${cond ? 'PASS' : 'FAIL'} | ${name}${cond ? '' : ' | ' + extra}`);
+    if (!cond) fails++;
+  };
+
+  // ---- validation ----
+  let n = ads.normalizeAdInput({});
+  check('validation: empty text -> error', !n.ok && n.errors.some((e) => /Текст/.test(e)), JSON.stringify(n.errors));
+  n = ads.normalizeAdInput({ text: 'hi', photoUrl: 'ftp://x', buttonText: 'Go' });
+  check('validation: bad photo/button -> errors', !n.ok && n.errors.length === 2, JSON.stringify(n.errors));
+  n = ads.normalizeAdInput({ text: 'hi', photoUrl: 'https://x/i.jpg', schedule: { type: 'weekly', days: [] } });
+  check('validation: weekly without days -> error', !n.ok && n.errors.some((e) => /день/i.test(e)), JSON.stringify(n.errors));
+  n = ads.normalizeAdInput({ text: 'hi', schedule: { type: 'interval', intervalHours: 500 } });
+  check('validation: interval out of range -> error', !n.ok, JSON.stringify(n.errors));
+  n = ads.normalizeAdInput({ text: 'x'.repeat(4097) });
+  check('validation: text > 4096 -> error', !n.ok, JSON.stringify(n.errors));
+  n = ads.normalizeAdInput({ text: 'x'.repeat(1025), photoUrl: 'https://x/i.jpg' });
+  check('validation: photo caption > 1024 -> error', !n.ok && n.errors.some((e) => /1024/.test(e)), JSON.stringify(n.errors));
+  n = ads.normalizeAdInput({
+    name: ' Test ',
+    text: ' Hello ',
+    photoUrl: 'https://x/i.jpg',
+    buttonText: 'Go',
+    buttonUrl: 'https://x',
+    pin: true,
+    deleteAfterMinutes: 5,
+    schedule: { type: 'weekly', days: [5, 1, 5, 9], time: '09:30', timezone: 'Europe/Moscow' },
+  });
+  check('validation: valid normalizes', n.ok && n.fields.name === 'Test' && n.fields.text === 'Hello' && JSON.stringify(n.fields.schedule.days) === '[1,5]' && n.fields.schedule.time === '09:30' && n.fields.schedule.timezone === 'Europe/Moscow' && n.fields.deleteAfterMinutes === 5, JSON.stringify(n.fields));
+  n = ads.normalizeAdInput({ text: 'hi', schedule: { type: 'daily', timezone: 'Invalid/Zone', time: '99:99' } });
+  check('validation: invalid tz/time fallback', n.ok && n.fields.schedule.timezone === 'UTC' && n.fields.schedule.time === '12:00', JSON.stringify(n.fields.schedule));
+
+  // ---- next run calculation ----
+  const utc = (y, m, d, h = 0, min = 0) => Date.UTC(y, m - 1, d, h, min, 0);
+  let next = ads.computeNextRun({ type: 'daily', time: '12:00', timezone: 'Europe/Moscow' }, utc(2026, 12, 21, 10, 0)); // 13:00 MSK -> today's 12:00 passed
+  check('daily MSK: next day 12:00 MSK = 09:00 UTC', next === utc(2026, 12, 22, 9, 0), new Date(next).toISOString());
+  next = ads.computeNextRun({ type: 'daily', time: '12:00', timezone: 'Europe/Moscow' }, utc(2026, 12, 21, 8, 0)); // 11:00 MSK -> today 12:00 MSK = 09:00 UTC
+  check('daily MSK: same day 12:00 MSK = 09:00 UTC', next === utc(2026, 12, 21, 9, 0), new Date(next).toISOString());
+  next = ads.computeNextRun({ type: 'weekly', days: [1], time: '10:00', timezone: 'UTC' }, utc(2026, 12, 23, 12, 0)); // Wed -> next Mon
+  const nd = new Date(next);
+  check('weekly: next Monday 10:00 UTC', nd.getUTCDay() === 1 && nd.getUTCHours() === 10 && next > utc(2026, 12, 23, 12, 0) && next <= utc(2027, 1, 1), nd.toISOString());
+  next = ads.computeNextRun({ type: 'interval', intervalHours: 6 }, 1000);
+  check('interval: from + 6h', next === 1000 + 6 * 3600000);
+  next = ads.computeNextRun({ type: 'once', runAt: 123456789 }, 1000);
+  check('once: runAt', next === 123456789);
+
+  // ---- CRUD ----
+  const chatId = '-100777';
+  const now = Date.now();
+  const ad1 = await ads.createAd(chatId, { ...ads.normalizeAdInput({ name: 'Daily', text: 'Привет', schedule: { type: 'daily', time: '12:00', timezone: 'UTC' } }).fields });
+  check('create daily ad: nextRunAt in future, enabled', ad1.nextRunAt > now && ad1.enabled === true && ad1.sentCount === 0, JSON.stringify(ad1));
+  const ad2 = await ads.createAd(chatId, { ...ads.normalizeAdInput({ name: 'Paused', text: 'Пауза', enabled: false, schedule: { type: 'interval', intervalHours: 2 } }).fields });
+  check('create paused ad: nextRunAt 0', ad2.nextRunAt === 0 && ad2.enabled === false, JSON.stringify(ad2));
+  let list = await ads.getAds(chatId);
+  check('list has 2 ads', list.length === 2);
+  let upd = await ads.updateAd(chatId, ad2.id, { ...ads.normalizeAdInput({ name: 'Paused', text: 'Пауза', enabled: true, schedule: { type: 'interval', intervalHours: 2 } }).fields });
+  check('enable paused -> nextRunAt set ~now+2h', upd.enabled === true && upd.nextRunAt > now + 3600000 && upd.nextRunAt <= Date.now() + 2 * 3600000 + 5000, JSON.stringify(upd));
+  const runAt = Date.now() + 60000;
+  upd = await ads.updateAd(chatId, ad2.id, { ...ads.normalizeAdInput({ name: 'Once', text: 'Разово', schedule: { type: 'once', runAt } }).fields });
+  check('update to once -> nextRunAt = runAt', upd.nextRunAt === runAt && upd.schedule.type === 'once', JSON.stringify(upd));
+
+  // ---- sending / processDueAds ----
+  const calls = [];
+  const mockApi = {
+    sendMessage: async (c, text, options) => { calls.push(['sendMessage', c, text, options]); return { message_id: 500 + calls.length }; },
+    sendPhoto: async (c, photo, options) => { calls.push(['sendPhoto', c, photo, options]); return { message_id: 600 + calls.length }; },
+    pinChatMessage: async (c, mid, options) => { calls.push(['pinChatMessage', c, mid, options]); return true; },
+    deleteMessage: async (c, mid) => { calls.push(['deleteMessage', c, mid]); return true; },
+  };
+
+  // due once ad with photo/button/pin/autodelete
+  const dueAt = Date.now() - 1000;
+  const onceAd = await ads.createAd(chatId, {
+    ...ads.normalizeAdInput({
+      name: 'Promo',
+      text: 'Скидка <b>50%</b>',
+      photoUrl: 'https://example.com/banner.jpg',
+      buttonText: 'Открыть',
+      buttonUrl: 'https://example.com',
+      pin: true,
+      disableNotification: true,
+      deleteAfterMinutes: 10,
+      schedule: { type: 'once', runAt: dueAt },
+    }).fields,
+  });
+  calls.length = 0;
+  let res = await ads.processDueAds(mockApi);
+  check('processDueAds sends due photo ad', res.sent === 1 && calls.some((c) => c[0] === 'sendPhoto' && c[1] === -100777 && c[2] === 'https://example.com/banner.jpg'), JSON.stringify({ res, calls }));
+  const photoCall = calls.find((c) => c[0] === 'sendPhoto');
+  check('photo caption/options correct', photoCall[3].caption === 'Скидка <b>50%</b>' && photoCall[3].parse_mode === 'HTML' && photoCall[3].disable_notification === true && photoCall[3].reply_markup.inline_keyboard[0][0].url === 'https://example.com', JSON.stringify(photoCall[3]));
+  check('pinChatMessage called', calls.some((c) => c[0] === 'pinChatMessage'));
+  list = await ads.getAds(chatId);
+  let onceAfter = list.find((a) => a.id === onceAd.id);
+  check('once ad disabled after send, sentCount 1', onceAfter.enabled === false && onceAfter.nextRunAt === 0 && onceAfter.sentCount === 1 && !onceAfter.lastError, JSON.stringify(onceAfter));
+  const delQueue = await store.getJSON('ads:deletions', []);
+  check('deletion queued', delQueue.length === 1 && delQueue[0].chatId === -100777);
+  calls.length = 0;
+  res = await ads.processDueAds(mockApi, { now: Date.now() + 11 * 60000 });
+  check('due deletion processed', res.deleted === 1 && calls.some((c) => c[0] === 'deleteMessage' && c[2] === delQueue[0].messageId), JSON.stringify({ res, calls }));
+
+  // recurring ad due -> sent and rescheduled to future
+  const recurring = await ads.createAd('-100888', { ...ads.normalizeAdInput({ name: 'Daily', text: 'Ежедневный пост', schedule: { type: 'daily', time: '12:00', timezone: 'UTC' } }).fields });
+  let rlist = await ads.getAds('-100888');
+  rlist[0].nextRunAt = Date.now() - 1000;
+  await ads.saveAds('-100888', rlist);
+  calls.length = 0;
+  res = await ads.processDueAds(mockApi);
+  rlist = await ads.getAds('-100888');
+  check('recurring due sent & rescheduled', res.sent === 1 && rlist[0].enabled === true && rlist[0].nextRunAt > Date.now() && rlist[0].sentCount === 1, JSON.stringify({ res, ad: rlist[0] }));
+  check('recurring sent via sendMessage', calls.some((c) => c[0] === 'sendMessage' && c[1] === -100888 && c[2] === 'Ежедневный пост'));
+
+  // failure handling
+  const failingApi = { sendMessage: async () => { throw { description: 'Bad Request: chat not found' }; }, sendPhoto: async () => { throw { description: 'Bad Request: chat not found' }; } };
+  const failAd = await ads.createAd('-100999', { ...ads.normalizeAdInput({ name: 'Fail', text: 'Тест ошибки', schedule: { type: 'interval', intervalHours: 1 } }).fields });
+  let flist = await ads.getAds('-100999');
+  flist[0].nextRunAt = Date.now() - 1000;
+  await ads.saveAds('-100999', flist);
+  res = await ads.processDueAds(failingApi);
+  flist = await ads.getAds('-100999');
+  check('failed send: lastError set, failed=1, rescheduled', res.failed === 1 && /chat not found/.test(flist[0].lastError) && flist[0].nextRunAt > Date.now() && flist[0].enabled === true, JSON.stringify({ res, ad: flist[0] }));
+
+  // manual send now
+  calls.length = 0;
+  const manual = await ads.sendAdNow(mockApi, '-100888', recurring.id);
+  rlist = await ads.getAds('-100888');
+  check('sendAdNow works, increments sentCount', manual.ok === true && rlist[0].sentCount === 2 && calls.some((c) => c[0] === 'sendMessage'), JSON.stringify({ manual, calls }));
+
+  // lock prevents parallel run
+  await store.kvSet('ads:lock', '1', 55);
+  res = await ads.processDueAds(mockApi);
+  check('lock prevents parallel processing', res.locked === true && res.sent === 0, JSON.stringify(res));
+  await store.kvDel('ads:lock');
+
+  // delete
+  const delOk = await ads.deleteAd(chatId, onceAd.id);
+  check('deleteAd removes ad', delOk === true && !(await ads.getAds(chatId)).some((a) => a.id === onceAd.id));
+  check('deleteAd missing returns false', (await ads.deleteAd(chatId, 'nope')) === false);
+
+  console.log(fails ? `\n${fails} FAILED` : '\nALL ADS TESTS PASSED');
+    assert.equal(fails, 0, `${fails} checks failed`);});

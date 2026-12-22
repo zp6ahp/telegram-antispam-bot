@@ -1,3 +1,5 @@
+import { formatDateTime as formatDateTimeBase } from '@/lib/format';
+
 export const SOURCE_LABELS = {
   panel: 'сохранён в панели',
   env: 'из переменных окружения',
@@ -10,17 +12,7 @@ export function sourceLabel(source) {
 }
 
 export function formatDateTime(ts) {
-  try {
-    return new Date(ts).toLocaleString('ru-RU', {
-      day: '2-digit',
-      month: '2-digit',
-      year: 'numeric',
-      hour: '2-digit',
-      minute: '2-digit',
-    });
-  } catch {
-    return '';
-  }
+  return formatDateTimeBase(ts, { year: true });
 }
 
 export function formatAgo(ms) {

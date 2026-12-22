@@ -28,7 +28,7 @@ function WebhookStatus({ webhook, bot }) {
               : 'Ошибок доставки нет.'}
           </div>
           {webhook.hasSecret === false && (
-            <div className="status-note">⚠️ Секрет вебхука не задан — входящие запросы не проверяются.</div>
+            <div className="status-note">⚠️ Секрет вебхука не задан — вебхук не будет принимать запросы. Сохраните секрет и примените вебхук заново.</div>
           )}
         </div>
       </div>
