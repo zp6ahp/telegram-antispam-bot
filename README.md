@@ -494,7 +494,7 @@ npm run dev                    # http://localhost:3000/admin — мастер п
 
 Восстановление после сбоя отката миграции: если в маркере `chat:migration:<oldId>` остался `rollbackIncomplete: true`, снимок хранится в `chat:migration-snapshot:<oldId>`; повторный безопасный откат запускается командой `npm run recover-migration -- <oldChatId>` (или `recoverIncompleteMigration(oldChatId)` из `lib/chatdata.js`).
 
-Проверка Redis CAS (Lua EVAL): `npm run check:redis-cas` — проверяет `EVAL`, compare-and-del и compare-and-expire на временном ключе; при отсутствии поддержки Lua подскажет про `ALLOW_REDIS_CAS_FALLBACK=1`. Для production/staging запускайте с реальными `UPSTASH_REDIS_REST_URL`/`TOKEN`. Подробности и статус — в [`docs/redis-cas-check.md`](docs/redis-cas-check.md); в CI добавлен шаг и отдельный workflow `Redis CAS check` (запускаются, когда заданы secrets `UPSTASH_REDIS_REST_URL`/`UPSTASH_REDIS_REST_TOKEN`).
+Проверка Redis CAS (Lua EVAL): `npm run check:redis-cas` — проверяет `EVAL`, compare-and-del и compare-and-expire на временном ключе; при отсутствии поддержки Lua подскажет про `ALLOW_REDIS_CAS_FALLBACK=1`. Для production/staging запускайте с реальными `UPSTASH_REDIS_REST_URL`/`TOKEN`. Подробности и статус — в [`docs/redis-cas-check.md`](docs/redis-cas-check.md) (реальная проверка на Upstash пройдена 2026-12-22: Lua EVAL и CAS работают); в CI добавлен шаг и отдельный workflow `Redis CAS check` (запускаются, когда заданы secrets `UPSTASH_REDIS_REST_URL`/`UPSTASH_REDIS_REST_TOKEN`).
 
 Примеры настройки лимитов и сессий:
 ```bash

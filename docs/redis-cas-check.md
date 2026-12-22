@@ -30,10 +30,16 @@ npm run check:redis-cas
 
 ## Статус
 
-| Проверка | Статус |
-| --- | --- |
-| Mock-тесты EVAL/CAS (`tests/units.test.mjs`, `tests/redis-integration.test.mjs`) | ✅ проходят в CI |
-| Реальный Upstash (staging/prod) | ⏳ требуется запуск с реальными кредами; в среде разработки кредов нет |
+| Проверка | Дата | Результат |
+| --- | --- | --- |
+| Mock-тесты EVAL/CAS (`tests/units.test.mjs`, `tests/redis-integration.test.mjs`) | — | ✅ проходят в CI |
+| Реальный Upstash, локальный запуск с реальными кредами из `.env.local` | 2026-12-22 | ✅ `EVAL` поддерживается; `kvCompareAndDel` и `kvCompareAndExpire` проверены на временном ключе |
 
-После первого запуска с реальными кредами зафиксируйте дату, окружение и результат
-в таблице выше (или приложите ссылку на успешный run workflow `Redis CAS check`).
+Проверка выполнена командой `npm run check:redis-cas` без использования GitHub secrets:
+оба CAS-перехода (`compare-and-del`, `compare-and-expire`) вернули ожидаемый результат,
+временный ключ `asb:cas-check:*` удалён. `ALLOW_REDIS_CAS_FALLBACK=1` не требуется.
+
+Для повторной проверки на staging/prod достаточно запустить `npm run check:redis-cas`
+с реальными `UPSTASH_REDIS_REST_URL`/`UPSTASH_REDIS_REST_TOKEN` в окружении или `.env.local`;
+CI-шаг и workflow `Redis CAS check` остаются доступны при желании настроить автоматический
+прогон через GitHub secrets.
