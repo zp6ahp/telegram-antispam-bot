@@ -13,27 +13,27 @@
 }
 .pill-muted {
   background: rgba(148, 163, 184, 0.12);
-  color: #b7c6e0;
+  color: var(--pill-muted-text);
   border-color: rgba(148, 163, 184, 0.22);
 }
 .pill-info {
   background: rgba(79, 184, 255, 0.12);
-  color: #9cd6ff;
+  color: var(--info-text);
   border-color: rgba(79, 184, 255, 0.28);
 }
 .pill-ok {
   background: rgba(53, 211, 154, 0.12);
-  color: #8cebc9;
+  color: var(--ok-text);
   border-color: rgba(53, 211, 154, 0.28);
 }
 .pill-warn {
   background: rgba(255, 181, 71, 0.12);
-  color: #ffd08a;
+  color: var(--warn-text);
   border-color: rgba(255, 181, 71, 0.3);
 }
 .pill-danger {
   background: rgba(255, 92, 122, 0.12);
-  color: #ffa3b6;
+  color: var(--danger-text-3);
   border-color: rgba(255, 92, 122, 0.3);
 }
 
@@ -84,13 +84,13 @@
   max-width: min(420px, calc(100vw - 32px));
 }
 .toast-ok {
-  background: linear-gradient(135deg, #1b8f6c, #15785a);
-  color: #f0fff9;
+  background: linear-gradient(135deg, var(--toast-ok-from), var(--toast-ok-to));
+  color: var(--toast-ok-text);
   border: 1px solid rgba(53, 211, 154, 0.4);
 }
 .toast-error {
-  background: linear-gradient(135deg, #a8324d, #8c2740);
-  color: #fff2f5;
+  background: linear-gradient(135deg, var(--toast-error-from), var(--toast-error-to));
+  color: var(--toast-error-text);
   border: 1px solid rgba(255, 92, 122, 0.45);
 }
 @keyframes toast-in {

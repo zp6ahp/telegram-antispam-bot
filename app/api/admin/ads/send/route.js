@@ -19,7 +19,7 @@ export async function POST(req) {
   }
   try {
     const api = await getApi();
-    const result = await sendAdNow(api, chatId, id);
+    const result = await sendAdNow(api, chatId, id, { force: body?.force === true });
     if (!result.ok) {
       return NextResponse.json(
         { ok: false, error: result.error || 'Не удалось отправить пост.', ad: result.ad },

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { getRequestSecret, checkSharedSecret } from '@/lib/auth';
-import { applyWebhook, removeWebhook } from '@/lib/webhook-setup';
+import { applyWebhook, removeWebhook, sanitizeTelegramError } from '@/lib/webhook-setup';
 import { getConfig } from '@/lib/runtime-config';
 import { storageConfigured } from '@/lib/config';
 import { NO_STORE } from '@/lib/http';
@@ -42,7 +42,7 @@ async function runSetup(req, dropPendingUpdates) {
     );
   } catch (error) {
     return NextResponse.json(
-      { ok: false, error: error?.description || error?.message || String(error) },
+      { ok: false, error: sanitizeTelegramError(error) },
       { status: 500, headers: NO_STORE }
     );
   }
@@ -72,7 +72,7 @@ export async function DELETE(req) {
     return NextResponse.json({ ok: true, webhook: 'removed' }, { headers: NO_STORE });
   } catch (error) {
     return NextResponse.json(
-      { ok: false, error: error?.description || error?.message || String(error) },
+      { ok: false, error: sanitizeTelegramError(error) },
       { status: 500, headers: NO_STORE }
     );
   }

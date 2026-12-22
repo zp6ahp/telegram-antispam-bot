@@ -21,6 +21,38 @@
   --font: -apple-system, BlinkMacSystemFont, 'SF Pro Text', 'Segoe UI', Roboto, 'Helvetica Neue', Arial,
     sans-serif;
   --mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, 'Liberation Mono', monospace;
+  --toast-ok-to: #15785a;
+  --toast-ok-from: #1b8f6c;
+  --switch-bg: #223252;
+  --accent-dark: #3f6fe0;
+  --link-soft-2: #6aa5ff;
+  --toast-error-to: #8c2740;
+  --ok-text: #8cebc9;
+  --link-hover: #8fb5ff;
+  --ok-text-2: #9bd9c3;
+  --info-text: #9cd6ff;
+  --switch-knob: #9fb2d4;
+  --toast-error-from: #a8324d;
+  --ok-text-3: #a9f1d8;
+  --pill-muted-text: #b7c6e0;
+  --link-soft: #bcd2ff;
+  --text-soft-3: #c6d4ee;
+  --text-soft-2: #c8d6ef;
+  --text-label: #c9d8f2;
+  --code-text: #cfe0ff;
+  --text-soft: #dbe6fa;
+  --danger-dark: #e0435f;
+  --toast-ok-text: #f0fff9;
+  --warn-text-3: #f3c986;
+  --danger-text-5: #ff7b95;
+  --danger-text-2: #ff9fb3;
+  --danger-text-3: #ffa3b6;
+  --danger-text: #ffb3c2;
+  --danger-text-4: #ffc2ce;
+  --warn-text: #ffd08a;
+  --warn-text-2: #ffd591;
+  --white: #fff;
+  --toast-error-text: #fff2f5;
 }
 
 * {
@@ -58,7 +90,7 @@ code {
   padding: 1px 6px;
   border-radius: 6px;
   background: rgba(148, 163, 184, 0.14);
-  color: #cfe0ff;
+  color: var(--code-text);
 }
 
 button,

@@ -70,6 +70,11 @@ export async function PUT(req, { params }) {
   if (resolved.error) return resolved.error;
   const { chatId } = resolved;
 
+  const info = await getChatInfo(chatId);
+  if (!info) {
+    return NextResponse.json({ ok: false, error: 'Чат не найден.' }, { status: 404, headers: NO_STORE });
+  }
+
   const body = await readJsonBody(req);
   if (!body || typeof body !== 'object') {
     return NextResponse.json({ ok: false, error: 'Ожидается JSON с настройками.' }, { status: 400, headers: NO_STORE });

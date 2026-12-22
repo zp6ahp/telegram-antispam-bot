@@ -74,7 +74,7 @@
 .field-label {
   font-size: 13.5px;
   font-weight: 600;
-  color: #c9d8f2;
+  color: var(--text-label);
   letter-spacing: 0.01em;
 }
 .label-opt {

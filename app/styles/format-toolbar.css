@@ -14,7 +14,7 @@
   border-radius: 9px;
   border: 1px solid var(--border-strong);
   background: rgba(148, 163, 184, 0.07);
-  color: #dbe6fa;
+  color: var(--text-soft);
   font-weight: 700;
   font-size: 13.5px;
   line-height: 1;
@@ -30,12 +30,12 @@
 }
 .fmt-btn:hover {
   background: rgba(148, 163, 184, 0.16);
-  color: #fff;
+  color: var(--white);
 }
 .fmt-btn.active {
   background: linear-gradient(135deg, rgba(79, 140, 255, 0.3), rgba(124, 92, 255, 0.2));
   border-color: rgba(124, 160, 255, 0.6);
-  color: #fff;
+  color: var(--white);
   box-shadow: 0 4px 12px rgba(79, 140, 255, 0.18);
 }
 .fmt-b {

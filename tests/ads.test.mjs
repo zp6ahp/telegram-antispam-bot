@@ -251,6 +251,25 @@ test('ads suite', async () => {
     await ads.saveAds(manualChat, mlist2);
     const pendingRes = await ads.sendAdNow(manualApi, manualChat, manualId);
     check('ads manual idempotency: unknown marker returns pending', pendingRes.ok === false && pendingRes.pending === true && manualSends === 1 && /не подтверждена/.test(pendingRes.error || ''), JSON.stringify(pendingRes));
+
+    // Просроченный маркер (старше TTL) сбрасывается автоматически.
+    const mlist3 = await ads.getAds(manualChat);
+    mlist3[0].manualInFlight = { idempotencyKey: 'stale-manual', startedAt: Date.now() - 11 * 60 * 1000 };
+    await ads.saveAds(manualChat, mlist3);
+    const staleRes = await ads.sendAdNow(manualApi, manualChat, manualId);
+    check('ads manual idempotency: stale marker allows resend', staleRes.ok === true && manualSends === 2 && !(await ads.getAds(manualChat))[0].manualInFlight, JSON.stringify(staleRes));
+
+    // Принудительный сброс свежего маркера через force.
+    const mlist4 = await ads.getAds(manualChat);
+    mlist4[0].manualInFlight = { idempotencyKey: 'fresh-manual', startedAt: Date.now() };
+    await ads.saveAds(manualChat, mlist4);
+    const forcedRes = await ads.sendAdNow(manualApi, manualChat, manualId, { force: true });
+    check('ads manual idempotency: force clears fresh marker', forcedRes.ok === true && manualSends === 3 && !(await ads.getAds(manualChat))[0].manualInFlight, JSON.stringify(forcedRes));
+
+    // Синхронное исключение Telegram API не выходит наружу из sendAdNow.
+    const syncApi = { ...manualApi, sendMessage: () => { throw new Error('sync boom'); } };
+    const syncRes = await ads.sendAdNow(syncApi, manualChat, manualId);
+    check('ads manual: sync Telegram throw handled', syncRes.ok === false && /sync boom/.test(syncRes.error || '') && !(await ads.getAds(manualChat))[0].manualInFlight, JSON.stringify(syncRes));
   }
 
   // manual send now

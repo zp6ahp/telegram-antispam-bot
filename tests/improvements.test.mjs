@@ -426,6 +426,83 @@ test('improvements suite', async () => {
   const preserved = await telegram.getMemberCached(-8601, 1);
   check('member cache: known admin preserved on API error', preserved.status === 'administrator');
 
+  // --- captcha expiry: per-user isolation ---
+  {
+    const isoChat = -8502;
+    await store.kvDel(`captchas:${isoChat}`);
+    await store.kvDel(`chat:logs:${isoChat}`);
+    await store.setJSON(`captchas:${isoChat}`, {
+      9010: { exp: Date.now() - 1000, name: 'A' },
+      9011: { exp: Date.now() - 1000, name: 'B' },
+    });
+    const isoApi = {
+      getChat: async () => ({ permissions: { can_send_messages: true } }),
+      restrictChatMember: async () => true,
+      banChatMember: async (chatId, userId) => {
+        if (userId === 9010) throw new Error('sync ban failure');
+        return true;
+      },
+      unbanChatMember: async () => true,
+      deleteMessage: async () => true,
+      sendMessage: async () => ({ message_id: 1 }),
+    };
+    const isoProcessed = await captcha.processExpiredCaptchas({
+      api: isoApi,
+      chatId: isoChat,
+      chatTitle: 'C',
+      settings: sanitizeSettings({ captcha: { failAction: 'kick' } }),
+    });
+    const isoMap = await store.getJSON(`captchas:${isoChat}`, {});
+    check('captcha expiry: failure for one user does not block others', isoProcessed === 1 && Boolean(isoMap['9010']) && !isoMap['9011'], JSON.stringify({ isoProcessed, isoMap }));
+    await store.kvDel(`captchas:${isoChat}`);
+  }
+
+  // --- captcha create: failed restore after send failure saved as restoreOnly ---
+  {
+    const rcChat = -8503;
+    await store.kvDel(`captchas:${rcChat}`);
+    await store.kvDel(`chat:logs:${rcChat}`);
+    await store.kvDel(`member:${rcChat}:9012`);
+    globalThis.__asbApi = { getChatMember: async () => ({ status: 'member', custom_title: '' }) };
+    globalThis.__asbApiToken = '123:test';
+    let restrictCalls = 0;
+    const rcApi = {
+      getChat: async () => ({ permissions: { can_send_messages: true } }),
+      restrictChatMember: async () => {
+        restrictCalls++;
+        if (restrictCalls === 1) return true;
+        throw new Error('restore fail');
+      },
+      sendMessage: async () => { throw new Error('send fail'); },
+      banChatMember: async () => true,
+      unbanChatMember: async () => true,
+      deleteMessage: async () => true,
+    };
+    const rcRes = await captcha.createCaptcha({
+      api: rcApi,
+      chatId: rcChat,
+      chatTitle: 'C',
+      user: { id: 9012, is_bot: false, first_name: 'U' },
+      settings: sanitizeSettings({ captcha: { enabled: true } }),
+      replyTo: null,
+    });
+    const rcMap = await store.getJSON(`captchas:${rcChat}`, {});
+    check('captcha create: failed restore saved as restoreOnly retry', rcRes.ok === false && rcMap['9012']?.restoreOnly === true && rcMap['9012']?.messageId === 0 && rcMap['9012']?.exp <= Date.now(), JSON.stringify({ rcRes, rec: rcMap['9012'] }));
+    let restoreOk = false;
+    const rcApi2 = {
+      ...rcApi,
+      restrictChatMember: async () => { restoreOk = true; return true; },
+    };
+    const rcProcessed = await captcha.processExpiredCaptchas({
+      api: rcApi2,
+      chatId: rcChat,
+      chatTitle: 'C',
+      settings: sanitizeSettings({ captcha: { failAction: 'kick' } }),
+    });
+    check('captcha create: restoreOnly retry restores and removes record', restoreOk === true && rcProcessed === 1 && !(await store.getJSON(`captchas:${rcChat}`, {}))['9012'], JSON.stringify({ rcProcessed, restoreOk }));
+    await store.kvDel(`captchas:${rcChat}`);
+  }
+
   // --- access: unknown status returns separate reason ---
   const { getChatAccess, canManageChat } = await import(lib('auth.js'));
   await chatdata.saveChatInfo({ id: -8610, title: 'UnknownAccess', type: 'supergroup' }, { active: true });

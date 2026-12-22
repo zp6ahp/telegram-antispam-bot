@@ -13,7 +13,7 @@
  */
 
 import { getConfig } from '../lib/runtime-config.js';
-import { applyWebhook, removeWebhook, BOT_COMMANDS } from '../lib/webhook-setup.js';
+import { applyWebhook, removeWebhook, BOT_COMMANDS, sanitizeTelegramError } from '../lib/webhook-setup.js';
 import { loadLocalEnv } from './load-env.mjs';
 
 loadLocalEnv();
@@ -62,6 +62,6 @@ async function main() {
 }
 
 main().catch((error) => {
-  console.error('❌ Ошибка:', error?.description || error?.message || error);
+  console.error('❌ Ошибка:', sanitizeTelegramError(error));
   process.exit(1);
 });

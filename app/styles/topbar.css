@@ -45,7 +45,7 @@
   border-radius: 11px;
   border: 1px solid var(--border-strong);
   background: rgba(148, 163, 184, 0.08);
-  color: #dbe6fa;
+  color: var(--text-soft);
   font-weight: 600;
   font-size: 14px;
   line-height: 1.2;
@@ -59,12 +59,12 @@
 }
 .overview-btn:hover {
   background: rgba(148, 163, 184, 0.16);
-  color: #fff;
+  color: var(--white);
 }
 .overview-btn.is-active {
   background: linear-gradient(135deg, rgba(79, 140, 255, 0.3), rgba(124, 92, 255, 0.2));
   border-color: rgba(124, 160, 255, 0.6);
-  color: #fff;
+  color: var(--white);
   box-shadow: 0 6px 18px rgba(79, 140, 255, 0.2);
 }
 .mobile-menu {

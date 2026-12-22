@@ -145,7 +145,7 @@
   padding: 2px 6px;
   border-radius: 6px;
   background: rgba(255, 92, 122, 0.15);
-  color: #ff9fb3;
+  color: var(--danger-text-2);
   border: 1px solid rgba(255, 92, 122, 0.3);
 }
 .side-empty {
@@ -180,7 +180,7 @@
   justify-content: center;
   font-weight: 700;
   font-size: 14px;
-  color: #fff;
+  color: var(--white);
   background: linear-gradient(135deg, var(--accent), var(--accent-2));
 }
 .user-meta {

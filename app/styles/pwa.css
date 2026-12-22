@@ -51,26 +51,26 @@
 .alert-warn {
   background: rgba(255, 181, 71, 0.1);
   border: 1px solid rgba(255, 181, 71, 0.3);
-  color: #ffd591;
+  color: var(--warn-text-2);
 }
 .alert-error {
   background: rgba(255, 92, 122, 0.1);
   border: 1px solid rgba(255, 92, 122, 0.32);
-  color: #ffb3c2;
+  color: var(--danger-text);
 }
 .alert-ok {
   background: rgba(53, 211, 154, 0.1);
   border: 1px solid rgba(53, 211, 154, 0.32);
-  color: #a9f1d8;
+  color: var(--ok-text-3);
 }
 .alert-ok .status-note {
-  color: #9bd9c3;
+  color: var(--ok-text-2);
 }
 .alert-warn .status-note {
-  color: #f3c986;
+  color: var(--warn-text-3);
 }
 .alert-error .status-note {
-  color: #ffc2ce;
+  color: var(--danger-text-4);
 }
 .alert .status-note code {
   background: rgba(0, 0, 0, 0.25);

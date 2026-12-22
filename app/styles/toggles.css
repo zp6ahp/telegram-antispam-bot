@@ -50,7 +50,7 @@
   width: 46px;
   height: 27px;
   border-radius: 999px;
-  background: #223252;
+  background: var(--switch-bg);
   border: 1px solid var(--border-strong);
   position: relative;
   transition:
@@ -65,7 +65,7 @@
   width: 19px;
   height: 19px;
   border-radius: 50%;
-  background: #9fb2d4;
+  background: var(--switch-knob);
   transition:
     transform 0.18s ease,
     background 0.18s ease;
@@ -76,7 +76,7 @@
 }
 .toggle input:checked + .switch::after {
   transform: translateX(19px);
-  background: #fff;
+  background: var(--white);
 }
 .toggle input:focus-visible + .switch {
   outline: 2px solid var(--accent);

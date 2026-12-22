@@ -274,6 +274,46 @@ test('migration partial failure and retry', async () => {
     check('recovery: subsequent retry succeeds', recOk.ok === true && (await chatdata.getChatInfo(oldId6))?.title === 'Old6' && (await store.kvGet(`chat:migration-snapshot:${oldId6}`)) === null, JSON.stringify(recOk));
   }
 
+  // Защита от миграции чата в самого себя.
+  {
+    const sameId = -8820;
+    await chatdata.saveChatInfo({ id: sameId, title: 'Same', type: 'group' }, { active: true });
+    let sameErr = null;
+    try {
+      await chatdata.migrateChatData(sameId, sameId, { title: 'Same2', type: 'supergroup' });
+    } catch (error) {
+      sameErr = error;
+    }
+    check('migration: same old/new id rejected', sameErr?.code === 'MIGRATION_SAME_CHAT' && (await chatdata.getChatInfo(sameId))?.title === 'Same', String(sameErr));
+  }
+
+  // removeChat сохраняет migration-ключи при keepMigrationKeys и удаляет по умолчанию.
+  {
+    const keepId = -8822;
+    await store.setJSON(`chat:migration:${keepId}`, { from: keepId }, 60);
+    await store.setJSON(`chat:migration-snapshot:${keepId}`, { oldId: keepId }, 60);
+    await chatdata.removeChat(keepId, { releaseCaptchaUsers: false, keepMigrationKeys: true });
+    check('removeChat: keepMigrationKeys preserves marker/snapshot', Boolean(await store.kvGet(`chat:migration:${keepId}`)) && Boolean(await store.kvGet(`chat:migration-snapshot:${keepId}`)));
+    await chatdata.removeChat(keepId, { releaseCaptchaUsers: false });
+    check('removeChat: default removes marker/snapshot', (await store.kvGet(`chat:migration:${keepId}`)) === null && (await store.kvGet(`chat:migration-snapshot:${keepId}`)) === null);
+  }
+
+  // Миграция с реальным removeChat сохраняет маркер во время removeChat и чистит после успеха.
+  {
+    const oldId7 = -8824;
+    const newId7 = -8825;
+    await chatdata.saveChatInfo({ id: oldId7, title: 'Old7', type: 'group' }, { active: true });
+    const { removeChat } = await import(lib('chatdata/remove.js'));
+    let markerDuringRemove = null;
+    await chatdata.migrateChatData(oldId7, newId7, { title: 'New7', type: 'supergroup' }, {
+      removeChatFn: async (id, opts) => {
+        await removeChat(id, opts);
+        markerDuringRemove = await store.kvGet(`chat:migration:${id}`);
+      },
+    });
+    check('migration: marker kept during removeChat and cleaned after success', markerDuringRemove !== null && (await store.kvGet(`chat:migration:${oldId7}`)) === null && (await store.kvGet(`chat:migration-snapshot:${oldId7}`)) === null && (await chatdata.getChatInfo(newId7))?.title === 'New7', String(markerDuringRemove));
+  }
+
   console.log(fails ? `\n${fails} FAILED` : '\nALL MIGRATION TESTS PASSED');
   assert.equal(fails, 0, `${fails} checks failed`);
 });

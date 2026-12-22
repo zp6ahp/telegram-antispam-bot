@@ -138,11 +138,11 @@
   transition: height 0.3s ease;
 }
 .bar-msg {
-  background: linear-gradient(180deg, #6aa5ff, #3f6fe0);
+  background: linear-gradient(180deg, var(--link-soft-2), var(--accent-dark));
   box-shadow: 0 0 14px rgba(79, 140, 255, 0.25);
 }
 .bar-spam {
-  background: linear-gradient(180deg, #ff7b95, #e0435f);
+  background: linear-gradient(180deg, var(--danger-text-5), var(--danger-dark));
   box-shadow: 0 0 14px rgba(255, 92, 122, 0.22);
 }
 .chart-label {

@@ -29,6 +29,7 @@ const normalize = await import(lib('moderation/text/normalize.js'));
 const rateLimit = await import(lib('rate-limit.js'));
 const casCheck = await import(lib('store/cas-check.js'));
 const { computeBackoffDelay } = await import(lib('backoff.js'));
+const { mapLimit } = await import(lib('async.js'));
 
 let fails = 0;
 const check = (name, cond, extra = '') => {
@@ -135,9 +136,24 @@ test('unit helpers coverage', async () => {
   };
   globalThis.__asbApiToken = '123:test';
   const applied = await webhookSetup.applyWebhook({ dropPendingUpdates: true });
-  check('applyWebhook: calls Telegram API', applied.webhookUrl === 'https://asb.example.vercel.app/api/webhook' && apiCalls.some((c) => c[0] === 'setWebhook' && c[2].secret_token === 'secret_12345678' && c[2].drop_pending_updates === true) && apiCalls.some((c) => c[0] === 'setMyCommands'));
+  check('applyWebhook: calls Telegram API', applied.webhookUrl === 'https://asb.example.vercel.app/api/webhook' && apiCalls.some((c) => c[0] === 'setWebhook' && c[2].secret_token === 'secret_12345678' && c[2].drop_pending_updates === true) && apiCalls.some((c) => c[0] === 'setMyCommands') && applied.commandsOk === true);
   await webhookSetup.removeWebhook({ dropPendingUpdates: true });
   check('removeWebhook: passes drop flag', apiCalls.some((c) => c[0] === 'deleteWebhook' && c[1].drop_pending_updates === true));
+
+  // applyWebhook: ошибка setMyCommands не отменяет уже установленный вебхук и не раскрывает токен.
+  const partialToken = '123:test';
+  globalThis.__asbApi = {
+    setWebhook: async () => true,
+    setMyCommands: async () => { throw new Error(`bad https://api.telegram.org/bot${partialToken}/setMyCommands`); },
+    getWebhookInfo: async () => ({ url: 'https://asb.example.vercel.app/api/webhook', pending_update_count: 0 }),
+  };
+  globalThis.__asbApiToken = partialToken;
+  const partial = await webhookSetup.applyWebhook();
+  check('applyWebhook: partial success on setMyCommands failure', partial.webhook?.url === 'https://asb.example.vercel.app/api/webhook' && partial.commandsOk === false && !String(partial.commandsError || '').includes(partialToken) && !/api\.telegram\.org/.test(partial.commandsError || ''), JSON.stringify(partial));
+  const sanitized = webhookSetup.sanitizeTelegramError(new Error(`bot${partialToken} https://api.telegram.org/bot${partialToken}/setWebhook`), partialToken);
+  check('sanitizeTelegramError: strips token and API URL', !sanitized.includes(partialToken) && !sanitized.includes('api.telegram.org') && /bot\[token\]/.test(sanitized), sanitized);
+  globalThis.__asbApi = { setWebhook: async () => true, setMyCommands: async () => true, getWebhookInfo: async () => ({ url: 'https://asb.example.vercel.app/api/webhook' }) };
+  globalThis.__asbApiToken = '123:test';
 
   // bot helpers targets
   check('splitTokens', JSON.stringify(targets.splitTokens(' a  b\nc ')) === '["a","b","c"]');
@@ -253,6 +269,19 @@ test('unit helpers coverage', async () => {
     globalThis.fetch = async () => ({ ok: true, status: 200, json: async () => [{ error: 'ERR unknown command EVAL' }] });
     res = await casCheck.checkRedisCasSupport();
     check('cas-check: EVAL unsupported reported with hint', res.ok === false && res.supported === false && /ALLOW_REDIS_CAS_FALLBACK=1/.test(res.hint || ''), JSON.stringify(res));
+
+    let casCmds = [];
+    globalThis.fetch = async (url, init) => {
+      const [cmd] = JSON.parse(init.body);
+      casCmds.push(cmd[0]);
+      if (cmd[0] === 'EVAL' && cmd[1] === 'return 1') return { ok: true, status: 200, json: async () => [{ result: 1 }] };
+      if (cmd[0] === 'EVAL') return { ok: true, status: 200, json: async () => [{ result: 0 }] };
+      if (cmd[0] === 'SET') return { ok: true, status: 200, json: async () => [{ result: 'OK' }] };
+      if (cmd[0] === 'DEL') return { ok: true, status: 200, json: async () => [{ result: 1 }] };
+      return { ok: true, status: 200, json: async () => [{ result: null }] };
+    };
+    res = await casCheck.checkRedisCasSupport();
+    check('cas-check: failed compare-and-del cleans temp key', res.ok === false && casCmds.filter((c) => c === 'DEL').length >= 1, JSON.stringify(casCmds));
   } finally {
     delete process.env.UPSTASH_REDIS_REST_URL;
     delete process.env.UPSTASH_REDIS_REST_TOKEN;
@@ -260,6 +289,34 @@ test('unit helpers coverage', async () => {
   }
 
   check('backoff: exponential with cap', computeBackoffDelay(1, 1000, 5000) === 1000 && computeBackoffDelay(3, 1000, 5000) === 4000 && computeBackoffDelay(5, 1000, 5000) === 5000 && computeBackoffDelay(0, 1000, 5000) === 1000);
+  const limitRes = await mapLimit([1, 2, 3, 4, 5], 2, async (x) => x * 2);
+  check('mapLimit: preserves order with concurrency limit', JSON.stringify(limitRes) === '[2,4,6,8,10]', JSON.stringify(limitRes));
+
+  // rate-limit: ошибка EXPIRE компенсируется удалением ключа.
+  const origFetch4 = globalThis.fetch;
+  const rlCmds = [];
+  try {
+    process.env.UPSTASH_REDIS_REST_URL = 'https://redis.test';
+    process.env.UPSTASH_REDIS_REST_TOKEN = 't';
+    delete process.env.RATE_LIMIT_FAIL_CLOSED;
+    const prevEnv4 = process.env.NODE_ENV;
+    delete process.env.NODE_ENV;
+    globalThis.fetch = async (url, init) => {
+      const [cmd] = JSON.parse(init.body);
+      rlCmds.push(cmd[0]);
+      if (cmd[0] === 'INCR') return { ok: true, status: 200, json: async () => [{ result: 1 }] };
+      if (cmd[0] === 'EXPIRE') return { ok: true, status: 200, json: async () => [{ error: 'EXPIRE failed' }] };
+      if (cmd[0] === 'DEL') return { ok: true, status: 200, json: async () => [{ result: 1 }] };
+      return { ok: true, status: 200, json: async () => [{ result: null }] };
+    };
+    const hit = await rateLimit.hitRateLimit('rl:expire-test', 60);
+    check('rate-limit: EXPIRE failure compensates with DEL and falls back', hit === 1 && rlCmds.includes('DEL'), JSON.stringify({ hit, rlCmds }));
+    if (prevEnv4 !== undefined) process.env.NODE_ENV = prevEnv4;
+  } finally {
+    delete process.env.UPSTASH_REDIS_REST_URL;
+    delete process.env.UPSTASH_REDIS_REST_TOKEN;
+    globalThis.fetch = origFetch4;
+  }
 
   console.log(fails ? `\n${fails} FAILED` : '\nALL UNIT TESTS PASSED');
   assert.equal(fails, 0, `${fails} checks failed`);

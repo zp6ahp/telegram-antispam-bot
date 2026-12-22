@@ -39,7 +39,7 @@
 .log-reason {
   margin-top: 3px;
   font-size: 13.5px;
-  color: #c8d6ef;
+  color: var(--text-soft-2);
   overflow-wrap: anywhere;
 }
 .log-snippet {

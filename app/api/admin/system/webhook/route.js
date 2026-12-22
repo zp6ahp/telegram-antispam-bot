@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { requireGlobalAdmin, NO_STORE } from '@/lib/api-auth';
 import { getConfig, publicSystemInfo } from '@/lib/runtime-config';
-import { applyWebhook, getWebhookStatus } from '@/lib/webhook-setup';
+import { applyWebhook, getWebhookStatus, sanitizeTelegramError } from '@/lib/webhook-setup';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -17,7 +17,7 @@ export async function POST(req) {
     const r = await applyWebhook();
     webhookResult = { ok: true, webhookUrl: r.webhookUrl, webhook: r.webhook };
   } catch (err) {
-    webhookResult = { ok: false, message: String(err?.description || err?.message || err) };
+    webhookResult = { ok: false, message: sanitizeTelegramError(err, config?.botToken) };
   }
   const webhook = await getWebhookStatus();
   const freshConfig = await getConfig();

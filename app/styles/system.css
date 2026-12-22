@@ -19,14 +19,14 @@
   flex-direction: column;
   gap: 9px;
   font-size: 13.5px;
-  color: #c8d6ef;
+  color: var(--text-soft-2);
   line-height: 1.55;
 }
 .security-list li::marker {
   color: var(--accent);
 }
 .hint-lead {
-  color: #c9d8f2;
+  color: var(--text-label);
   font-weight: 500;
 }
 .code-row {
