@@ -48,6 +48,7 @@ export default function AdminApp() {
     notices,
     setNotices,
     setupRequired,
+    setupCodeConfigured,
     showLoginForm,
     setShowLoginForm,
     loadMe,
@@ -128,7 +129,11 @@ export default function AdminApp() {
   if (phase === 'login') {
     if (setupRequired && !showLoginForm) {
       return (
-        <SetupScreen onDone={handleSetupDone} onSwitchToLogin={() => setShowLoginForm(true)} />
+        <SetupScreen
+          setupCodeConfigured={setupCodeConfigured}
+          onDone={handleSetupDone}
+          onSwitchToLogin={() => setShowLoginForm(true)}
+        />
       );
     }
     return <LoginScreen onLoggedIn={handleLoggedIn} notice={notices[0]} />;

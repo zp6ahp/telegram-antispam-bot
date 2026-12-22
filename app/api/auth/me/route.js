@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getSession, getAccessibleChats, publicUser } from '@/lib/auth';
 import { getConfig, isSetupRequired } from '@/lib/runtime-config';
 import { NO_STORE } from '@/lib/http';
+import { hasConfiguredFirstRunCode, isDefaultFirstRunCodeAllowed } from '@/lib/config';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -19,6 +20,7 @@ export async function GET(req) {
         setupRequired,
         // Мастер первого запуска всегда запрашивает код первого входа (по умолчанию 2468)
         setupCodeRequired: setupRequired,
+        setupCodeConfigured: hasConfiguredFirstRunCode() || isDefaultFirstRunCodeAllowed(),
         passwordConfigured: Boolean(config.adminPasswordSet || config.envAdminPasswordSet),
       },
       { status: 401, headers: NO_STORE }

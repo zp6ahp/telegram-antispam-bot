@@ -192,6 +192,11 @@ test('high-priority fixes suite', async () => {
       { chatId: otherChat, messageId: 2, deleteAt: 2 },
     ]);
 
+    globalThis.__asbApi = {
+      getChat: async () => ({ permissions: { can_send_messages: true } }),
+      restrictChatMember: async () => true,
+    };
+    globalThis.__asbApiToken = '123:test';
     await chatdata.removeChat(removeId);
 
     const removeKeys = [

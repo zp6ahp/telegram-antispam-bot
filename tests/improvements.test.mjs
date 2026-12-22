@@ -241,6 +241,50 @@ test('improvements suite', async () => {
   check('lock: right token extends', (await store.kvCompareAndExpire('test:lockkey', 'tokenA', 100)) === 1);
   await store.kvDel('test:lockkey');
 
+  // withLock timeout throws and does not execute fn
+  await store.kvSet('test:held', 'token', 10);
+  let heldFnCalled = false;
+  let lockErr = null;
+  try {
+    await store.withLock('test:held', async () => { heldFnCalled = true; }, { waitMs: 50 });
+  } catch (error) {
+    lockErr = error;
+  }
+  check('lock: timeout throws LOCK_TIMEOUT and skips fn', lockErr?.code === 'LOCK_TIMEOUT' && heldFnCalled === false, String(lockErr));
+  await store.kvDel('test:held');
+
+  // Redis EVAL path and fallback
+  const origFetch = globalThis.fetch;
+  const origUrl = process.env.UPSTASH_REDIS_REST_URL;
+  const origToken = process.env.UPSTASH_REDIS_REST_TOKEN;
+  try {
+    process.env.UPSTASH_REDIS_REST_URL = 'https://redis.example';
+    process.env.UPSTASH_REDIS_REST_TOKEN = 'token';
+    let redisCmds = [];
+    globalThis.fetch = async (url, init) => {
+      const cmds = JSON.parse(init.body);
+      redisCmds.push(cmds[0]);
+      return { ok: true, status: 200, json: async () => cmds.map(() => ({ result: 1 })) };
+    };
+    const evalRes = await store.kvCompareAndDel('k', 'v');
+    check('redis: compare-and-del uses EVAL', evalRes === 1 && redisCmds[0]?.[0] === 'EVAL', JSON.stringify(redisCmds));
+    redisCmds = [];
+    globalThis.fetch = async (url, init) => {
+      const cmds = JSON.parse(init.body);
+      const cmd = cmds[0][0];
+      redisCmds.push(cmds[0]);
+      if (cmd === 'EVAL') return { ok: true, status: 200, json: async () => [{ error: 'ERR unknown command' }] };
+      if (cmd === 'GET') return { ok: true, status: 200, json: async () => [{ result: 'v' }] };
+      return { ok: true, status: 200, json: async () => [{ result: 1 }] };
+    };
+    const fallbackRes = await store.kvCompareAndDel('k', 'v');
+    check('redis: fallback when EVAL unsupported', fallbackRes === 1 && redisCmds.some((c) => c[0] === 'GET') && redisCmds.some((c) => c[0] === 'DEL'), JSON.stringify(redisCmds));
+  } finally {
+    globalThis.fetch = origFetch;
+    if (origUrl === undefined) delete process.env.UPSTASH_REDIS_REST_URL; else process.env.UPSTASH_REDIS_REST_URL = origUrl;
+    if (origToken === undefined) delete process.env.UPSTASH_REDIS_REST_TOKEN; else process.env.UPSTASH_REDIS_REST_TOKEN = origToken;
+  }
+
   // --- expired captcha: failAction none keeps record on restore failure ---
   const expChat = -8500;
   await store.setJSON(`captchas:${expChat}`, { 9005: { exp: Date.now() - 1000, messageId: 55, name: 'U' } });
@@ -248,6 +292,8 @@ test('improvements suite', async () => {
   const expApi = {
     getChat: async () => ({ permissions: { can_send_messages: true } }),
     restrictChatMember: async () => { if (!restoreOk) throw new Error('CHAT_ADMIN_REQUIRED'); return true; },
+    banChatMember: async () => { throw new Error('CHAT_ADMIN_REQUIRED'); },
+    unbanChatMember: async () => true,
     deleteMessage: async () => true,
   };
   const expSettings = sanitizeSettings({ captcha: { failAction: 'none' } });
@@ -262,6 +308,19 @@ test('improvements suite', async () => {
   const disCb = await captcha.handleCaptchaCallback({ api: expApi, chatId: expChat, chatTitle: 'C', user: { id: 9006, is_bot: false, first_name: 'U' }, data: 'cap:9006:0' });
   check('captcha callback: disabled captcha does not punish', disCb.alert === false && !(await store.getJSON(`captchas:${expChat}`, {}))['9006'], JSON.stringify(disCb));
 
+  // disabled callback restore failure keeps captcha
+  restoreOk = false;
+  await store.setJSON(`captchas:${expChat}`, { 9007: { exp: Date.now() + 60000, mode: 'button', opts: ['ok'], ans: 0, messageId: 57, name: 'U', createdAt: Date.now() } });
+  const disFail = await captcha.handleCaptchaCallback({ api: expApi, chatId: expChat, chatTitle: 'C', user: { id: 9007, is_bot: false, first_name: 'U' }, data: 'cap:9007:0' });
+  check('captcha callback: disabled restore failure keeps record', disFail.alert === true && Boolean((await store.getJSON(`captchas:${expChat}`, {}))['9007']), JSON.stringify(disFail));
+  await store.kvDel(`captchas:${expChat}`);
+
+  // expiry kick/ban failure keeps record
+  await store.setJSON(`captchas:${expChat}`, { 9008: { exp: Date.now() - 1000, messageId: 58, name: 'U' } });
+  const kickProcessed = await captcha.processExpiredCaptchas({ api: expApi, chatId: expChat, chatTitle: 'C', settings: sanitizeSettings({ captcha: { failAction: 'kick' } }) });
+  check('captcha expiry: failed punishment keeps record', kickProcessed === 0 && Boolean((await store.getJSON(`captchas:${expChat}`, {}))['9008']), JSON.stringify(await store.getJSON(`captchas:${expChat}`, {})));
+  await store.kvDel(`captchas:${expChat}`);
+
   // --- session revocation ---
   const { makeSession, serializeSessionCookie, getSession, revokeSession } = await import(lib('auth.js'));
   process.env.ADMIN_IDS = '123456';
@@ -273,6 +332,9 @@ test('improvements suite', async () => {
   await revokeSession(session);
   const s2 = await getSession(mkReq());
   check('session: revoked after logout', s2 === null);
+  const legacyCookie = serializeSessionCookie({ uid: 123456, name: 'Admin', via: 'telegram', av: 1, exp: Date.now() + 60000 }).split(';')[0];
+  const legacyReq = new Request('https://example.test/api', { headers: { cookie: legacyCookie } });
+  check('session: legacy cookie without sid rejected', (await getSession(legacyReq)) === null);
   delete process.env.ADMIN_IDS;
 
   // --- production setup code requirement ---

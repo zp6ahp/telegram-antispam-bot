@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 
-export default function SetupScreen({ onDone, onSwitchToLogin }) {
+export default function SetupScreen({ onDone, onSwitchToLogin, setupCodeConfigured = true }) {
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [adminIds, setAdminIds] = useState('');
@@ -56,9 +56,18 @@ export default function SetupScreen({ onDone, onSwitchToLogin }) {
         </p>
 
         <div className="alert alert-warn">
-          ⚠️ В production код по умолчанию отключён — задайте <code>FIRST_RUN_PASSWORD</code> (или{' '}
-          <code>SETUP_SECRET</code>) в переменных окружения. Локально по умолчанию используется{' '}
-          <code>2468</code>.
+          {setupCodeConfigured ? (
+            <>
+              ⚠️ В production код по умолчанию отключён — задайте <code>FIRST_RUN_PASSWORD</code> (или{' '}
+              <code>SETUP_SECRET</code>) в переменных окружения. Локально по умолчанию используется{' '}
+              <code>2468</code>.
+            </>
+          ) : (
+            <>
+              ⛔ Код первого входа не задан в окружении. Мастер настройки отключён — задайте{' '}
+              <code>FIRST_RUN_PASSWORD</code> или <code>SETUP_SECRET</code> и перезапустите приложение.
+            </>
+          )}
         </div>
 
         <form onSubmit={submit} className="login-form">

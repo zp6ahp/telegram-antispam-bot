@@ -2,6 +2,7 @@
 
 import { useRef, useState } from 'react';
 import { makeSysDraft, randomSecretHex } from './constants';
+import { fetchSystem, putSystem, applyWebhookRequest } from './systemApi';
 
 /**
  * Состояние и операции раздела «Основные → Бот и доступ»:
@@ -31,56 +32,45 @@ export default function useSystemSettings(showToast) {
   );
 
   async function loadSystem() {
-    try {
-      const res = await fetch('/api/admin/system', { cache: 'no-store' });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok || !data.ok) {
-        setSystem(null);
-        setSysDraft(null);
-        return null;
-      }
-      setSystem(data.system);
-      setSysDraft(makeSysDraft(data.system));
-      return data.system;
-    } catch {
+    const result = await fetchSystem();
+    if (!result.ok) {
       setSystem(null);
       setSysDraft(null);
       return null;
     }
+    setSystem(result.data.system);
+    setSysDraft(makeSysDraft(result.data.system));
+    return result.data.system;
   }
 
   async function refreshSystem() {
-    try {
-      const res = await fetch('/api/admin/system', { cache: 'no-store' });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok || !data.ok) {
-        if (res.status === 401 || res.status === 403) {
-          showToast(data.error || 'Доступ к настройкам бота потерян', 'error');
-        } else {
-          showToast(data.error || 'Не удалось обновить статус', 'error');
-        }
-        return;
+    const result = await fetchSystem();
+    if (!result.ok) {
+      if (result.network) showToast('Ошибка сети при обновлении статуса', 'error');
+      else if (result.status === 401 || result.status === 403) {
+        showToast(result.data.error || 'Доступ к настройкам бота потерян', 'error');
+      } else {
+        showToast(result.data.error || 'Не удалось обновить статус', 'error');
       }
-      const currentSystem = systemRef.current;
-      setSystem(data.system);
-      setSysDraft((prev) => {
-        if (!prev || !currentSystem) return makeSysDraft(data.system);
-        const hadEdits =
-          Boolean(
-            prev.botToken ||
-              prev.webhookSecret ||
-              prev.setupSecret ||
-              prev.casApiKey ||
-              prev.newPassword ||
-              prev.newPasswordConfirm
-          ) ||
-          prev.adminIds !== (currentSystem.adminIds || []).join('\n') ||
-          (prev.appUrl || '') !== (currentSystem.appUrlPanel || '');
-        return hadEdits ? prev : makeSysDraft(data.system);
-      });
-    } catch {
-      showToast('Ошибка сети при обновлении статуса', 'error');
+      return;
     }
+    const currentSystem = systemRef.current;
+    setSystem(result.data.system);
+    setSysDraft((prev) => {
+      if (!prev || !currentSystem) return makeSysDraft(result.data.system);
+      const hadEdits =
+        Boolean(
+          prev.botToken ||
+            prev.webhookSecret ||
+            prev.setupSecret ||
+            prev.casApiKey ||
+            prev.newPassword ||
+            prev.newPasswordConfirm
+        ) ||
+        prev.adminIds !== (currentSystem.adminIds || []).join('\n') ||
+        (prev.appUrl || '') !== (currentSystem.appUrlPanel || '');
+      return hadEdits ? prev : makeSysDraft(result.data.system);
+    });
   }
 
   const setSysField = (key, value) => {
@@ -113,38 +103,29 @@ export default function useSystemSettings(showToast) {
     if (sysDraft.casApiKey.trim()) payload.casApiKey = sysDraft.casApiKey.trim();
     if (sysDraft.newPassword) payload.newPassword = sysDraft.newPassword;
 
-    try {
-      const res = await fetch('/api/admin/system', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok || !data.ok) {
-        return { ok: false, error: data.error || 'Не удалось сохранить настройки бота' };
-      }
-      setSystem((prev) => ({ ...(prev || {}), ...data.system }));
-      setSysDraft(makeSysDraft(data.system));
-      return { ok: true, data };
-    } catch {
-      return { ok: false, error: 'Ошибка сети при сохранении настроек бота' };
+    const result = await putSystem(payload);
+    if (!result.ok) {
+      return {
+        ok: false,
+        error: result.network
+          ? 'Ошибка сети при сохранении настроек бота'
+          : result.data.error || 'Не удалось сохранить настройки бота',
+      };
     }
+    setSystem((prev) => ({ ...(prev || {}), ...result.data.system }));
+    setSysDraft(makeSysDraft(result.data.system));
+    return { ok: true, data: result.data };
   }
 
   const applyWebhook = async () => {
     if (webhookBusy) return;
     setWebhookBusy(true);
     try {
-      const res = await fetch('/api/admin/system/webhook', { method: 'POST' });
-      const data = await res.json().catch(() => ({}));
-      if (data.system) setSystem((prev) => ({ ...(prev || {}), ...data.system }));
-      if (res.ok && data.ok) {
-        showToast('Вебхук применён');
-      } else {
-        showToast(data.error || 'Не удалось применить вебхук', 'error');
-      }
-    } catch {
-      showToast('Ошибка сети при применении вебхука', 'error');
+      const result = await applyWebhookRequest();
+      if (result.data.system) setSystem((prev) => ({ ...(prev || {}), ...result.data.system }));
+      if (result.ok) showToast('Вебхук применён');
+      else if (result.network) showToast('Ошибка сети при применении вебхука', 'error');
+      else showToast(result.data.error || 'Не удалось применить вебхук', 'error');
     } finally {
       setWebhookBusy(false);
     }

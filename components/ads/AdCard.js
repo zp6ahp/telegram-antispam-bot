@@ -4,6 +4,7 @@ import { adStatus, describeSchedule, formatDateTime } from './adsFormat';
 
 export default function AdCard({ ad, isBusy, onSend, onToggle, onEdit, onRemove }) {
   const status = adStatus(ad);
+  const stoppedByErrors = ad.enabled === false && Number(ad.retryCount) > 0;
   return (
     <div className="ad-card">
       <div className="ad-head">
@@ -26,6 +27,7 @@ export default function AdCard({ ad, isBusy, onSend, onToggle, onEdit, onRemove 
         {Number(ad.deleteAfterMinutes) > 0 ? (
           <span>Автоудаление: {ad.deleteAfterMinutes} мин</span>
         ) : null}
+        {stoppedByErrors ? <span>Остановлен после ошибок: {ad.retryCount}</span> : null}
       </div>
       {ad.lastError && <div className="ad-error">Ошибка: {ad.lastError}</div>}
       <div className="btn-row">
@@ -33,7 +35,7 @@ export default function AdCard({ ad, isBusy, onSend, onToggle, onEdit, onRemove 
           {isBusy ? '…' : 'Отправить сейчас'}
         </button>
         <button type="button" className="btn btn-ghost btn-sm" onClick={onToggle} disabled={isBusy}>
-          {ad.enabled !== false ? 'Пауза' : 'Возобновить'}
+          {ad.enabled !== false ? 'Пауза' : stoppedByErrors ? 'Повторить' : 'Возобновить'}
         </button>
         <button type="button" className="btn btn-ghost btn-sm" onClick={onEdit} disabled={isBusy}>
           Изменить

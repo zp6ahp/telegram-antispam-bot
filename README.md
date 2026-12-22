@@ -94,9 +94,9 @@ app/
 app/styles/                   CSS-модули (base, buttons, forms, login, pwa, sidebar, topbar, navigation, ads, cards, logs, rules, responsive)
 components/
   AdminApp.js                 оболочка админки (логика вынесена в admin/useAdmin*.js)
-  admin/                      Sidebar, Topbar, Navigation, AdminContent, AdminAlerts, AdminFallback, useSystemSettings, useAdminAuth, useAdminChats, useAdminSave, useAdminNavigation
+  admin/                      Sidebar, Topbar, Navigation, AdminContent, AdminAlerts, AdminFallback, useSystemSettings, systemApi, useAdminAuth, useAdminChats, useAdminSave, useAdminNavigation
   settings/                   карточки и вкладки настроек чата (СТОП, Новички, Правила, Предупреждения)
-  system/                     карточки раздела «Бот и доступ» (токен, секреты, cron, вебхук, доступ)
+  system/                     карточки раздела «Бот и доступ» (токен, секреты, cron, WebhookCard/WebhookStatus, доступ)
   ads/                        AdsTab, AdEditor, AdCard, FormattedTextEditor, useAds, adsApi, adsFormat
   OverviewTab.js, LogsTab.js, LoginScreen.js, SetupScreen.js, ui.js, PwaRegister.js
 public/
@@ -112,12 +112,12 @@ lib/
   rate-limit.js               IP-адрес и счётчики попыток для login/setup
   setup/                      validation.js и complete.js для первичной настройки
   bot.js                      точка входа getBot/handleUpdate
-  bot/                        join, events, messages/ (migration, channel-sender, sandbox), helpers/ (targets, replies, panel, actions), commands/ (general, help, info, reports, warnings, moderation→punish+message-actions)
+  bot/                        join, events/ (captcha-callback, chat-lifecycle, member-join, messages), messages/ (migration, channel-sender, sandbox), helpers/ (targets, replies, panel, actions), commands/ (general, help, info, reports, warnings, moderation→punish+message-actions)
   moderation.js               фасад: lib/moderation/{text-analysis,punishments,warnings,filters,apply-violation,event-log}
   moderation/text/            normalize, links, stopwords, content
   captcha.js                  фасад: lib/captcha/{store,create,callback,expiry,cleanup} + welcome.js
   spamdb.js                   фасад: lib/spamdb/{clients,cache,check}
-  sandbox.js                  фасад: lib/sandbox/{trust,analyze}
+  sandbox.js                  фасад: lib/sandbox/{trust,analyze,analyze-message,analyze-bio}
   ads.js                      фасад: lib/ads/{schedule,repository,sender,lock,keys,cron-heartbeat}
   ads/time.js, validation.js  расписание/таймзоны и валидация рекламных постов
   ads/delivery.js, deletions.js, manual-send.js, runner.js  отправка, очередь удалений, ручная отправка, cron
@@ -125,7 +125,7 @@ lib/
   telegram.js                 фасад: lib/telegram/{api,member-cache,permissions}
   webhook-setup.js            фасад: lib/webhook-setup/{api,apply}
   store.js                    фасад: lib/store/{memory,redis,primitives,locks,json}
-  chatdata.js                 фасад: lib/chatdata/{info,migration,stats,logs,warns}
+  chatdata.js                 фасад: lib/chatdata/{info,migration,ad-deletions,stats,logs,warns}
   settings.js                 фасад: lib/settings/{constants,sanitize}
   settings/sanitize.js        фасад: primitives, normalize, sanitize-settings, merge
   stats.js                    статистика чата и дневные счётчики
@@ -164,7 +164,7 @@ tests/                        автотесты node --test (npm test)
    | Переменная | Обязательно | Описание |
    | --- | --- | --- |
    | `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | ✅ | Или `KV_REST_API_URL` / `KV_REST_API_TOKEN` от Vercel KV |
-   | `FIRST_RUN_PASSWORD` | ⬜ / ✅ production | Код первого входа в мастер `/admin`. В production обязателен (иначе мастер отключён); локально по умолчанию `2468` |
+   | `FIRST_RUN_PASSWORD` | ⬜ / ✅ production | Код первого входа в мастер `/admin`. В production обязателен (иначе мастер отключён); в development/test по умолчанию `2468` (или `ALLOW_DEFAULT_FIRST_RUN_CODE=1`) |
    | `SETUP_SECRET` | ⬜ рекомендуется | Секрет для `/api/setup`, `/api/cron`; также используется как код первого входа, если не задан `FIRST_RUN_PASSWORD` |
    | `CONFIG_ENCRYPTION_KEY` | ⬜ | Отдельный ключ шифрования секретов в Redis (если не задан — выводится из `SESSION_SECRET` / токена Redis REST) |
 
@@ -424,7 +424,7 @@ Create cronjob → URL выше → Schedule «Every 1 minute» → метод G
 | `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | ✅ | Upstash Redis REST — хранилище конфигурации и данных |
 | `KV_REST_API_URL` / `KV_REST_API_TOKEN` | ✅ (альтернатива) | Переменные интеграции Vercel KV |
 | `CONFIG_ENCRYPTION_KEY` | ⬜ | Ключ шифрования секретов (AES-256-GCM). Если не задан — выводится из `SESSION_SECRET`, затем из токена Redis REST |
-| `FIRST_RUN_PASSWORD` | ⬜ / ✅ production | Код первого входа в мастер `/admin` (имеет приоритет над `SETUP_SECRET`). В production обязателен; локально по умолчанию `2468` |
+| `FIRST_RUN_PASSWORD` | ⬜ / ✅ production | Код первого входа в мастер `/admin` (имеет приоритет над `SETUP_SECRET`). В production обязателен; в development/test по умолчанию `2468` |
 | `SETUP_SECRET` | ⬜ рекомендуется | Секрет для `/api/setup` и `/api/cron`, а также код первого входа, если `FIRST_RUN_PASSWORD` не задан |
 | `BOT_TOKEN` | ⬜ fallback | Токен бота; в панели имеет приоритет значение, сохранённое в панели |
 | `TELEGRAM_WEBHOOK_SECRET` | ⬜ fallback | Секрет вебхука; при первичной настройке переиспользуется и сохраняется в панели |
@@ -500,14 +500,14 @@ npm run dev                    # http://localhost:3000/admin — мастер п
   увеличивает версию авторизации (`av`) — все остальные cookie-сессии сразу сгорают,
   текущая перевыпускается. Вход по паролю ограничен 10 неудачными попытками за 10 минут.
 - **Сессии.** Подписанная HMAC (ключ из HKDF) cookie `HttpOnly; SameSite=Lax; Secure`
-  на 7 дней; logout отзывает конкретную сессию через `sid`-denylist в Redis. Права `global` и доступ к чатам не берутся из cookie, а вычисляются на
+  на 7 дней; logout отзывает конкретную сессию через `sid`-denylist в Redis (старые cookie без `sid` требуют повторного входа). Права `global` и доступ к чатам не берутся из cookie, а вычисляются на
   каждом запросе по текущей конфигурации и Telegram API — удаление из `ADMIN_IDS` или
   понижение в чате действует немедленно.
 - **Mini App.** `initData` проверяется по HMAC-SHA256 с ключом, производным от
   `BOT_TOKEN`, и сроку `auth_date` (24 часа). Одноразовые ссылки с токенами не
   используются — токен доступа не попадает в URL и историю.
 - **Первичная настройка.** Мастер защищён кодом первого входа: `FIRST_RUN_PASSWORD` →
-  `SETUP_SECRET`/`CRON_SECRET` → локально значение по умолчанию `2468` (в production требуется явный env-код). Проверка кода выполняется
+  `SETUP_SECRET`/`CRON_SECRET` → `2468` только в development/test или при `ALLOW_DEFAULT_FIRST_RUN_CODE=1` (в production требуется явный env-код). Проверка кода выполняется
   за постоянное время до создания владельца. Ключ конфигурации занимается атомарно
   (`SET NX`), поэтому владельцем может стать только один запрос; мастер доступен только
   пока нет ни одного способа входа; повторный вызов возвращает `409`. Число попыток
