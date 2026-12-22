@@ -16,11 +16,14 @@ export async function POST(request) {
     return new Response('service unavailable', { status: 503 });
   }
 
-  if (config.webhookSecret) {
-    const got = request.headers.get('x-telegram-bot-api-secret-token') || '';
-    if (!safeEqualStr(got, config.webhookSecret)) {
-      return new Response('forbidden', { status: 403 });
-    }
+  // Fail-closed: без настроенного секрета вебхук не принимает обновления.
+  if (!config.webhookSecret) {
+    console.error('[webhook] rejected: webhook secret is not configured');
+    return new Response('webhook secret is not configured', { status: 503 });
+  }
+  const got = request.headers.get('x-telegram-bot-api-secret-token') || '';
+  if (!safeEqualStr(got, config.webhookSecret)) {
+    return new Response('forbidden', { status: 403 });
   }
 
   let update;
