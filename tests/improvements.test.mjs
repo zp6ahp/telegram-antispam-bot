@@ -323,6 +323,13 @@ test('improvements suite', async () => {
   await store.setJSON(`captchas:${expChat}`, { 9008: { exp: Date.now() - 1000, messageId: 58, name: 'U' } });
   const kickProcessed = await captcha.processExpiredCaptchas({ api: expApi, chatId: expChat, chatTitle: 'C', settings: sanitizeSettings({ captcha: { failAction: 'kick' } }) });
   check('captcha expiry: failed punishment keeps record', kickProcessed === 0 && Boolean((await store.getJSON(`captchas:${expChat}`, {}))['9008']), JSON.stringify(await store.getJSON(`captchas:${expChat}`, {})));
+  for (let i = 0; i < 4; i++) {
+    const m = await store.getJSON(`captchas:${expChat}`, {});
+    if (m['9008']) m['9008'].retryAfter = 0;
+    await store.setJSON(`captchas:${expChat}`, m);
+    await captcha.processExpiredCaptchas({ api: expApi, chatId: expChat, chatTitle: 'C', settings: sanitizeSettings({ captcha: { failAction: 'kick' } }) });
+  }
+  check('captcha expiry: gives up after max attempts', !(await store.getJSON(`captchas:${expChat}`, {}))['9008']);
   await store.kvDel(`captchas:${expChat}`);
 
   // --- session revocation ---
@@ -371,6 +378,11 @@ test('improvements suite', async () => {
   await store.kvDel('member:-8600:777');
   const exemptUnknown = await telegram.isExempt(sanitizeSettings({ exemptAdmins: true }), -8600, 777);
   check('member cache: unknown status exempts from moderation when exemptAdmins', exemptUnknown === true);
+  await store.setJSON('member:-8601:1', { status: 'administrator', customTitle: '', freshUntil: Date.now() - 1 });
+  globalThis.__asbApi = { getChatMember: async () => { throw new Error('network down'); } };
+  globalThis.__asbApiToken = '123:test';
+  const preserved = await telegram.getMemberCached(-8601, 1);
+  check('member cache: known admin preserved on API error', preserved.status === 'administrator');
 
   console.log(fails ? `\n${fails} FAILED` : '\nALL IMPROVEMENT TESTS PASSED');
   assert.equal(fails, 0, `${fails} checks failed`);

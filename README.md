@@ -94,7 +94,7 @@ app/
 app/styles/                   CSS-модули (base, buttons, forms, login, pwa, sidebar, topbar, navigation, ads, cards, logs, rules, responsive)
 components/
   AdminApp.js                 оболочка админки (логика вынесена в admin/useAdmin*.js)
-  admin/                      Sidebar, Topbar, Navigation, AdminContent, AdminAlerts, AdminFallback, AdminHeader, AdminToast, useSystemSettings, systemApi, useAdminAuth, useAdminChats, useAdminSave, useAdminNavigation
+  admin/                      Sidebar, Topbar, Navigation, AdminMain, AdminContent, AdminAlerts, AdminFallback, AdminHeader, AdminToast, useSystemSettings, systemApi, useAdminAuth, useAdminChats, useAdminSave, useAdminNavigation
   settings/                   карточки и вкладки настроек чата (СТОП, Новички, Правила, Предупреждения)
   system/                     карточки раздела «Бот и доступ» (токен, секреты, cron, WebhookCard/WebhookStatus, доступ)
   ads/                        AdsTab, AdEditor, AdCard, FormattedTextEditor, useAds, useAdActions, adsApi, adsFormat
@@ -132,7 +132,7 @@ lib/
 scripts/
   set-webhook.mjs             установка вебхука из терминала (npm run setup; требует секрет вебхука)
   check-scope.cjs             статическая проверка импортов/переменных (npm run lint)
-tests/                        автотесты node --test (npm test)
+tests/                        автотесты node --test (npm test; JSX-компоненты через tests/jsx-loader.mjs)
 ```
 
 ## Быстрый старт: GitHub → Vercel

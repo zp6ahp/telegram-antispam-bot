@@ -40,6 +40,7 @@ export default function CronCard({ initialCron, serverNow, appUrl }) {
   useEffect(() => {
     const tick = setInterval(() => setNowTick(Date.now()), 5000);
     const poll = setInterval(() => {
+      if (typeof document !== 'undefined' && document.hidden) return;
       refreshCron();
     }, 15000);
     return () => {

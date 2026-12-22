@@ -4,12 +4,8 @@ import { useCallback, useEffect, useState } from 'react';
 import LoginScreen from './LoginScreen';
 import SetupScreen from './SetupScreen';
 import Sidebar from './admin/Sidebar';
-import AdminHeader from './admin/AdminHeader';
 import AdminToast from './admin/AdminToast';
-import { GroupNav, SectionNav } from './admin/Navigation';
-import AdminContent from './admin/AdminContent';
-import AdminAlerts from './admin/AdminAlerts';
-import AdminFallback from './admin/AdminFallback';
+import AdminMain from './admin/AdminMain';
 import useSystemSettings from './admin/useSystemSettings';
 import useAdminAuth from './admin/useAdminAuth';
 import useAdminChats from './admin/useAdminChats';
@@ -143,7 +139,6 @@ export default function AdminApp() {
   const { visibleGroups, activeTab, activeGroup, groupTabs, openGroup } = useAdminNavigation({ tab, user });
   const onGroupOpen = (groupId) => openGroup(groupId, setTab);
   const renderTabs = Boolean(draft && chatData) || Boolean(user?.global);
-  const onSystemTab = activeTab === 'system' && Boolean(user?.global);
   const showChatChrome = Boolean(draft && chatData) || (Boolean(user?.global) && Boolean(system));
   const noChats = !draft || !chatData;
 
@@ -159,55 +154,42 @@ export default function AdminApp() {
         open={sidebarOpen}
       />
 
-      <main className="main">
-        <AdminHeader
-          activeTab={activeTab}
-          onSystemTab={onSystemTab}
-          chatData={chatData}
-          noChats={noChats}
-          user={user}
-          dirty={dirty}
-          saving={saving}
-          showChatChrome={showChatChrome}
-          renderTabs={renderTabs}
-          onOpenSidebar={() => setSidebarOpen(true)}
-          onRemoveInactive={removeInactiveChat}
-          onReset={resetChanges}
-          onSave={save}
-          onOverview={() => setTab('overview')}
-        />
-
-        <AdminAlerts notices={notices} onDismissNotices={() => setNotices([])} chatData={chatData} user={user} />
-
-        {renderTabs ? (
-          <>
-            <GroupNav groups={visibleGroups} activeGroup={activeGroup} onOpen={onGroupOpen} />
-            {activeGroup && groupTabs.length > 0 && (
-              <SectionNav tabs={groupTabs} activeTab={activeTab} onSelect={setTab} />
-            )}
-            <AdminContent
-              activeTab={activeTab}
-              user={user}
-              system={system}
-              sysDraft={sysDraft}
-              webhookBusy={webhookBusy}
-              chatData={chatData}
-              draft={draft}
-              chatLoading={chatLoading}
-              refreshing={refreshing}
-              onSetSysField={setSysField}
-              onGenerateSecret={generateSecret}
-              onApplyWebhook={applyWebhook}
-              onRefreshSystem={refreshSystem}
-              onSetField={setField}
-              onTab={setTab}
-              onRefreshChat={refreshChat}
-            />
-          </>
-        ) : (
-          <AdminFallback loading={chatLoading} chatsCount={chats.length} onOpenSystem={() => setTab('system')} />
-        )}
-      </main>
+      <AdminMain
+        activeTab={activeTab}
+        activeGroup={activeGroup}
+        groupTabs={groupTabs}
+        visibleGroups={visibleGroups}
+        onGroupOpen={onGroupOpen}
+        setTab={setTab}
+        user={user}
+        system={system}
+        sysDraft={sysDraft}
+        webhookBusy={webhookBusy}
+        chatData={chatData}
+        draft={draft}
+        chatLoading={chatLoading}
+        refreshing={refreshing}
+        onSetSysField={setSysField}
+        onGenerateSecret={generateSecret}
+        onApplyWebhook={applyWebhook}
+        onRefreshSystem={refreshSystem}
+        onSetField={setField}
+        onRefreshChat={refreshChat}
+        noChats={noChats}
+        dirty={dirty}
+        saving={saving}
+        showChatChrome={showChatChrome}
+        renderTabs={renderTabs}
+        onOpenSidebar={() => setSidebarOpen(true)}
+        onRemoveInactive={removeInactiveChat}
+        onReset={resetChanges}
+        onSave={save}
+        onOverview={() => setTab('overview')}
+        notices={notices}
+        onDismissNotices={() => setNotices([])}
+        chatsCount={chats.length}
+        onOpenSystem={() => setTab('system')}
+      />
 
       <AdminToast toast={toast} />
     </div>
