@@ -1152,6 +1152,59 @@ select {
   flex-direction: column;
   gap: 8px;
 }
+.fmt-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-bottom: 2px;
+}
+.fmt-btn {
+  min-width: 38px;
+  height: 36px;
+  padding: 0 10px;
+  border-radius: 9px;
+  border: 1px solid var(--border-strong);
+  background: rgba(148, 163, 184, 0.07);
+  color: #dbe6fa;
+  font-weight: 700;
+  font-size: 13.5px;
+  line-height: 1;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease,
+    box-shadow 0.15s ease;
+}
+.fmt-btn:hover {
+  background: rgba(148, 163, 184, 0.16);
+  color: #fff;
+}
+.fmt-btn.active {
+  background: linear-gradient(135deg, rgba(79, 140, 255, 0.3), rgba(124, 92, 255, 0.2));
+  border-color: rgba(124, 160, 255, 0.6);
+  color: #fff;
+  box-shadow: 0 4px 12px rgba(79, 140, 255, 0.18);
+}
+.fmt-b {
+  font-weight: 800;
+}
+.fmt-i {
+  font-style: italic;
+}
+.fmt-u {
+  text-decoration: underline;
+}
+.fmt-s {
+  text-decoration: line-through;
+}
+.fmt-code {
+  font-family: var(--mono);
+  font-size: 12px;
+}
 
 .content {
   padding: 22px calc(28px + env(safe-area-inset-right)) calc(60px + env(safe-area-inset-bottom))

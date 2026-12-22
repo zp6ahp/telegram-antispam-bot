@@ -81,15 +81,25 @@ export function NumberInput({ value, onChange, min, max, step = 1, suffix }) {
   );
 }
 
-export function TextArea({ value, onChange, rows = 5, placeholder, mono = false }) {
+export function TextArea({
+  value,
+  onChange,
+  rows = 5,
+  placeholder,
+  mono = false,
+  textareaRef = null,
+  ...rest
+}) {
   return (
     <textarea
+      ref={textareaRef}
       className={`input textarea ${mono ? 'mono' : ''}`}
       rows={rows}
       value={value ?? ''}
       placeholder={placeholder}
       onChange={(e) => onChange(e.target.value)}
       spellCheck={false}
+      {...rest}
     />
   );
 }
