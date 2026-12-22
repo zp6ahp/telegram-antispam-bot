@@ -1,0 +1,55 @@
+/* ---------- public rules page ---------- */
+
+.rules-page {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: calc(24px + env(safe-area-inset-top)) calc(24px + env(safe-area-inset-right))
+    calc(24px + env(safe-area-inset-bottom)) calc(24px + env(safe-area-inset-left));
+}
+.rules-card {
+  width: 100%;
+  max-width: 720px;
+  padding: 32px 34px;
+  border-radius: 22px;
+  background: linear-gradient(180deg, rgba(19, 31, 55, 0.92), rgba(12, 20, 36, 0.92));
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow);
+}
+.rules-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 5px 11px;
+  border-radius: 999px;
+  font-size: 12px;
+  font-weight: 700;
+  color: #bcd2ff;
+  background: rgba(79, 140, 255, 0.14);
+  border: 1px solid rgba(79, 140, 255, 0.3);
+  margin-bottom: 14px;
+}
+.rules-title {
+  margin: 0 0 18px;
+  font-size: 26px;
+  letter-spacing: -0.02em;
+}
+.rules-text {
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  font-size: 15.5px;
+  line-height: 1.7;
+  color: #dbe6fa;
+  padding: 18px 20px;
+  border-radius: 14px;
+  background: rgba(7, 11, 20, 0.5);
+  border: 1px solid var(--border);
+}
+.rules-foot {
+  margin-top: 18px;
+  font-size: 12.5px;
+  color: var(--muted-2);
+}
+

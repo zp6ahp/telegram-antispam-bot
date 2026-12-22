@@ -1,30 +1,34 @@
 import { NextResponse } from 'next/server';
-import { getSession, canManageChat } from '@/lib/auth';
+import { requireSession, parseChatId, NO_STORE } from '@/lib/api-auth';
+import { canManageChat } from '@/lib/auth';
 import { getChatInfo, getSettings, saveSettings, getStats, getLogs, removeChat } from '@/lib/chatdata';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-const NO_STORE = { 'Cache-Control': 'no-store' };
-
-function parseChatId(value) {
-  const s = String(value ?? '');
-  return /^-?\d+$/.test(s) ? s : null;
+async function resolveChat(req, rawChatId) {
+  const { session, error } = await requireSession(req);
+  if (error) return { error };
+  const chatId = parseChatId(rawChatId);
+  if (!chatId) {
+    return {
+      error: NextResponse.json({ ok: false, error: 'Некорректный ID чата.' }, { status: 400, headers: NO_STORE }),
+    };
+  }
+  if (!(await canManageChat(session, chatId))) {
+    return {
+      error: NextResponse.json({ ok: false, error: 'Нет доступа к этому чату.' }, { status: 403, headers: NO_STORE }),
+    };
+  }
+  return { session, chatId };
 }
 
 export async function GET(req, { params }) {
-  const session = await getSession(req);
-  if (!session) {
-    return NextResponse.json({ ok: false, error: 'Не авторизован.' }, { status: 401, headers: NO_STORE });
-  }
   const { chatId: raw } = await params;
-  const chatId = parseChatId(raw);
-  if (!chatId) {
-    return NextResponse.json({ ok: false, error: 'Некорректный ID чата.' }, { status: 400, headers: NO_STORE });
-  }
-  if (!(await canManageChat(session, chatId))) {
-    return NextResponse.json({ ok: false, error: 'Нет доступа к этому чату.' }, { status: 403, headers: NO_STORE });
-  }
+  const resolved = await resolveChat(req, raw);
+  if (resolved.error) return resolved.error;
+  const { chatId } = resolved;
+
   const info = await getChatInfo(chatId);
   if (!info) {
     return NextResponse.json({ ok: false, error: 'Чат не найден.' }, { status: 404, headers: NO_STORE });
@@ -35,32 +39,16 @@ export async function GET(req, { params }) {
     getLogs(chatId),
   ]);
   return NextResponse.json(
-    {
-      ok: true,
-      chat: {
-        info,
-        settings,
-        stats,
-        logs: logs.slice(0, 100),
-      },
-    },
+    { ok: true, chat: { info, settings, stats, logs: logs.slice(0, 100) } },
     { headers: NO_STORE }
   );
 }
 
 export async function PUT(req, { params }) {
-  const session = await getSession(req);
-  if (!session) {
-    return NextResponse.json({ ok: false, error: 'Не авторизован.' }, { status: 401, headers: NO_STORE });
-  }
   const { chatId: raw } = await params;
-  const chatId = parseChatId(raw);
-  if (!chatId) {
-    return NextResponse.json({ ok: false, error: 'Некорректный ID чата.' }, { status: 400, headers: NO_STORE });
-  }
-  if (!(await canManageChat(session, chatId))) {
-    return NextResponse.json({ ok: false, error: 'Нет доступа к этому чату.' }, { status: 403, headers: NO_STORE });
-  }
+  const resolved = await resolveChat(req, raw);
+  if (resolved.error) return resolved.error;
+  const { chatId } = resolved;
 
   let body = null;
   try {
@@ -76,9 +64,9 @@ export async function PUT(req, { params }) {
   try {
     const settings = await saveSettings(chatId, patch);
     return NextResponse.json({ ok: true, settings }, { headers: NO_STORE });
-  } catch (error) {
+  } catch (err) {
     return NextResponse.json(
-      { ok: false, error: `Не удалось сохранить настройки: ${error?.message || error}` },
+      { ok: false, error: `Не удалось сохранить настройки: ${err?.message || err}` },
       { status: 500, headers: NO_STORE }
     );
   }
@@ -86,10 +74,8 @@ export async function PUT(req, { params }) {
 
 /** Удалить запись о чате из панели (например, старый ID после превращения группы в супергруппу). */
 export async function DELETE(req, { params }) {
-  const session = await getSession(req);
-  if (!session) {
-    return NextResponse.json({ ok: false, error: 'Не авторизован.' }, { status: 401, headers: NO_STORE });
-  }
+  const { session, error } = await requireSession(req);
+  if (error) return error;
   if (!session.global) {
     return NextResponse.json(
       { ok: false, error: 'Удалять чаты из списка могут только администраторы бота.' },
@@ -108,9 +94,9 @@ export async function DELETE(req, { params }) {
   try {
     await removeChat(chatId);
     return NextResponse.json({ ok: true, removed: Number(chatId) }, { headers: NO_STORE });
-  } catch (error) {
+  } catch (err) {
     return NextResponse.json(
-      { ok: false, error: `Не удалось удалить чат: ${error?.message || error}` },
+      { ok: false, error: `Не удалось удалить чат: ${err?.message || err}` },
       { status: 500, headers: NO_STORE }
     );
   }

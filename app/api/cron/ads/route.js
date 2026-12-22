@@ -1,24 +1,21 @@
 import { NextResponse } from 'next/server';
-import { getRequestSecret, checkSharedSecret } from '@/lib/auth';
+import { requireSharedSecret, NO_STORE } from '@/lib/api-auth';
 import { getApi } from '@/lib/telegram';
 import { processDueAds, recordCronHeartbeat } from '@/lib/ads';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-const NO_STORE = { 'Cache-Control': 'no-store' };
-
 async function run(req) {
-  if (!(await checkSharedSecret(getRequestSecret(req)))) {
-    return NextResponse.json({ ok: false, error: 'forbidden' }, { status: 403, headers: NO_STORE });
-  }
+  const { error } = await requireSharedSecret(req);
+  if (error) return error;
   try {
     const api = await getApi();
     const result = await processDueAds(api);
     await recordCronHeartbeat(result);
     return NextResponse.json(result, { headers: NO_STORE });
-  } catch (error) {
-    const message = String(error?.description || error?.message || error);
+  } catch (err) {
+    const message = String(err?.description || err?.message || err);
     await recordCronHeartbeat({ ok: false, error: message });
     return NextResponse.json({ ok: false, error: message }, { status: 500, headers: NO_STORE });
   }

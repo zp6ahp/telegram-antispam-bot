@@ -1,32 +1,22 @@
 import { NextResponse } from 'next/server';
-import { getSession } from '@/lib/auth';
+import { requireGlobalAdmin, parseChatId, NO_STORE } from '@/lib/api-auth';
 import { getApi } from '@/lib/telegram';
 import { sendAdNow } from '@/lib/ads';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-const NO_STORE = { 'Cache-Control': 'no-store' };
-
 /** Ручная отправка рекламного поста прямо сейчас (только глобальные админы). */
 export async function POST(req) {
-  const session = await getSession(req);
-  if (!session) {
-    return NextResponse.json({ ok: false, error: 'Не авторизован.' }, { status: 401, headers: NO_STORE });
-  }
-  if (!session.global) {
-    return NextResponse.json(
-      { ok: false, error: 'Рекламой могут управлять только глобальные администраторы бота.' },
-      { status: 403, headers: NO_STORE }
-    );
-  }
+  const { error } = await requireGlobalAdmin(req, 'Рекламой могут управлять только глобальные администраторы бота.');
+  if (error) return error;
   let body = null;
   try {
     body = await req.json();
   } catch {
     body = null;
   }
-  const chatId = /^-?\d+$/.test(String(body?.chatId ?? '')) ? String(body.chatId) : null;
+  const chatId = parseChatId(body?.chatId);
   const id = String(body?.id || '').trim();
   if (!chatId || !id) {
     return NextResponse.json({ ok: false, error: 'Не указан chatId или id поста.' }, { status: 400, headers: NO_STORE });
@@ -41,9 +31,9 @@ export async function POST(req) {
       );
     }
     return NextResponse.json({ ok: true, ad: result.ad }, { headers: NO_STORE });
-  } catch (error) {
+  } catch (err) {
     return NextResponse.json(
-      { ok: false, error: String(error?.description || error?.message || error) },
+      { ok: false, error: String(err?.description || err?.message || err) },
       { status: 500, headers: NO_STORE }
     );
   }

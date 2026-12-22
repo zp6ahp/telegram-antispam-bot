@@ -1,33 +1,23 @@
 import { NextResponse } from 'next/server';
-import { getSession } from '@/lib/auth';
+import { requireGlobalAdmin, NO_STORE } from '@/lib/api-auth';
 import { getConfig, publicSystemInfo } from '@/lib/runtime-config';
 import { applyWebhook, getWebhookStatus } from '@/lib/webhook-setup';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-const NO_STORE = { 'Cache-Control': 'no-store' };
-
 /** Применить вебхук с текущими сохранёнными настройками (токен + секрет вебхука). */
 export async function POST(req) {
-  const session = await getSession(req);
-  if (!session) {
-    return NextResponse.json({ ok: false, error: 'Не авторизован.' }, { status: 401, headers: NO_STORE });
-  }
-  if (!session.global) {
-    return NextResponse.json(
-      { ok: false, error: 'Действие доступно только администраторам бота.' },
-      { status: 403, headers: NO_STORE }
-    );
-  }
+  const { error } = await requireGlobalAdmin(req, 'Действие доступно только администраторам бота.');
+  if (error) return error;
 
   const config = await getConfig();
   let webhookResult;
   try {
     const r = await applyWebhook();
     webhookResult = { ok: true, webhookUrl: r.webhookUrl, webhook: r.webhook };
-  } catch (error) {
-    webhookResult = { ok: false, message: String(error?.description || error?.message || error) };
+  } catch (err) {
+    webhookResult = { ok: false, message: String(err?.description || err?.message || err) };
   }
   const webhook = await getWebhookStatus();
   const freshConfig = await getConfig();

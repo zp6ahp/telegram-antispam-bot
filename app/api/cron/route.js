@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { getRequestSecret, checkSharedSecret } from '@/lib/auth';
+import { requireSharedSecret } from '@/lib/api-auth';
 import { getChatIds, getChatInfo, getSettings } from '@/lib/chatdata';
 import { processExpiredCaptchas } from '@/lib/captcha';
 import { getApi } from '@/lib/telegram';
@@ -8,9 +8,8 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 async function runCron(req) {
-  if (!(await checkSharedSecret(getRequestSecret(req)))) {
-    return NextResponse.json({ ok: false, error: 'forbidden' }, { status: 403 });
-  }
+  const { error } = await requireSharedSecret(req);
+  if (error) return error;
   try {
     const api = await getApi();
     const ids = await getChatIds();
@@ -33,9 +32,9 @@ async function runCron(req) {
       }
     }
     return NextResponse.json({ ok: true, chats: ids.length, processed, details });
-  } catch (error) {
+  } catch (err) {
     return NextResponse.json(
-      { ok: false, error: error?.description || error?.message || String(error) },
+      { ok: false, error: err?.description || err?.message || String(err) },
       { status: 500 }
     );
   }

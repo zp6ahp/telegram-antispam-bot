@@ -1,42 +1,15 @@
 import { NextResponse } from 'next/server';
-import { getSession } from '@/lib/auth';
+import { requireGlobalAdmin, parseChatId, NO_STORE } from '@/lib/api-auth';
 import { getChatInfo } from '@/lib/chatdata';
-import {
-  getAds,
-  createAd,
-  updateAd,
-  deleteAd,
-  normalizeAdInput,
-} from '@/lib/ads';
+import { getAds, createAd, updateAd, deleteAd, normalizeAdInput } from '@/lib/ads';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-const NO_STORE = { 'Cache-Control': 'no-store' };
-
-async function requireGlobal(req) {
-  const session = await getSession(req);
-  if (!session) {
-    return { error: NextResponse.json({ ok: false, error: 'Не авторизован.' }, { status: 401, headers: NO_STORE }) };
-  }
-  if (!session.global) {
-    return {
-      error: NextResponse.json(
-        { ok: false, error: 'Рекламой могут управлять только глобальные администраторы бота.' },
-        { status: 403, headers: NO_STORE }
-      ),
-    };
-  }
-  return { session };
-}
-
-function parseChatId(value) {
-  const s = String(value ?? '');
-  return /^-?\d+$/.test(s) ? s : null;
-}
+const GLOBAL_ONLY = 'Рекламой могут управлять только глобальные администраторы бота.';
 
 export async function GET(req) {
-  const { error } = await requireGlobal(req);
+  const { error } = await requireGlobalAdmin(req, GLOBAL_ONLY);
   if (error) return error;
   let url;
   try {
@@ -57,7 +30,7 @@ export async function GET(req) {
 }
 
 export async function POST(req) {
-  const { error } = await requireGlobal(req);
+  const { error } = await requireGlobalAdmin(req, GLOBAL_ONLY);
   if (error) return error;
   let body = null;
   try {
@@ -92,7 +65,7 @@ export async function POST(req) {
 }
 
 export async function PUT(req) {
-  const { error } = await requireGlobal(req);
+  const { error } = await requireGlobalAdmin(req, GLOBAL_ONLY);
   if (error) return error;
   let body = null;
   try {
@@ -127,7 +100,7 @@ export async function PUT(req) {
 }
 
 export async function DELETE(req) {
-  const { error } = await requireGlobal(req);
+  const { error } = await requireGlobalAdmin(req, GLOBAL_ONLY);
   if (error) return error;
   let url;
   try {

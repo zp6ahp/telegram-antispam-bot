@@ -9,38 +9,13 @@ import {
   publicSystemInfo,
   updateSystemConfig,
 } from '@/lib/runtime-config';
-import {
-  isTelegramTokenFormat,
-  isValidPassword,
-  normalizeAppUrl,
-  normalizeWebhookSecret,
-  parseAdminIdsInput,
-} from '@/lib/config';
-import { verifyBotToken, applyWebhook, getWebhookStatus } from '@/lib/webhook-setup';
+import { requireGlobalAdmin, NO_STORE } from '@/lib/api-auth';
+import { buildSystemPatch, syncWebhookAfterSave } from '@/lib/system-service';
 import { getCronHeartbeat } from '@/lib/ads';
+import { getWebhookStatus } from '@/lib/webhook-setup';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
-
-const NO_STORE = { 'Cache-Control': 'no-store' };
-
-async function requireGlobalAdmin(req) {
-  const session = await getSession(req);
-  if (!session) {
-    return {
-      error: NextResponse.json({ ok: false, error: 'Не авторизован.' }, { status: 401, headers: NO_STORE }),
-    };
-  }
-  if (!session.global) {
-    return {
-      error: NextResponse.json(
-        { ok: false, error: 'Настройки бота доступны только администраторам бота (ADMIN_IDS или вход по паролю).' },
-        { status: 403, headers: NO_STORE }
-      ),
-    };
-  }
-  return { session };
-}
 
 /**
  * Метаданные системы для панели. Секреты (токен, секреты вебхука/настройки,
@@ -51,8 +26,7 @@ export async function GET(req) {
   if (error) return error;
   try {
     const config = await getConfig();
-    const webhook = await getWebhookStatus();
-    const cron = await getCronHeartbeat();
+    const [webhook, cron] = await Promise.all([getWebhookStatus(), getCronHeartbeat()]);
     return NextResponse.json(
       { ok: true, system: { ...publicSystemInfo(config), webhook, cron, serverNow: Date.now() } },
       { headers: NO_STORE }
@@ -67,9 +41,8 @@ export async function GET(req) {
 }
 
 /**
- * Обновление системных настроек. Секретные поля (botToken, webhookSecret,
- * setupSecret, newPassword) только принимаются: пустое значение = «не менять»,
- * в ответе и логах их значения не появляются.
+ * Обновление системных настроек. Секретные поля только принимаются:
+ * пустое значение = «не менять», в ответе и логах их значения не появляются.
  */
 export async function PUT(req) {
   const { error, session } = await requireGlobalAdmin(req);
@@ -85,89 +58,14 @@ export async function PUT(req) {
     return NextResponse.json({ ok: false, error: 'Ожидается JSON.' }, { status: 400, headers: NO_STORE });
   }
 
-  const patch = {};
-
-  if (body.adminIds !== undefined) {
-    const check = parseAdminIdsInput(body.adminIds);
-    if (!check.ok) {
-      return NextResponse.json({ ok: false, error: check.error }, { status: 400, headers: NO_STORE });
-    }
-    patch.adminIds = check.ids;
-  }
-
-  if (body.appUrl !== undefined) {
-    const url = normalizeAppUrl(body.appUrl);
-    if (url === null) {
-      return NextResponse.json(
-        { ok: false, error: 'Некорректный адрес приложения. Пример: https://my-bot.vercel.app' },
-        { status: 400, headers: NO_STORE }
-      );
-    }
-    patch.appUrl = url;
-  }
-
-  if (body.newPassword !== undefined && String(body.newPassword) !== '') {
-    if (!isValidPassword(String(body.newPassword))) {
-      return NextResponse.json(
-        { ok: false, error: 'Пароль должен быть не короче 8 символов.' },
-        { status: 400, headers: NO_STORE }
-      );
-    }
-    patch.newPassword = String(body.newPassword);
-  }
-
-  if (body.webhookSecret !== undefined && String(body.webhookSecret).trim() !== '') {
-    const secret = normalizeWebhookSecret(body.webhookSecret);
-    if (!secret) {
-      return NextResponse.json(
-        { ok: false, error: 'Секрет вебхука: от 8 до 256 символов, только латиница, цифры, «_» и «-».' },
-        { status: 400, headers: NO_STORE }
-      );
-    }
-    patch.webhookSecret = secret;
-  }
-
-  if (body.setupSecret !== undefined && String(body.setupSecret).trim() !== '') {
-    const secret = normalizeWebhookSecret(body.setupSecret);
-    if (!secret) {
-      return NextResponse.json(
-        { ok: false, error: 'Секрет настройки: от 8 до 256 символов, только латиница, цифры, «_» и «-».' },
-        { status: 400, headers: NO_STORE }
-      );
-    }
-    patch.setupSecret = secret;
-  }
-
-  if (body.casApiKey !== undefined && String(body.casApiKey).trim() !== '') {
-    const key = String(body.casApiKey).trim();
-    if (!/^\S{8,200}$/.test(key)) {
-      return NextResponse.json(
-        { ok: false, error: 'CAS API key: от 8 до 200 символов без пробелов.' },
-        { status: 400, headers: NO_STORE }
-      );
-    }
-    patch.casApiKey = key;
-  }
-
-  if (body.botToken !== undefined && String(body.botToken).trim() !== '') {
-    const token = String(body.botToken).trim();
-    if (!isTelegramTokenFormat(token)) {
-      return NextResponse.json(
-        { ok: false, error: 'Неверный формат токена бота. Пример: 123456789:AA…' },
-        { status: 400, headers: NO_STORE }
-      );
-    }
-    const check = await verifyBotToken(token);
-    if (!check.ok) {
-      return NextResponse.json({ ok: false, error: check.error }, { status: 400, headers: NO_STORE });
-    }
-    patch.botToken = token;
-    patch.botUsername = check.username;
+  const validated = await buildSystemPatch(body);
+  if (!validated.ok) {
+    return NextResponse.json({ ok: false, error: validated.error }, { status: 400, headers: NO_STORE });
   }
 
   let result;
   try {
-    result = await updateSystemConfig(patch, { updatedBy: session.name || 'Администратор' });
+    result = await updateSystemConfig(validated.patch, { updatedBy: session.name || 'Администратор' });
   } catch (err) {
     console.error('[system] save error:', err?.message || err);
     return NextResponse.json(
@@ -189,25 +87,9 @@ export async function PUT(req) {
     );
   }
 
-  // Пытаемся сразу применить вебхук, если есть токен и HTTPS-адрес.
-  let webhookResult = null;
-  if (freshConfig.botToken && body.skipWebhook !== true) {
-    try {
-      const r = await applyWebhook();
-      webhookResult = { ok: true, webhookUrl: r.webhookUrl, webhook: r.webhook };
-    } catch (err) {
-      webhookResult = {
-        ok: false,
-        skipped: !/^https:\/\//i.test(freshConfig.appUrl || ''),
-        message: String(err?.description || err?.message || err),
-      };
-    }
-  }
-  const webhook = webhookResult
-    ? webhookResult.ok
-      ? { ok: true, expectedUrl: webhookResult.webhookUrl, connected: true, info: webhookResult.webhook, hasSecret: Boolean(freshConfig.webhookSecret) }
-      : { ok: false, message: webhookResult.message, skipped: webhookResult.skipped }
-    : await getWebhookStatus();
+  const { webhookResult, webhook } = await syncWebhookAfterSave(freshConfig, {
+    skipWebhook: body.skipWebhook === true,
+  });
 
   const res = NextResponse.json(
     {

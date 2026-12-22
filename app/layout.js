@@ -1,6 +1,16 @@
 import Script from 'next/script';
 import PwaRegister from '@/components/PwaRegister';
-import './globals.css';
+import './styles/base.css';
+import './styles/buttons.css';
+import './styles/forms.css';
+import './styles/login.css';
+import './styles/pwa.css';
+import './styles/shell.css';
+import './styles/ads.css';
+import './styles/cards.css';
+import './styles/logs.css';
+import './styles/rules.css';
+import './styles/responsive.css';
 
 export const metadata = {
   title: 'AntiSpam Bot — панель управления',

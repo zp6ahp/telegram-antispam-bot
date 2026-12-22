@@ -1,0 +1,127 @@
+/* ---------- PWA install button ---------- */
+
+.pwa-install {
+  position: fixed;
+  left: 50%;
+  transform: translateX(-50%);
+  bottom: calc(16px + env(safe-area-inset-bottom));
+  z-index: 90;
+  max-width: calc(100vw - 32px);
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 6px 6px 8px;
+  border-radius: 14px;
+  background: rgba(15, 24, 43, 0.92);
+  border: 1px solid var(--border-strong);
+  box-shadow: var(--shadow);
+  backdrop-filter: blur(12px);
+}
+.pwa-install .btn {
+  box-shadow: none;
+}
+.pwa-install-close {
+  background: none;
+  border: none;
+  color: var(--muted);
+  cursor: pointer;
+  font-size: 13px;
+  padding: 6px 8px;
+  line-height: 1;
+}
+.pwa-install-close:hover {
+  color: var(--text);
+}
+
+.alert {
+  display: block;
+  padding: 11px 14px;
+  border-radius: 11px;
+  font-size: 13.5px;
+  line-height: 1.55;
+  text-align: left;
+  overflow-wrap: anywhere;
+}
+.page-alert .alert {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.alert-warn {
+  background: rgba(255, 181, 71, 0.1);
+  border: 1px solid rgba(255, 181, 71, 0.3);
+  color: #ffd591;
+}
+.alert-error {
+  background: rgba(255, 92, 122, 0.1);
+  border: 1px solid rgba(255, 92, 122, 0.32);
+  color: #ffb3c2;
+}
+.alert-ok {
+  background: rgba(53, 211, 154, 0.1);
+  border: 1px solid rgba(53, 211, 154, 0.32);
+  color: #a9f1d8;
+}
+.alert-ok .status-note {
+  color: #9bd9c3;
+}
+.alert-warn .status-note {
+  color: #f3c986;
+}
+.alert-error .status-note {
+  color: #ffc2ce;
+}
+.alert .status-note code {
+  background: rgba(0, 0, 0, 0.25);
+  color: inherit;
+}
+.alert-close {
+  background: none;
+  border: none;
+  color: inherit;
+  cursor: pointer;
+  opacity: 0.7;
+  padding: 0 2px;
+  font-size: 14px;
+  line-height: 1.4;
+}
+.alert-close:hover {
+  opacity: 1;
+}
+
+.full-center {
+  min-height: 100vh;
+  min-height: 100dvh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  color: var(--muted);
+}
+.full-center-text {
+  font-size: 14px;
+}
+.loading-block {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 14px;
+  padding: 80px 24px;
+  color: var(--muted);
+}
+.spinner {
+  width: 34px;
+  height: 34px;
+  border-radius: 50%;
+  border: 3px solid rgba(148, 163, 184, 0.18);
+  border-top-color: var(--accent);
+  animation: spin 0.8s linear infinite;
+}
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+
