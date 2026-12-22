@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getRequestSecret, checkSharedSecret } from '@/lib/auth';
 import { getApi } from '@/lib/telegram';
-import { processDueAds } from '@/lib/ads';
+import { processDueAds, recordCronHeartbeat } from '@/lib/ads';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -15,12 +15,12 @@ async function run(req) {
   try {
     const api = await getApi();
     const result = await processDueAds(api);
+    await recordCronHeartbeat(result);
     return NextResponse.json(result, { headers: NO_STORE });
   } catch (error) {
-    return NextResponse.json(
-      { ok: false, error: String(error?.description || error?.message || error) },
-      { status: 500, headers: NO_STORE }
-    );
+    const message = String(error?.description || error?.message || error);
+    await recordCronHeartbeat({ ok: false, error: message });
+    return NextResponse.json({ ok: false, error: message }, { status: 500, headers: NO_STORE });
   }
 }
 

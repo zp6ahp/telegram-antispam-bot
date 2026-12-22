@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Card, Field, TextInput, TextArea } from './ui';
 
 const SOURCE_LABELS = {
@@ -80,6 +80,18 @@ function formatDateTime(ts) {
   }
 }
 
+function formatAgo(ms) {
+  const s = Math.max(0, Math.floor((Number(ms) || 0) / 1000));
+  if (s < 5) return 'только что';
+  if (s < 60) return `${s} сек назад`;
+  const m = Math.floor(s / 60);
+  if (m < 60) return `${m} мин назад`;
+  const h = Math.floor(m / 60);
+  if (h < 24) return `${h} ч ${m % 60} мин назад`;
+  const d = Math.floor(h / 24);
+  return `${d} дн назад`;
+}
+
 function WebhookStatus({ webhook, bot }) {
   if (!bot.botTokenSet) {
     return <div className="alert alert-warn">Токен бота не задан — вебхук ещё не настроен.</div>;
@@ -149,6 +161,57 @@ export default function SystemTab({
   const pwd = system.password || {};
   const adminCount = system.adminIds?.length || 0;
   const [copiedCron, setCopiedCron] = useState(false);
+  const [cronInfo, setCronInfo] = useState(system.cron || null);
+  const [cronBusy, setCronBusy] = useState(false);
+  const [nowTick, setNowTick] = useState(Date.now());
+  const serverOffsetRef = useRef(0);
+
+  useEffect(() => {
+    if (system.cron) setCronInfo(system.cron);
+    if (system.serverNow) serverOffsetRef.current = system.serverNow - Date.now();
+  }, [system.cron, system.serverNow]);
+
+  const refreshCron = async () => {
+    setCronBusy(true);
+    try {
+      const res = await fetch('/api/admin/system/cron', { cache: 'no-store' });
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.ok) {
+        setCronInfo(data.cron || null);
+        if (data.serverNow) serverOffsetRef.current = data.serverNow - Date.now();
+        setNowTick(Date.now());
+      }
+    } catch {
+      /* ignore */
+    } finally {
+      setCronBusy(false);
+    }
+  };
+
+  useEffect(() => {
+    const tick = setInterval(() => setNowTick(Date.now()), 5000);
+    const poll = setInterval(() => {
+      refreshCron();
+    }, 15000);
+    return () => {
+      clearInterval(tick);
+      clearInterval(poll);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const serverNow = nowTick + serverOffsetRef.current;
+  const cronElapsed = cronInfo?.at ? Math.max(0, serverNow - cronInfo.at) : null;
+  const cronStale = cronElapsed !== null && cronElapsed > 150000;
+  const cronTone = !cronInfo?.at ? 'warn' : cronInfo.ok === false || cronStale ? 'danger' : 'ok';
+  const cronLabel = !cronInfo?.at
+    ? 'Крон ещё не запускался'
+    : cronStale
+      ? 'Крон не отвечает'
+      : cronInfo.ok === false
+        ? 'Ошибка последнего запуска'
+        : 'Крон работает';
+
   const baseUrl = (
     system.appUrl || (typeof window !== 'undefined' ? window.location.origin : '')
   ).replace(/\/+$/, '');
@@ -322,7 +385,42 @@ export default function SystemTab({
       <Card
         title="⏰ Cron"
         subtitle="Автозапуск рекламных постов по расписанию и их автоудаления через внешний cron (cron-job.org). Без него расписание не отправляется, а кнопка «Отправить сейчас» в разделе «Реклама» работает всегда."
+        actions={
+          <button type="button" className="btn btn-ghost btn-sm" onClick={refreshCron} disabled={cronBusy}>
+            {cronBusy ? 'Обновление…' : '↻ Обновить'}
+          </button>
+        }
       >
+        <div className="cron-status">
+          <div className="status-line">
+            <span className={`pill pill-${cronTone}`}>{cronLabel}</span>
+            {cronInfo?.at ? (
+              <span className="status-note">
+                Последний отстук: <b>{formatDateTime(cronInfo.at)}</b> ·{' '}
+                <b>{formatAgo(cronElapsed)}</b>
+              </span>
+            ) : (
+              <span className="status-note">
+                После первого запуска задания в cron-job.org здесь появится время последнего отстука.
+              </span>
+            )}
+          </div>
+          {cronInfo?.at ? (
+            <div className="field-hint">
+              Запусков: {Number(cronInfo.runs) || 0} · отправлено постов:{' '}
+              {Number(cronInfo.sent) || 0} · ошибок: {Number(cronInfo.failed) || 0} · удалено по
+              автоудалению: {Number(cronInfo.deleted) || 0}
+              {cronInfo.locked ? ' · один запуск пересекался с другим (пропущен)' : ''}
+            </div>
+          ) : null}
+          {cronInfo?.error ? <div className="ad-error">Ошибка: {cronInfo.error}</div> : null}
+          {cronStale ? (
+            <div className="alert alert-warn">
+              Крон не отстучался дольше 2,5 минут. Проверьте, что задание в cron-job.org включено,
+              интервал — 1 минута, а секрет в URL совпадает с сохранённым в панели.
+            </div>
+          ) : null}
+        </div>
         <div className="field">
           <div className="field-label">URL для cron (cron-job.org, каждую минуту)</div>
           <div className="code-row">

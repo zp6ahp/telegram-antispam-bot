@@ -1147,6 +1147,11 @@ select {
 .tab-note b {
   color: var(--text);
 }
+.cron-status {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
 
 .content {
   padding: 22px calc(28px + env(safe-area-inset-right)) calc(60px + env(safe-area-inset-bottom))

@@ -17,6 +17,7 @@ import {
   parseAdminIdsInput,
 } from '@/lib/config';
 import { verifyBotToken, applyWebhook, getWebhookStatus } from '@/lib/webhook-setup';
+import { getCronHeartbeat } from '@/lib/ads';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -51,8 +52,9 @@ export async function GET(req) {
   try {
     const config = await getConfig();
     const webhook = await getWebhookStatus();
+    const cron = await getCronHeartbeat();
     return NextResponse.json(
-      { ok: true, system: { ...publicSystemInfo(config), webhook } },
+      { ok: true, system: { ...publicSystemInfo(config), webhook, cron, serverNow: Date.now() } },
       { headers: NO_STORE }
     );
   } catch (err) {
