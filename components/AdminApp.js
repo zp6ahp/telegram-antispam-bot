@@ -11,11 +11,11 @@ import NoChatsBlock from './admin/NoChatsBlock';
 import useSystemSettings from './admin/useSystemSettings';
 import useAdminAuth from './admin/useAdminAuth';
 import useAdminChats from './admin/useAdminChats';
-import { GROUPS, TABS } from './admin/constants';
+import useAdminSave from './admin/useAdminSave';
+import useAdminNavigation from './admin/useAdminNavigation';
 
 export default function AdminApp() {
   const [tab, setTab] = useState('overview');
-  const [saving, setSaving] = useState(false);
   const [sidebarOpen, setSidebarOpen] = useState(false);
   const [toast, setToast] = useState(null);
 
@@ -85,6 +85,19 @@ export default function AdminApp() {
     setSidebarOpen,
   });
 
+  const { saving, save } = useAdminSave({
+    sysDirty,
+    sysDraft,
+    saveSystem,
+    chatDirty,
+    draft,
+    activeChatId,
+    setDraft,
+    setChatData,
+    showToast,
+    setTab,
+  });
+
   useEffect(() => {
     if (!toast) return undefined;
     const timer = setTimeout(() => setToast(null), 3800);
@@ -94,69 +107,6 @@ export default function AdminApp() {
   const resetChanges = () => {
     resetChatDraft();
     resetSystem();
-  };
-
-  const save = async () => {
-    if (saving) return;
-    if (sysDirty && sysDraft) {
-      if (sysDraft.newPassword || sysDraft.newPasswordConfirm) {
-        if (sysDraft.newPassword.length < 8) {
-          showToast('Пароль должен быть не короче 8 символов', 'error');
-          setTab('system');
-          return;
-        }
-        if (sysDraft.newPassword !== sysDraft.newPasswordConfirm) {
-          showToast('Пароли не совпадают', 'error');
-          setTab('system');
-          return;
-        }
-      }
-    }
-    setSaving(true);
-    try {
-      let savedSystem = null;
-      if (sysDirty) {
-        const result = await saveSystem();
-        if (!result.ok) {
-          showToast(result.error, 'error');
-          setTab('system');
-          return;
-        }
-        if (!result.skipped) savedSystem = result.data;
-      }
-
-      if (chatDirty && draft && activeChatId) {
-        const res = await fetch(`/api/admin/chats/${activeChatId}`, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ settings: draft }),
-        });
-        const data = await res.json().catch(() => ({}));
-        if (!res.ok || !data.ok) {
-          showToast(data.error || 'Не удалось сохранить настройки чата', 'error');
-          return;
-        }
-        setDraft(data.settings);
-        setChatData((prev) => (prev ? { ...prev, settings: data.settings } : prev));
-      }
-
-      if (savedSystem) {
-        const wr = savedSystem.webhookResult;
-        if (wr && wr.ok) {
-          showToast('Настройки сохранены, вебхук применён');
-        } else if (wr && !wr.skipped && wr.message) {
-          showToast(`Настройки сохранены, но вебхук не применён: ${wr.message}`, 'error');
-        } else {
-          showToast('Настройки бота сохранены');
-        }
-      } else {
-        showToast('Настройки сохранены');
-      }
-    } catch {
-      showToast('Ошибка сети при сохранении', 'error');
-    } finally {
-      setSaving(false);
-    }
   };
 
   const onLogout = async () => {
@@ -183,18 +133,8 @@ export default function AdminApp() {
     return <LoginScreen onLoggedIn={handleLoggedIn} notice={notices[0]} />;
   }
 
-  const visibleTabs = TABS.filter((t) => !t.globalOnly || user?.global);
-  const visibleGroups = GROUPS.filter((g) => !g.globalOnly || user?.global);
-  const activeTab = tab === 'overview' || visibleTabs.some((t) => t.id === tab) ? tab : 'overview';
-  const activeGroup =
-    activeTab === 'overview' ? null : visibleTabs.find((t) => t.id === activeTab)?.group || null;
-  const groupTabs = activeGroup ? visibleTabs.filter((t) => t.group === activeGroup) : [];
-  const openGroup = (groupId) => {
-    const tabs = visibleTabs.filter((t) => t.group === groupId);
-    if (!tabs.length) return;
-    if (activeGroup === groupId && tabs.some((t) => t.id === activeTab)) return;
-    setTab(tabs[0].id);
-  };
+  const { visibleGroups, activeTab, activeGroup, groupTabs, openGroup } = useAdminNavigation({ tab, user });
+  const onGroupOpen = (groupId) => openGroup(groupId, setTab);
   const renderTabs = Boolean(draft && chatData) || Boolean(user?.global);
   const onSystemTab = activeTab === 'system' && Boolean(user?.global);
   const showChatChrome = Boolean(draft && chatData) || (Boolean(user?.global) && Boolean(system));
@@ -259,7 +199,7 @@ export default function AdminApp() {
 
         {renderTabs ? (
           <>
-            <GroupNav groups={visibleGroups} activeGroup={activeGroup} onOpen={openGroup} />
+            <GroupNav groups={visibleGroups} activeGroup={activeGroup} onOpen={onGroupOpen} />
             {activeGroup && groupTabs.length > 0 && (
               <SectionNav tabs={groupTabs} activeTab={activeTab} onSelect={setTab} />
             )}

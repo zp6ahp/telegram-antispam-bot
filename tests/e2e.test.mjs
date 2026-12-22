@@ -111,6 +111,13 @@ test('new e2e suite', async () => {
 
   // 4. Untrusted messages: clean increments, links deleted & no increment
   const user1002 = { id: 1002, is_bot: false, first_name: 'Newbie' };
+  const statsBeforeEdit = await chatdata.getStats(chat.id);
+  await handleUpdate(u({ edited_message: { ...msg(user1002, 'Чистое отредактированное сообщение', 600), edit_date: 1 } }));
+  takeApi(); takeNet();
+  tr = await sandbox.getTrust(chat.id, 1002);
+  const statsAfterEdit = await chatdata.getStats(chat.id);
+  check('edited clean message does not increase trust', tr.count === 0 && tr.trusted === false, JSON.stringify(tr));
+  check('edited clean message does not increase message stats', statsAfterEdit.messages === statsBeforeEdit.messages, `${statsBeforeEdit.messages} -> ${statsAfterEdit.messages}`);
   await handleUpdate(u({ message: msg(user1002, 'Привет, как дела?', 601) }));
   takeApi(); takeNet();
   tr = await sandbox.getTrust(chat.id, 1002);

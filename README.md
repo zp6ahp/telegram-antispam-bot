@@ -93,8 +93,8 @@ app/
   rules/[chatId]/page.js      публичная страница правил чата
 app/styles/                   CSS-модули (base, buttons, forms, shell, ads, cards, logs, rules, responsive)
 components/
-  AdminApp.js                 оболочка админки (авторизация/чаты вынесены в admin/useAdmin*.js)
-  admin/                      Sidebar, Topbar, Navigation, AdminContent, useSystemSettings, useAdminAuth, useAdminChats
+  AdminApp.js                 оболочка админки (логика вынесена в admin/useAdmin*.js)
+  admin/                      Sidebar, Topbar, Navigation, AdminContent, useSystemSettings, useAdminAuth, useAdminChats, useAdminSave, useAdminNavigation
   settings/                   карточки и вкладки настроек чата (СТОП, Новички, Правила, Предупреждения)
   system/                     карточки раздела «Бот и доступ» (токен, секреты, cron, вебхук, доступ)
   ads/                        AdsTab, AdEditor, AdCard, FormattedTextEditor, useAds, adsFormat
@@ -104,20 +104,29 @@ public/
   sw.js                       service worker (оболочка и статика; API не кэширует)
   icons/                      иконки 192/512/maskable/apple-touch-icon
 lib/
-  config.js                   env-хранилище, шифрование AES-256-GCM, scrypt, валидация
-  runtime-config.js           конфигурация из Redis + fallback на env, публичные метаданные
+  config.js                   фасад: lib/config/{env,validation,crypto} (env, AES-256-GCM, scrypt, валидация)
+  runtime-config.js           фасад: lib/runtime-config/{doc,effective,setup}
   http.js                     NO_STORE и безопасное чтение JSON-тела запросов
-  api-auth.js, system-service.js  общие проверки API и логика сохранения системных настроек
-  bot.js                      точка входа getBot/handleUpdate (обработчики в lib/bot/)
-  bot/                        helpers, join, messages, events, commands/{general,warnings,moderation}
-  moderation.js               фасад (lib/moderation/{text-analysis,punishments,warnings,filters,apply-violation,event-log})
-  captcha.js                  капча новых участников и её жизненный цикл
-  spamdb.js                   проверка по CAS / LOLS с кэшем и fail-open
+  api-auth.js                 общие проверки API
+  system-service.js           фасад: lib/system-service/{patch,webhook}
+  rate-limit.js               IP-адрес и счётчики попыток для login/setup
+  setup/                      validation.js и complete.js для первичной настройки
+  bot.js                      точка входа getBot/handleUpdate
+  bot/                        join, events, messages/ (migration, channel-sender, sandbox), helpers/ (targets, replies, panel, actions), commands/ (general, help, info, reports, warnings, moderation)
+  moderation.js               фасад: lib/moderation/{text-analysis,punishments,warnings,filters,apply-violation,event-log}
+  moderation/text/            normalize, links, stopwords, content
+  captcha.js                  фасад: lib/captcha/{store,create,callback,expiry} + welcome.js
+  spamdb.js                   фасад: lib/spamdb/{clients,cache,check}
   sandbox.js                  песочница новичков: trust-записи, проверки сообщений и bio
-  ads.js                      фасад (lib/ads/{schedule,repository,sender,lock,keys,cron-heartbeat})
-  auth.js, telegram.js        сессии, проверка initData, права, кэш участников
-  store.js, chatdata.js       Redis REST / память, чаты, настройки, статистика, логи, блокировки
-  settings.js                 фасад (lib/settings/{constants,sanitize})
+  ads.js                      фасад: lib/ads/{schedule,repository,sender,lock,keys,cron-heartbeat}
+  ads/time.js, validation.js  расписание/таймзоны и валидация рекламных постов
+  ads/delivery.js, deletions.js, manual-send.js, runner.js  отправка, очередь удалений, ручная отправка, cron
+  auth.js                     фасад: lib/auth/{session,telegram,access,secrets}
+  telegram.js                 Telegram API, права, кэш участников
+  store.js                    фасад: lib/store/{memory,redis,primitives,locks,json}
+  chatdata.js                 фасад: lib/chatdata/{info,migration,stats,logs,warns}
+  settings.js                 фасад: lib/settings/{constants,sanitize}
+  settings/sanitize.js        фасад: primitives, normalize, sanitize-settings, merge
   stats.js                    статистика чата и дневные счётчики
 scripts/
   set-webhook.mjs             установка вебхука из терминала (npm run setup; требует секрет вебхука)

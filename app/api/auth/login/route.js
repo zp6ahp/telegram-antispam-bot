@@ -1,8 +1,8 @@
 import { NextResponse } from 'next/server';
 import { checkPassword, makeSession, serializeSessionCookie, publicUser } from '@/lib/auth';
 import { getConfig } from '@/lib/runtime-config';
-import { kvDel, kvExpire, kvGet, kvIncr } from '@/lib/store';
 import { NO_STORE, readJsonBody } from '@/lib/http';
+import { getClientIp, getRateLimit, hitRateLimit, clearRateLimit } from '@/lib/rate-limit';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -26,41 +26,22 @@ export async function POST(req) {
     );
   }
 
-  const ip =
-    (req.headers.get('x-forwarded-for') || '').split(',')[0].trim() ||
-    req.headers.get('x-real-ip') ||
-    'unknown';
-  const failKey = `loginfail:${ip}`;
-
-  try {
-    const fails = Number(await kvGet(failKey)) || 0;
-    if (fails >= MAX_FAILS) {
-      return NextResponse.json(
-        { ok: false, error: 'Слишком много неудачных попыток входа. Попробуйте через 10 минут.' },
-        { status: 429, headers: NO_STORE }
-      );
-    }
-  } catch {
-    /* если хранилище недоступно — не блокируем вход, просто продолжаем */
+  const failKey = `loginfail:${getClientIp(req)}`;
+  if ((await getRateLimit(failKey)) >= MAX_FAILS) {
+    return NextResponse.json(
+      { ok: false, error: 'Слишком много неудачных попыток входа. Попробуйте через 10 минут.' },
+      { status: 429, headers: NO_STORE }
+    );
   }
 
   const body = (await readJsonBody(req)) || {};
 
   if (!(await checkPassword(body?.password || ''))) {
-    try {
-      const n = await kvIncr(failKey);
-      if (n === 1) await kvExpire(failKey, FAIL_WINDOW_SEC);
-    } catch {
-      /* ignore */
-    }
+    await hitRateLimit(failKey, FAIL_WINDOW_SEC);
     return NextResponse.json({ ok: false, error: 'Неверный пароль.' }, { status: 401, headers: NO_STORE });
   }
 
-  try {
-    await kvDel(failKey);
-  } catch {
-    /* ignore */
-  }
+  await clearRateLimit(failKey);
 
   const session = makeSession({
     uid: 0,
