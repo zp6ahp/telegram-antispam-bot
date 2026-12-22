@@ -94,7 +94,7 @@ app/
 app/styles/                   CSS-модули (base, layout, buttons, forms, toggles, login, pwa, sidebar, topbar, navigation, ads, format-toolbar, settings, system, cards, logs, feedback, rules, responsive)
 components/
   AdminApp.js                 оболочка админки (логика вынесена в admin/useAdmin*.js)
-  admin/                      Sidebar, Topbar, Navigation, AdminMain, AdminContent, AdminAlerts, AdminFallback, AdminHeader, AdminToast, useSystemSettings, useSystemActions, systemDraft, systemApi, useAdminAuth, useAdminInit, useAdminChats, useChatActions, useAdminSave, useAdminNavigation
+  admin/                      Sidebar, Topbar, Navigation, AdminMain, AdminContent, AdminAlerts, AdminFallback, AdminHeader, AdminToast, AdminShell, useAdminApp, useSystemSettings, useSystemActions, systemDraft, systemApi, useAdminAuth, useAdminInit, useAdminChats, useChatActions, useAdminSave, useAdminNavigation
   settings/                   карточки и вкладки настроек чата (СТОП, Новички, Правила, Предупреждения)
   setup/                      SetupForm для мастера первого запуска
   system/                     карточки раздела «Бот и доступ» (токен, секреты, CronCard/useCronStatus, WebhookCard/WebhookStatus, доступ)
@@ -111,15 +111,16 @@ lib/
   http.js                     NO_STORE и безопасное чтение JSON-тела запросов
   api-auth.js                 общие проверки API
   system-service.js           фасад: lib/system-service/{patch,webhook}
+  cron/run-captcha-cron.js    обработка просроченных капч по чатам с изоляцией ошибок
   rate-limit.js               IP-адрес и счётчики попыток для login/setup
   async.js                    mapLimit — ограниченный параллелизм (проверка доступа к чатам)
   backoff.js                  экспоненциальная задержка повторов (реклама, капча)
   setup/                      validation.js и complete.js для первичной настройки
   bot.js                      точка входа getBot/handleUpdate
-  bot/                        join, events/ (captcha-callback, chat-lifecycle, member-join, messages), messages/ (migration, channel-sender, sandbox), helpers/ (targets, replies, panel, actions), commands/ (general, help, info, reports, warnings, moderation→punish→ban/mute, message-actions)
-  moderation.js               фасад: lib/moderation/{text-analysis,punishments,warnings,filters,apply-violation,event-log}
+  bot/                        join, events/ (captcha-callback, chat-lifecycle, member-join, messages), messages/ (service, captcha-gate, moderation, migration, channel-sender, sandbox), helpers/ (targets, replies, panel, actions), commands/ (general, help, info, reports, warnings, moderation→punish→ban/mute, message-actions)
+  moderation.js               фасад: lib/moderation/{text-analysis,punishments,warnings,filters,violation-notice,apply-violation,event-log}
   moderation/text/            normalize, links, stopwords, content
-  captcha.js                  фасад: lib/captcha/{store,create,callback,expiry,notify,cleanup} + welcome.js
+  captcha.js                  фасад: lib/captcha/{store,create,restore-retry,callback,expiry,notify,cleanup-cache,lazy-cleanup,cleanup} + welcome.js
   spamdb.js                   фасад: lib/spamdb/{clients,cache,check}
   sandbox.js                  фасад: lib/sandbox/{trust,analyze,analyze-message,analyze-bio}
   ads.js                      фасад: lib/ads/{schedule,repository,sender,lock,keys,cron-heartbeat}
@@ -439,6 +440,7 @@ Create cronjob → URL выше → Schedule «Every 1 minute» → метод G
 | `SETUP_SECRET` | ⬜ рекомендуется | Секрет для `/api/setup` и `/api/cron`, а также код первого входа, если `FIRST_RUN_PASSWORD` не задан |
 | `ALLOW_DEFAULT_FIRST_RUN_CODE` | ⬜ только dev/test | `1` разрешает код первого входа `2468` вне development/test (не рекомендуется в production) |
 | `SESSION_REVOKE_CACHE_TTL_MS` | ⬜ | TTL негативного кэша активных сессий в мс. По умолчанию `1000` (отзыв из другого инстанса применяется ≤1 с); `0` — проверять Redis на каждом запросе. Чувствительные операции (`PUT /api/admin/system`, `POST /api/admin/system/webhook`) всегда идут с `fresh: true` в обход кэша |
+| `SESSION_REVOKE_FAIL_CLOSED` | ⬜ | `1` — при недоступности Redis считать сессию недействительной (fail-closed); `0` — разрешить fail-open. Если не задано: в production fail-closed, локально fail-open. Пример: `SESSION_REVOKE_FAIL_CLOSED=1` |
 | `RATE_LIMIT_FAIL_CLOSED` | ⬜ | `1` — всегда блокировать login/setup при недоступности Redis; `0` — всегда локальный memory-fallback. Если не задано: в production (`NODE_ENV=production` или `VERCEL_ENV=production`) включён fail-closed, локально — memory-fallback. Пример для production: `RATE_LIMIT_FAIL_CLOSED=1`; для отладки на staging: `RATE_LIMIT_FAIL_CLOSED=0` |
 | `ALLOW_REDIS_CAS_FALLBACK` | ⬜ | `1` — разрешить неатомарный fallback CAS (GET+DEL/EXPIRE) при отсутствии Lua EVAL. По умолчанию запрещён: CAS/блокировки бросают `REDIS_LUA_UNSUPPORTED`. Проверка: `npm run check:redis-cas`; если Lua не поддерживается, включите `ALLOW_REDIS_CAS_FALLBACK=1` как временную меру или перейдите на Redis с Lua |
 | `BOT_TOKEN` | ⬜ fallback | Токен бота; в панели имеет приоритет значение, сохранённое в панели |

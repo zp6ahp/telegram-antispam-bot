@@ -43,9 +43,11 @@ test('UI API clients and ad formatting helpers', async () => {
   r = await adsApi.toggleAdRequest({ id: 'a1', enabled: true, schedule: { type: 'daily', time: '12:00', timezone: 'UTC' } }, '-100');
   check('adsApi: toggle disables ad', r.ok && JSON.parse(calls[3].options.body).enabled === false);
   r = await adsApi.sendAdRequest('-100', 'a1');
-  check('adsApi: sendAd', r.ok && calls[4].url === '/api/admin/ads/send');
+  check('adsApi: sendAd', r.ok && calls[4].url === '/api/admin/ads/send' && !JSON.parse(calls[4].options.body).force);
+  r = await adsApi.sendAdRequest('-100', 'a1', { force: true });
+  check('adsApi: sendAd force flag', r.ok && JSON.parse(calls[5].options.body).force === true);
   r = await adsApi.deleteAdRequest('-100', 'a1');
-  check('adsApi: deleteAd', r.ok && calls[5].options.method === 'DELETE' && calls[5].url.includes('id=a1'));
+  check('adsApi: deleteAd', r.ok && calls[6].options.method === 'DELETE' && calls[6].url.includes('id=a1'));
 
   response = { ok: false, data: { ok: false, error: 'busy' } };
   r = await adsApi.sendAdRequest('-100', 'a1');

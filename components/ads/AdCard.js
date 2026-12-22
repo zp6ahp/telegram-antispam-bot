@@ -2,7 +2,7 @@
 
 import { adStatus, describeSchedule, formatDateTime } from './adsFormat';
 
-export default function AdCard({ ad, isBusy, onSend, onToggle, onEdit, onRemove }) {
+export default function AdCard({ ad, isBusy, onSend, onToggle, onEdit, onRemove, onForceSend }) {
   const status = adStatus(ad);
   const stoppedByErrors = ad.enabled === false && Number(ad.retryCount) > 0;
   return (
@@ -43,6 +43,11 @@ export default function AdCard({ ad, isBusy, onSend, onToggle, onEdit, onRemove 
         <button type="button" className="btn btn-ghost btn-danger-ghost btn-sm" onClick={onRemove} disabled={isBusy}>
           Удалить
         </button>
+        {ad.manualInFlight && onForceSend && (
+          <button type="button" className="btn btn-ghost btn-danger-ghost btn-sm" onClick={onForceSend} disabled={isBusy}>
+            Сбросить зависшую отправку
+          </button>
+        )}
       </div>
     </div>
   );

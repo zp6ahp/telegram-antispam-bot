@@ -129,6 +129,29 @@ test('all main UI components SSR', async () => {
   });
   check('AdminContent logs renders', html.includes('Журнал действий'));
 
+  const baseContentProps = {
+    user: { global: true }, system, sysDraft, webhookBusy: false, chatData, draft,
+    chatLoading: false, refreshing: false,
+    onSetSysField: noop, onGenerateSecret: noop, onApplyWebhook: noop, onRefreshSystem: noop,
+    onSetField: noop, onTab: noop, onRefreshChat: noop,
+  };
+  html = render(AdminContent, { ...baseContentProps, activeTab: 'system' });
+  check('AdminContent system renders cards', html.includes('Telegram-бот') && html.includes('Cron'));
+  html = render(AdminContent, { ...baseContentProps, activeTab: 'system', system: null, sysDraft: null });
+  check('AdminContent system missing renders retry', html.includes('Не удалось загрузить настройки бота'));
+  html = render(AdminContent, { ...baseContentProps, activeTab: 'overview', chatData: null, draft: null });
+  check('AdminContent no chats renders fallback', html.includes('Бот пока не добавлен в чаты'));
+  html = render(AdminContent, { ...baseContentProps, activeTab: 'ads' });
+  check('AdminContent ads renders AdsTab', html.includes('Рекламные посты'));
+  html = render(AdminContent, { ...baseContentProps, activeTab: 'ads', chatData: null, draft: null, chatLoading: true });
+  check('AdminContent ads loading renders spinner', html.includes('Загрузка чата'));
+  html = render(AdminContent, { ...baseContentProps, activeTab: 'ads', user: { global: false } });
+  check('AdminContent ads hidden for non-global', !html.includes('Рекламные посты'));
+  html = render(AdminContent, { ...baseContentProps, activeTab: 'text' });
+  check('AdminContent settings tab renders', html.includes('СТОП') && html.includes('Фильтр ссылок включён'));
+  html = render(AdminContent, { ...baseContentProps, activeTab: 'text', draft: null });
+  check('AdminContent settings without draft renders fallback', html.includes('Бот пока не добавлен в чаты'));
+
   console.log(fails ? `\n${fails} FAILED` : '\nALL MAIN UI COMPONENT TESTS PASSED');
   assert.equal(fails, 0, `${fails} checks failed`);
 });

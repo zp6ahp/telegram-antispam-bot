@@ -68,9 +68,12 @@ export default function CronCard({ initialCron, serverNow, appUrl }) {
             {cronInfo.locked ? ' · один запуск пересекался с другим (пропущен)' : ''}
             {Number(cronInfo.skipped) > 0 ? ` · пропущено дублей: ${Number(cronInfo.skipped)}` : ''}
             {Number(cronInfo.recovered) > 0 ? ` · восстановлено результатов: ${Number(cronInfo.recovered)}` : ''}
+            {Number(cronInfo.recoveredTotal) > 0 ? ` · всего восстановлено: ${Number(cronInfo.recoveredTotal)}` : ''}
+            {Number(cronInfo.skippedTotal) > 0 ? ` · всего пропущено дублей: ${Number(cronInfo.skippedTotal)}` : ''}
           </div>
         ) : null}
         {cronInfo?.error ? <div className="ad-error">Ошибка: {cronInfo.error}</div> : null}
+        {cronInfo?.alert ? <div className="alert alert-warn">{cronInfo.alert}</div> : null}
         {cronError ? <div className="alert alert-warn">{cronError}</div> : null}
         {cronStale ? (
           <div className="alert alert-warn">

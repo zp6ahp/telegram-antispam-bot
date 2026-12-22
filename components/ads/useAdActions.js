@@ -62,11 +62,11 @@ export default function useAdActions({ chatId, draft, setDraft, setNotice, load 
     }
   };
 
-  const sendNow = async (ad) => {
+  const sendNow = async (ad, options = {}) => {
     if (busyId) return;
     setBusyId(ad.id);
     try {
-      const result = await sendAdRequest(chatId, ad.id);
+      const result = await sendAdRequest(chatId, ad.id, options);
       if (!result.ok) {
         setNotice({
           kind: 'error',

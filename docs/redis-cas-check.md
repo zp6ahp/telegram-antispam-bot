@@ -43,3 +43,5 @@ npm run check:redis-cas
 с реальными `UPSTASH_REDIS_REST_URL`/`UPSTASH_REDIS_REST_TOKEN` в окружении или `.env.local`;
 CI-шаг и workflow `Redis CAS check` остаются доступны при желании настроить автоматический
 прогон через GitHub secrets.
+
+> При смене Redis-провайдера/аккаунта Upstash или после ротации токена повторите `npm run check:redis-cas` на staging/prod и обновите дату/результат в таблице выше. Еженедельный workflow `Redis CAS check` также доступен для автоматического прогона.

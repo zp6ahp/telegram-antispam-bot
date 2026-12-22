@@ -37,6 +37,7 @@ const useAdminNavigation = (await import('../components/admin/useAdminNavigation
 const useAdminSave = (await import('../components/admin/useAdminSave.js')).default;
 const useChatActions = (await import('../components/admin/useChatActions.js')).default;
 const useSystemSettings = (await import('../components/admin/useSystemSettings.js')).default;
+const { initOnce, resetInitOnce } = await import('../components/admin/initOnce.js');
 
 afterEach(() => cleanup());
 
@@ -122,6 +123,22 @@ test('interactive UI components', async () => {
     fireEvent.click(screen.getByRole('button', { name: 'Изменить' }));
     fireEvent.click(screen.getByRole('button', { name: 'Удалить' }));
     check('AdCard: action buttons work', actions.join(',') === 'toggle,send,edit,remove', actions.join(','));
+    cleanup();
+
+    let forcedSend = 0;
+    render(
+      React.createElement(AdCard, {
+        ad: { id: 'a2', name: 'Завис', text: 'Текст', enabled: true, manualInFlight: { startedAt: Date.now() }, schedule: { type: 'daily', time: '12:00', timezone: 'UTC' } },
+        isBusy: false,
+        onSend: () => {},
+        onToggle: () => {},
+        onEdit: () => {},
+        onRemove: () => {},
+        onForceSend: () => { forcedSend++; },
+      })
+    );
+    fireEvent.click(screen.getByRole('button', { name: 'Сбросить зависшую отправку' }));
+    check('AdCard: force reset button visible and works', forcedSend === 1);
     cleanup();
 
     // AdminAlerts: закрытие уведомления и предупреждение accessWarning
@@ -838,6 +855,50 @@ test('editors, secret input, cron copy and admin hooks', async () => {
     globalThis.fetch = origFetch;
     if (origClipboard) Object.defineProperty(navigator, 'clipboard', origClipboard);
     else delete navigator.clipboard;
+  }
+  assert.equal(fails, 0, `${fails} checks failed`);
+});
+
+test('initOnce handles Telegram WebApp initData', async () => {
+  const origFetch = globalThis.fetch;
+  const hadTelegram = Object.prototype.hasOwnProperty.call(window, 'Telegram');
+  const origTelegram = window.Telegram;
+  const origUrl = window.location.href;
+  try {
+    window.history.replaceState({}, '', '/admin?chat=-555');
+    resetInitOnce();
+    let calledUrl = null;
+    globalThis.fetch = async (url) => {
+      calledUrl = String(url);
+      return jsonRes({ ok: true, user: { id: 1 } });
+    };
+    window.Telegram = { WebApp: { initData: 'query_id=1', ready: () => {}, expand: () => {} } };
+    let res = await initOnce();
+    check('initOnce: valid initData posts and returns preferred chat', calledUrl === '/api/auth/telegram' && res.authError === '' && res.preferredChat === '-555', JSON.stringify(res));
+
+    resetInitOnce();
+    globalThis.fetch = async () => jsonRes({ ok: false, error: 'bad init' }, false, 401);
+    res = await initOnce();
+    check('initOnce: auth error returned', res.authError === 'bad init', JSON.stringify(res));
+
+    resetInitOnce();
+    globalThis.fetch = async () => { throw new Error('network'); };
+    res = await initOnce();
+    check('initOnce: network error returned', /Ошибка сети/.test(res.authError), JSON.stringify(res));
+
+    resetInitOnce();
+    window.Telegram = undefined;
+    let fetchCalled = false;
+    globalThis.fetch = async () => { fetchCalled = true; return jsonRes({ ok: true }); };
+    res = await initOnce();
+    check('initOnce: no initData skips fetch', fetchCalled === false && res.authError === '' && res.preferredChat === '-555', JSON.stringify(res));
+    resetInitOnce();
+  } finally {
+    globalThis.fetch = origFetch;
+    if (hadTelegram) window.Telegram = origTelegram;
+    else delete window.Telegram;
+    window.history.replaceState({}, '', origUrl);
+    resetInitOnce();
   }
   assert.equal(fails, 0, `${fails} checks failed`);
 });

@@ -21,11 +21,11 @@ export function toggleAdRequest(ad, chatId) {
   });
 }
 
-export function sendAdRequest(chatId, id) {
+export function sendAdRequest(chatId, id, { force = false } = {}) {
   return apiRequest('/api/admin/ads/send', {
     method: 'POST',
     headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ chatId, id }),
+    body: JSON.stringify({ chatId, id, ...(force ? { force: true } : {}) }),
   });
 }
 

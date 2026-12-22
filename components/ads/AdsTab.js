@@ -80,6 +80,7 @@ export default function AdsTab({ chatId, chatTitle }) {
                 onToggle={() => toggleEnabled(ad)}
                 onEdit={() => openEditor(ad)}
                 onRemove={() => remove(ad)}
+                onForceSend={() => sendNow(ad, { force: true })}
               />
             ))}
           </div>

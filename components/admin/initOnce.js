@@ -1,5 +1,10 @@
 let initPromise = null;
 
+/** Сбрасывает кэш инициализации (используется в тестах). */
+export function resetInitOnce() {
+  initPromise = null;
+}
+
 export function initOnce() {
   if (initPromise) return initPromise;
   initPromise = (async () => {
