@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import React from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 import { sanitizeSettings } from '../lib/settings.js';
@@ -85,9 +86,27 @@ test('all main UI components SSR', async () => {
   check('Topbar renders title/actions', html.includes('Chat') && html.includes('Сохранить'));
 
   html = render(GroupNav, { groups: [{ id: 'main', icon: '⚙️', label: 'Основные' }], activeGroup: 'main', onOpen: noop });
-  check('GroupNav renders', html.includes('Основные'));
+  check('GroupNav renders', html.includes('Основные') && html.includes('class="group-nav"') && html.includes('group-btn active'));
   html = render(SectionNav, { tabs: [{ id: 'overview', label: 'Обзор' }], activeTab: 'overview', onSelect: noop });
-  check('SectionNav renders', html.includes('Обзор'));
+  check('SectionNav renders', html.includes('Обзор') && html.includes('class="section-nav"') && html.includes('section-btn active'));
+
+  // Единая геометрия основного и дополнительного меню (десктоп + мобильный).
+  const navCss = readFileSync(new URL('../app/styles/navigation.css', import.meta.url), 'utf8');
+  const respCss = readFileSync(new URL('../app/styles/responsive.css', import.meta.url), 'utf8');
+  check(
+    'menus share grid and width',
+    /\.group-nav,\s*\.section-nav\s*\{[^}]*grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\)[^}]*max-width:\s*680px/s.test(navCss) &&
+      !/auto-fill/.test(navCss)
+  );
+  check(
+    'menu buttons share size/typography',
+    /\.group-btn,\s*\.section-btn\s*\{[^}]*min-height:\s*48px[^}]*font-size:\s*13\.5px/s.test(navCss)
+  );
+  check(
+    'mobile menus share grid/button rules',
+    /\.group-nav,\s*\.section-nav\s*\{[^}]*grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\)[^}]*max-width:\s*none/s.test(respCss) &&
+      /\.group-btn,\s*\.section-btn\s*\{[^}]*min-height:\s*46px[^}]*font-size:\s*12px/s.test(respCss)
+  );
 
   html = render(AdminContent, {
     activeTab: 'overview', user: { global: true }, system, sysDraft, webhookBusy: false,

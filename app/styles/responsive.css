@@ -52,12 +52,9 @@
   .page-title {
     font-size: 18px;
   }
-  .group-nav {
-    padding: 12px calc(16px + env(safe-area-inset-right)) 0 calc(16px + env(safe-area-inset-left));
-    gap: 8px;
-  }
+  .group-nav,
   .section-nav {
-    padding: 10px calc(16px + env(safe-area-inset-right)) 0 calc(16px + env(safe-area-inset-left));
+    padding: 12px calc(16px + env(safe-area-inset-right)) 0 calc(16px + env(safe-area-inset-left));
     gap: 8px;
   }
   .content {
@@ -106,8 +103,8 @@
   .overview-btn {
     grid-area: overview;
     align-self: center;
-    padding: 8px 11px;
-    font-size: 13px;
+    padding: 10px 12px;
+    font-size: 14px;
   }
   .unsaved {
     margin-right: auto;
@@ -116,29 +113,23 @@
   .page-sub {
     max-width: 100%;
   }
-  .group-nav {
+  .group-nav,
+  .section-nav {
     grid-template-columns: repeat(3, minmax(0, 1fr));
     max-width: none;
     gap: 6px;
   }
-  .group-btn {
-    min-height: 42px;
+  .group-btn,
+  .section-btn {
+    min-height: 46px;
     padding: 8px 4px;
-    font-size: 12.5px;
+    font-size: 12px;
+    line-height: 1.15;
     gap: 4px;
     border-radius: 11px;
   }
-  .section-nav {
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 6px;
-  }
-  .section-btn {
-    min-height: 42px;
-    height: 100%;
-    padding: 7px 4px;
-    font-size: 12px;
-    line-height: 1.15;
-    border-radius: 10px;
+  .tab-icon {
+    font-size: 14px;
   }
   .stats-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
@@ -152,5 +143,17 @@
   }
   .login-card {
     padding: 28px 20px 22px;
+  }
+}
+
+@media (max-width: 380px) {
+  .group-btn,
+  .section-btn {
+    padding: 8px 3px;
+    font-size: 11px;
+    gap: 3px;
+  }
+  .tab-icon {
+    font-size: 13px;
   }
 }
