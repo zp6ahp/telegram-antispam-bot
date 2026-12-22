@@ -31,6 +31,7 @@ export async function GET(req) {
       ok: true,
       user: publicUser(session),
       canManageSystem: Boolean(session.global),
+      accessWarning: chats.some((c) => c.accessUnknown),
       chats: chats.map((c) => ({
         id: c.id,
         title: c.title,

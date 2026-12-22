@@ -26,6 +26,7 @@ const heartbeat = await import(lib('ads/cron-heartbeat.js'));
 const stopwords = await import(lib('moderation/text/stopwords.js'));
 const content = await import(lib('moderation/text/content.js'));
 const normalize = await import(lib('moderation/text/normalize.js'));
+const rateLimit = await import(lib('rate-limit.js'));
 
 let fails = 0;
 const check = (name, cond, extra = '') => {
@@ -193,6 +194,22 @@ test('unit helpers coverage', async () => {
   check('analyzeCaps', content.analyzeCaps('ВСЕ ЗАГЛАВНЫЕ БУКВЫ', { minLength: 5, percent: 75 }).hit === true && content.analyzeCaps('нормальный текст', { minLength: 5, percent: 75 }).hit === false);
   check('analyzeEmoji', content.analyzeEmoji('😀😀😀', { maxCount: 2 }).hit === true && content.analyzeEmoji('😀', { maxCount: 2 }).hit === false);
   check('isChannelForward', content.isChannelForward({ forward_origin: { type: 'channel' } }) === true && content.isChannelForward({ forward_origin: { type: 'user' } }) === false);
+
+  // rate-limit fail-closed option
+  const origFetch2 = globalThis.fetch;
+  try {
+    process.env.UPSTASH_REDIS_REST_URL = 'https://redis.test';
+    process.env.UPSTASH_REDIS_REST_TOKEN = 't';
+    process.env.RATE_LIMIT_FAIL_CLOSED = '1';
+    globalThis.fetch = async () => { throw new Error('redis down'); };
+    const lim = await rateLimit.getRateLimit('rl:test');
+    check('rate-limit: fail-closed on Redis error', lim === Number.MAX_SAFE_INTEGER, String(lim));
+  } finally {
+    delete process.env.UPSTASH_REDIS_REST_URL;
+    delete process.env.UPSTASH_REDIS_REST_TOKEN;
+    delete process.env.RATE_LIMIT_FAIL_CLOSED;
+    globalThis.fetch = origFetch2;
+  }
 
   console.log(fails ? `\n${fails} FAILED` : '\nALL UNIT TESTS PASSED');
   assert.equal(fails, 0, `${fails} checks failed`);

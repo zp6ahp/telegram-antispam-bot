@@ -277,8 +277,18 @@ test('improvements suite', async () => {
       if (cmd === 'GET') return { ok: true, status: 200, json: async () => [{ result: 'v' }] };
       return { ok: true, status: 200, json: async () => [{ result: 1 }] };
     };
+    let luaErr = null;
+    try {
+      await store.kvCompareAndDel('k', 'v');
+    } catch (error) {
+      luaErr = error;
+    }
+    check('redis: CAS forbidden when EVAL unsupported', luaErr?.code === 'REDIS_LUA_UNSUPPORTED', String(luaErr));
+    redisCmds = [];
+    process.env.ALLOW_REDIS_CAS_FALLBACK = '1';
     const fallbackRes = await store.kvCompareAndDel('k', 'v');
-    check('redis: fallback when EVAL unsupported', fallbackRes === 1 && redisCmds.some((c) => c[0] === 'GET') && redisCmds.some((c) => c[0] === 'DEL'), JSON.stringify(redisCmds));
+    delete process.env.ALLOW_REDIS_CAS_FALLBACK;
+    check('redis: explicit fallback when ALLOW_REDIS_CAS_FALLBACK=1', fallbackRes === 1 && redisCmds.some((c) => c[0] === 'GET') && redisCmds.some((c) => c[0] === 'DEL'), JSON.stringify(redisCmds));
   } finally {
     globalThis.fetch = origFetch;
     if (origUrl === undefined) delete process.env.UPSTASH_REDIS_REST_URL; else process.env.UPSTASH_REDIS_REST_URL = origUrl;
@@ -354,6 +364,7 @@ test('improvements suite', async () => {
   check('session: active cached', (await getSession(otherReq()))?.sid === otherSession.sid);
   await store.kvSet(`session:revoked:${otherSession.sid}`, '1', 60);
   check('session: cached active briefly after other-instance revoke', (await getSession(otherReq())) !== null);
+  check('session: fresh check sees other-instance revoke immediately', (await getSession(otherReq(), { fresh: true })) === null);
   await new Promise((resolve) => setTimeout(resolve, 1100));
   check('session: revoked after negative cache TTL', (await getSession(otherReq())) === null);
   delete process.env.ADMIN_IDS;

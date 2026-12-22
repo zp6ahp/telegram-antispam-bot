@@ -45,7 +45,7 @@ export async function GET(req) {
  * пустое значение = «не менять», в ответе и логах их значения не появляются.
  */
 export async function PUT(req) {
-  const { error, session } = await requireGlobalAdmin(req);
+  const { error, session } = await requireGlobalAdmin(req, undefined, { fresh: true });
   if (error) return error;
 
   const body = await readJsonBody(req);

@@ -94,10 +94,11 @@ app/
 app/styles/                   CSS-модули (base, buttons, forms, login, pwa, sidebar, topbar, navigation, ads, cards, logs, rules, responsive)
 components/
   AdminApp.js                 оболочка админки (логика вынесена в admin/useAdmin*.js)
-  admin/                      Sidebar, Topbar, Navigation, AdminMain, AdminContent, AdminAlerts, AdminFallback, AdminHeader, AdminToast, useSystemSettings, systemApi, useAdminAuth, useAdminChats, useAdminSave, useAdminNavigation
+  admin/                      Sidebar, Topbar, Navigation, AdminMain, AdminContent, AdminAlerts, AdminFallback, AdminHeader, AdminToast, useSystemSettings, systemApi, useAdminAuth, useAdminChats, useChatActions, useAdminSave, useAdminNavigation
   settings/                   карточки и вкладки настроек чата (СТОП, Новички, Правила, Предупреждения)
-  system/                     карточки раздела «Бот и доступ» (токен, секреты, cron, WebhookCard/WebhookStatus, доступ)
-  ads/                        AdsTab, AdEditor, AdCard, FormattedTextEditor, useAds, useAdActions, adsApi, adsFormat
+  setup/                      SetupForm для мастера первого запуска
+  system/                     карточки раздела «Бот и доступ» (токен, секреты, CronCard/useCronStatus, WebhookCard/WebhookStatus, доступ)
+  ads/                        AdsTab, AdEditor, AdCard, FormattedTextEditor, formatText, useAds, useAdActions, adsApi, adsFormat
   OverviewTab.js, LogsTab.js, LoginScreen.js, SetupScreen.js, ui.js, PwaRegister.js
 public/
   manifest.webmanifest        манифест PWA (иконка на домашнем экране, standalone-режим)
@@ -123,7 +124,7 @@ lib/
   ads/delivery.js, deletions.js, manual-send.js, runner.js  отправка, очередь удалений, ручная отправка, cron
   auth.js                     фасад: lib/auth/{session,telegram,access,secrets}
   telegram.js                 фасад: lib/telegram/{api,member-cache,permissions}
-  webhook-setup.js            фасад: lib/webhook-setup/{api,apply}
+  webhook-setup.js            фасад: lib/webhook-setup/{constants,api,apply}
   store.js                    фасад: lib/store/{memory,redis,primitives→kv/cas/scan/sets,locks,json}
   chatdata.js                 фасад: lib/chatdata/{info,remove,migrate,chat-keys,ad-deletions,stats,logs,warns}
   settings.js                 фасад: lib/settings/{constants,sanitize}
@@ -427,6 +428,9 @@ Create cronjob → URL выше → Schedule «Every 1 minute» → метод G
 | `FIRST_RUN_PASSWORD` | ⬜ / ✅ production | Код первого входа в мастер `/admin` (имеет приоритет над `SETUP_SECRET`). В production обязателен; в development/test по умолчанию `2468` |
 | `SETUP_SECRET` | ⬜ рекомендуется | Секрет для `/api/setup` и `/api/cron`, а также код первого входа, если `FIRST_RUN_PASSWORD` не задан |
 | `ALLOW_DEFAULT_FIRST_RUN_CODE` | ⬜ только dev/test | `1` разрешает код первого входа `2468` вне development/test (не рекомендуется в production) |
+| `SESSION_REVOKE_CACHE_TTL_MS` | ⬜ | TTL негативного кэша отозванных сессий в мс (по умолчанию 1000, 0 — проверять Redis каждый раз) |
+| `RATE_LIMIT_FAIL_CLOSED` | ⬜ | `1` — при недоступности Redis блокировать login/setup (иначе локальный memory-fallback) |
+| `ALLOW_REDIS_CAS_FALLBACK` | ⬜ | `1` — разрешить неатомарный fallback CAS при отсутствии Lua EVAL (по умолчанию запрещён) |
 | `BOT_TOKEN` | ⬜ fallback | Токен бота; в панели имеет приоритет значение, сохранённое в панели |
 | `TELEGRAM_WEBHOOK_SECRET` | ⬜ fallback | Секрет вебхука; при первичной настройке переиспользуется и сохраняется в панели |
 | `ADMIN_IDS` | ⬜ fallback | ID глобальных администраторов; список из панели заменяет переменную |
@@ -482,7 +486,7 @@ npm run dev                    # http://localhost:3000/admin — мастер п
 
 Проверка сборки: `npm run build`.
 Проверка кода и тесты: `npm run lint`, `npm test`, `npm run test:coverage` (автотесты лежат в `tests/` и запускаются
-через встроенный `node --test`; CI — `.github/workflows/ci.yml` с порогом покрытия).
+через встроенный `node --test` + JSX-loader; покрытие включает `components/**`; CI — `.github/workflows/ci.yml` с порогами 75/65/70).
 
 ## Безопасность
 

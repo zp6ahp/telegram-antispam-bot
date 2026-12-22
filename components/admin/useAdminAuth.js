@@ -15,6 +15,7 @@ export default function useAdminAuth({ showToast, loadSystem, clearSystem, onNoC
   const [notices, setNotices] = useState([]);
   const [setupRequired, setSetupRequired] = useState(false);
   const [setupCodeConfigured, setSetupCodeConfigured] = useState(true);
+  const [accessWarning, setAccessWarning] = useState(false);
   const [showLoginForm, setShowLoginForm] = useState(false);
 
   async function loadMe(preferredChatId = null) {
@@ -29,6 +30,7 @@ export default function useAdminAuth({ showToast, loadSystem, clearSystem, onNoC
         setShowLoginForm(false);
         setSetupRequired(Boolean(data.setupRequired));
         setSetupCodeConfigured(data.setupCodeConfigured !== false);
+        setAccessWarning(false);
         setPhase('login');
         if (!data.setupRequired) {
           setNotices((prev) => (prev.length ? prev : [data.error || 'Не авторизован.']));
@@ -46,6 +48,7 @@ export default function useAdminAuth({ showToast, loadSystem, clearSystem, onNoC
       setChats(list);
       setSetupRequired(false);
       setSetupCodeConfigured(true);
+      setAccessWarning(Boolean(data.accessWarning));
       setShowLoginForm(false);
       if (data.user.global) await loadSystem();
       else clearSystem();
@@ -138,6 +141,7 @@ export default function useAdminAuth({ showToast, loadSystem, clearSystem, onNoC
     setNotices,
     setupRequired,
     setupCodeConfigured,
+    accessWarning,
     showLoginForm,
     setShowLoginForm,
     loadMe,

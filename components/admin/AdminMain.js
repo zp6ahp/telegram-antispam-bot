@@ -39,6 +39,7 @@ export default function AdminMain({
   onOverview,
   notices,
   onDismissNotices,
+  accessWarning,
   chatsCount,
   onOpenSystem,
 }) {
@@ -61,7 +62,7 @@ export default function AdminMain({
         onOverview={onOverview}
       />
 
-      <AdminAlerts notices={notices} onDismissNotices={onDismissNotices} chatData={chatData} user={user} />
+      <AdminAlerts notices={notices} onDismissNotices={onDismissNotices} chatData={chatData} user={user} accessWarning={accessWarning} />
 
       {renderTabs ? (
         <>

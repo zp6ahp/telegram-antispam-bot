@@ -8,7 +8,7 @@ export const dynamic = 'force-dynamic';
 
 /** Применить вебхук с текущими сохранёнными настройками (токен + секрет вебхука). */
 export async function POST(req) {
-  const { error } = await requireGlobalAdmin(req, 'Действие доступно только администраторам бота.');
+  const { error } = await requireGlobalAdmin(req, 'Действие доступно только администраторам бота.', { fresh: true });
   if (error) return error;
 
   const config = await getConfig();

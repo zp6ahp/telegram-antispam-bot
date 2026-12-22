@@ -14,7 +14,7 @@
     "start": "next start",
     "setup": "node scripts/set-webhook.mjs",
     "test": "node --experimental-loader ./tests/jsx-loader.mjs --test tests/",
-    "test:coverage": "node --experimental-loader ./tests/jsx-loader.mjs --experimental-test-coverage --test-coverage-exclude=components/** --test-coverage-exclude=tests/** --test-coverage-lines=80 --test-coverage-branches=65 --test-coverage-functions=75 --test tests/",
+    "test:coverage": "node --experimental-loader ./tests/jsx-loader.mjs --experimental-test-coverage --test-coverage-lines=75 --test-coverage-branches=65 --test-coverage-functions=70 --test tests/",
     "lint": "node scripts/check-scope.cjs"
   },
   "dependencies": {
@@ -22,5 +22,9 @@
     "next": "16.5.3",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
+  },
+  "devDependencies": {
+    "@testing-library/react": "^16.3.3",
+    "jsdom": "^31.3.0"
   }
 }

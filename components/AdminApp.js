@@ -46,6 +46,7 @@ export default function AdminApp() {
     setNotices,
     setupRequired,
     setupCodeConfigured,
+    accessWarning,
     showLoginForm,
     setShowLoginForm,
     loadMe,
@@ -187,6 +188,7 @@ export default function AdminApp() {
         onOverview={() => setTab('overview')}
         notices={notices}
         onDismissNotices={() => setNotices([])}
+        accessWarning={accessWarning}
         chatsCount={chats.length}
         onOpenSystem={() => setTab('system')}
       />

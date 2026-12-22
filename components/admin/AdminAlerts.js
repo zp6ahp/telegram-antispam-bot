@@ -1,6 +1,6 @@
 'use client';
 
-export default function AdminAlerts({ notices, onDismissNotices, chatData, user }) {
+export default function AdminAlerts({ notices, onDismissNotices, chatData, user, accessWarning = false }) {
   return (
     <>
       {notices.length > 0 && (
@@ -10,6 +10,17 @@ export default function AdminAlerts({ notices, onDismissNotices, chatData, user 
             <button type="button" className="alert-close" onClick={onDismissNotices}>
               ✕
             </button>
+          </div>
+        </div>
+      )}
+
+      {accessWarning && (
+        <div className="page-alert">
+          <div className="alert alert-warn">
+            <span>
+              ⚠️ Не удалось проверить права администратора в некоторых чатах (Telegram API временно
+              недоступен). Показаны чаты, где права уже были подтверждены; попробуйте обновить позже.
+            </span>
           </div>
         </div>
       )}

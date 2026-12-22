@@ -1,56 +1,16 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useState } from 'react';
 import { Card } from '../ui';
 import { formatAgo, formatDateTime } from './shared';
+import useCronStatus from './useCronStatus';
 
 export default function CronCard({ initialCron, serverNow, appUrl }) {
   const [copiedCron, setCopiedCron] = useState(false);
-  const [cronInfo, setCronInfo] = useState(initialCron || null);
-  const [cronBusy, setCronBusy] = useState(false);
-  const [cronError, setCronError] = useState('');
-  const [nowTick, setNowTick] = useState(Date.now());
-  const serverOffsetRef = useRef(0);
-
-  useEffect(() => {
-    if (initialCron) setCronInfo(initialCron);
-    if (serverNow) serverOffsetRef.current = serverNow - Date.now();
-  }, [initialCron, serverNow]);
-
-  const refreshCron = async () => {
-    setCronBusy(true);
-    try {
-      const res = await fetch('/api/admin/system/cron', { cache: 'no-store' });
-      const data = await res.json().catch(() => ({}));
-      if (res.ok && data.ok) {
-        setCronInfo(data.cron || null);
-        setCronError('');
-        if (data.serverNow) serverOffsetRef.current = data.serverNow - Date.now();
-        setNowTick(Date.now());
-      } else {
-        setCronError(data.error || `Не удалось обновить статус cron (HTTP ${res.status}).`);
-      }
-    } catch {
-      setCronError('Ошибка сети при обновлении статуса cron.');
-    } finally {
-      setCronBusy(false);
-    }
-  };
-
-  useEffect(() => {
-    const tick = setInterval(() => setNowTick(Date.now()), 5000);
-    const poll = setInterval(() => {
-      if (typeof document !== 'undefined' && document.hidden) return;
-      refreshCron();
-    }, 15000);
-    return () => {
-      clearInterval(tick);
-      clearInterval(poll);
-    };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  const currentServerNow = nowTick + serverOffsetRef.current;
+  const { cronInfo, cronBusy, cronError, currentServerNow, refreshCron } = useCronStatus({
+    initialCron,
+    serverNow,
+  });
   const cronElapsed = cronInfo?.at ? Math.max(0, currentServerNow - cronInfo.at) : null;
   const cronStale = cronElapsed !== null && cronElapsed > 150000;
   const cronTone = !cronInfo?.at ? 'warn' : cronInfo.ok === false || cronStale ? 'danger' : 'ok';
