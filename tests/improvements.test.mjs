@@ -299,6 +299,10 @@ test('improvements suite', async () => {
   const expSettings = sanitizeSettings({ captcha: { failAction: 'none' } });
   const processed1 = await captcha.processExpiredCaptchas({ api: expApi, chatId: expChat, chatTitle: 'C', settings: expSettings });
   check('captcha expiry: failed restore keeps record', processed1 === 0 && Boolean((await store.getJSON(`captchas:${expChat}`, {}))['9005']), JSON.stringify(await store.getJSON(`captchas:${expChat}`, {})));
+  const expMapAfterFail = await store.getJSON(`captchas:${expChat}`, {});
+  check('captcha expiry: failed restore sets backoff', Boolean(expMapAfterFail['9005']?.retryAfter && expMapAfterFail['9005']?.attempts === 1), JSON.stringify(expMapAfterFail));
+  if (expMapAfterFail['9005']) expMapAfterFail['9005'].retryAfter = 0;
+  await store.setJSON(`captchas:${expChat}`, expMapAfterFail);
   restoreOk = true;
   const processed2 = await captcha.processExpiredCaptchas({ api: expApi, chatId: expChat, chatTitle: 'C', settings: expSettings });
   check('captcha expiry: retry succeeds and removes record', processed2 === 1 && !(await store.getJSON(`captchas:${expChat}`, {}))['9005']);
@@ -335,6 +339,16 @@ test('improvements suite', async () => {
   const legacyCookie = serializeSessionCookie({ uid: 123456, name: 'Admin', via: 'telegram', av: 1, exp: Date.now() + 60000 }).split(';')[0];
   const legacyReq = new Request('https://example.test/api', { headers: { cookie: legacyCookie } });
   check('session: legacy cookie without sid rejected', (await getSession(legacyReq)) === null);
+
+  // Отзыв из другого инстанса: локальный негативный кэш живёт не дольше 1 секунды.
+  const otherSession = makeSession({ uid: 123456, name: 'Admin', via: 'telegram', authVersion: 1 });
+  const otherCookie = serializeSessionCookie(otherSession).split(';')[0];
+  const otherReq = () => new Request('https://example.test/api', { headers: { cookie: otherCookie } });
+  check('session: active cached', (await getSession(otherReq()))?.sid === otherSession.sid);
+  await store.kvSet(`session:revoked:${otherSession.sid}`, '1', 60);
+  check('session: cached active briefly after other-instance revoke', (await getSession(otherReq())) !== null);
+  await new Promise((resolve) => setTimeout(resolve, 1100));
+  check('session: revoked after negative cache TTL', (await getSession(otherReq())) === null);
   delete process.env.ADMIN_IDS;
 
   // --- production setup code requirement ---

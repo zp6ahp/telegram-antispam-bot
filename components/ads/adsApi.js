@@ -1,4 +1,4 @@
-import { adToPayload, draftToPayload } from './adsFormat';
+import { adToPayload, draftToPayload } from './adsFormat.js';
 
 async function request(url, options) {
   try {

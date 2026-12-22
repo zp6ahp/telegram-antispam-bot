@@ -4,7 +4,8 @@ import { useCallback, useEffect, useState } from 'react';
 import LoginScreen from './LoginScreen';
 import SetupScreen from './SetupScreen';
 import Sidebar from './admin/Sidebar';
-import Topbar from './admin/Topbar';
+import AdminHeader from './admin/AdminHeader';
+import AdminToast from './admin/AdminToast';
 import { GroupNav, SectionNav } from './admin/Navigation';
 import AdminContent from './admin/AdminContent';
 import AdminAlerts from './admin/AdminAlerts';
@@ -159,24 +160,22 @@ export default function AdminApp() {
       />
 
       <main className="main">
-        <div className="head-wrap">
-          <Topbar
-            activeTab={activeTab}
-            onSystemTab={onSystemTab}
-            chatData={chatData}
-            noChats={noChats}
-            user={user}
-            dirty={dirty}
-            saving={saving}
-            showChatChrome={showChatChrome}
-            renderTabs={renderTabs}
-            onOpenSidebar={() => setSidebarOpen(true)}
-            onRemoveInactive={removeInactiveChat}
-            onReset={resetChanges}
-            onSave={save}
-            onOverview={() => setTab('overview')}
-          />
-        </div>
+        <AdminHeader
+          activeTab={activeTab}
+          onSystemTab={onSystemTab}
+          chatData={chatData}
+          noChats={noChats}
+          user={user}
+          dirty={dirty}
+          saving={saving}
+          showChatChrome={showChatChrome}
+          renderTabs={renderTabs}
+          onOpenSidebar={() => setSidebarOpen(true)}
+          onRemoveInactive={removeInactiveChat}
+          onReset={resetChanges}
+          onSave={save}
+          onOverview={() => setTab('overview')}
+        />
 
         <AdminAlerts notices={notices} onDismissNotices={() => setNotices([])} chatData={chatData} user={user} />
 
@@ -210,11 +209,7 @@ export default function AdminApp() {
         )}
       </main>
 
-      {toast && (
-        <div className={`toast toast-${toast.kind}`} role="status">
-          {toast.message}
-        </div>
-      )}
+      <AdminToast toast={toast} />
     </div>
   );
 }

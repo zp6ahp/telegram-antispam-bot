@@ -1,4 +1,4 @@
-import { formatDateTime as formatDateTimeBase } from '@/lib/format';
+import { formatDateTime as formatDateTimeBase } from '../../lib/format.js';
 
 export const WEEKDAYS = [
   { v: 1, l: 'Пн' },

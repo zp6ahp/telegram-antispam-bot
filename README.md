@@ -94,10 +94,10 @@ app/
 app/styles/                   CSS-модули (base, buttons, forms, login, pwa, sidebar, topbar, navigation, ads, cards, logs, rules, responsive)
 components/
   AdminApp.js                 оболочка админки (логика вынесена в admin/useAdmin*.js)
-  admin/                      Sidebar, Topbar, Navigation, AdminContent, AdminAlerts, AdminFallback, useSystemSettings, systemApi, useAdminAuth, useAdminChats, useAdminSave, useAdminNavigation
+  admin/                      Sidebar, Topbar, Navigation, AdminContent, AdminAlerts, AdminFallback, AdminHeader, AdminToast, useSystemSettings, systemApi, useAdminAuth, useAdminChats, useAdminSave, useAdminNavigation
   settings/                   карточки и вкладки настроек чата (СТОП, Новички, Правила, Предупреждения)
   system/                     карточки раздела «Бот и доступ» (токен, секреты, cron, WebhookCard/WebhookStatus, доступ)
-  ads/                        AdsTab, AdEditor, AdCard, FormattedTextEditor, useAds, adsApi, adsFormat
+  ads/                        AdsTab, AdEditor, AdCard, FormattedTextEditor, useAds, useAdActions, adsApi, adsFormat
   OverviewTab.js, LogsTab.js, LoginScreen.js, SetupScreen.js, ui.js, PwaRegister.js
 public/
   manifest.webmanifest        манифест PWA (иконка на домашнем экране, standalone-режим)
@@ -112,7 +112,7 @@ lib/
   rate-limit.js               IP-адрес и счётчики попыток для login/setup
   setup/                      validation.js и complete.js для первичной настройки
   bot.js                      точка входа getBot/handleUpdate
-  bot/                        join, events/ (captcha-callback, chat-lifecycle, member-join, messages), messages/ (migration, channel-sender, sandbox), helpers/ (targets, replies, panel, actions), commands/ (general, help, info, reports, warnings, moderation→punish+message-actions)
+  bot/                        join, events/ (captcha-callback, chat-lifecycle, member-join, messages), messages/ (migration, channel-sender, sandbox), helpers/ (targets, replies, panel, actions), commands/ (general, help, info, reports, warnings, moderation→punish→ban/mute, message-actions)
   moderation.js               фасад: lib/moderation/{text-analysis,punishments,warnings,filters,apply-violation,event-log}
   moderation/text/            normalize, links, stopwords, content
   captcha.js                  фасад: lib/captcha/{store,create,callback,expiry,cleanup} + welcome.js
@@ -124,8 +124,8 @@ lib/
   auth.js                     фасад: lib/auth/{session,telegram,access,secrets}
   telegram.js                 фасад: lib/telegram/{api,member-cache,permissions}
   webhook-setup.js            фасад: lib/webhook-setup/{api,apply}
-  store.js                    фасад: lib/store/{memory,redis,primitives,locks,json}
-  chatdata.js                 фасад: lib/chatdata/{info,migration,ad-deletions,stats,logs,warns}
+  store.js                    фасад: lib/store/{memory,redis,primitives→kv/cas/scan/sets,locks,json}
+  chatdata.js                 фасад: lib/chatdata/{info,remove,migrate,chat-keys,ad-deletions,stats,logs,warns}
   settings.js                 фасад: lib/settings/{constants,sanitize}
   settings/sanitize.js        фасад: primitives, normalize, sanitize-settings, merge
   stats.js                    статистика чата и дневные счётчики
@@ -426,6 +426,7 @@ Create cronjob → URL выше → Schedule «Every 1 minute» → метод G
 | `CONFIG_ENCRYPTION_KEY` | ⬜ | Ключ шифрования секретов (AES-256-GCM). Если не задан — выводится из `SESSION_SECRET`, затем из токена Redis REST |
 | `FIRST_RUN_PASSWORD` | ⬜ / ✅ production | Код первого входа в мастер `/admin` (имеет приоритет над `SETUP_SECRET`). В production обязателен; в development/test по умолчанию `2468` |
 | `SETUP_SECRET` | ⬜ рекомендуется | Секрет для `/api/setup` и `/api/cron`, а также код первого входа, если `FIRST_RUN_PASSWORD` не задан |
+| `ALLOW_DEFAULT_FIRST_RUN_CODE` | ⬜ только dev/test | `1` разрешает код первого входа `2468` вне development/test (не рекомендуется в production) |
 | `BOT_TOKEN` | ⬜ fallback | Токен бота; в панели имеет приоритет значение, сохранённое в панели |
 | `TELEGRAM_WEBHOOK_SECRET` | ⬜ fallback | Секрет вебхука; при первичной настройке переиспользуется и сохраняется в панели |
 | `ADMIN_IDS` | ⬜ fallback | ID глобальных администраторов; список из панели заменяет переменную |

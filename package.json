@@ -14,7 +14,7 @@
     "start": "next start",
     "setup": "node scripts/set-webhook.mjs",
     "test": "node --test tests/",
-    "test:coverage": "node --experimental-test-coverage --test-coverage-lines=65 --test-coverage-branches=60 --test-coverage-functions=60 --test tests/",
+    "test:coverage": "node --experimental-test-coverage --test-coverage-lines=80 --test-coverage-branches=65 --test-coverage-functions=75 --test tests/",
     "lint": "node scripts/check-scope.cjs"
   },
   "dependencies": {

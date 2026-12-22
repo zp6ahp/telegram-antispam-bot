@@ -22,6 +22,10 @@ export default function SetupScreen({ onDone, onSwitchToLogin, setupCodeConfigur
       setError('Пароли не совпадают.');
       return;
     }
+    if (!setupCodeConfigured) {
+      setError('Код первого входа не настроен в окружении.');
+      return;
+    }
     if (!setupCode.trim()) {
       setError('Введите код первого входа.');
       return;
@@ -153,7 +157,7 @@ export default function SetupScreen({ onDone, onSwitchToLogin, setupCodeConfigur
 
           {error && <div className="alert alert-error">{error}</div>}
 
-          <button className="btn btn-primary btn-block" type="submit" disabled={busy || !password || !confirm}>
+          <button className="btn btn-primary btn-block" type="submit" disabled={busy || !password || !confirm || !setupCodeConfigured}>
             {busy ? 'Настройка…' : 'Завершить настройку'}
           </button>
         </form>
