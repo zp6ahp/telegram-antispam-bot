@@ -3,6 +3,7 @@ import { requireSession, parseChatId, NO_STORE } from '@/lib/api-auth';
 import { canManageChat } from '@/lib/auth';
 import { getChatInfo, getSettings, saveSettings, getStats, getLogs, removeChat } from '@/lib/chatdata';
 import { readJsonBody } from '@/lib/http';
+import { releasePendingCaptchaUsers } from '@/lib/captcha/cleanup';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -88,6 +89,11 @@ export async function DELETE(req, { params }) {
     return NextResponse.json({ ok: false, error: 'Чат не найден.' }, { status: 404, headers: NO_STORE });
   }
   try {
+    try {
+      await releasePendingCaptchaUsers(chatId);
+    } catch (error) {
+      console.warn('[chats] release captcha users failed:', error?.message || error);
+    }
     await removeChat(chatId);
     return NextResponse.json({ ok: true, removed: Number(chatId) }, { headers: NO_STORE });
   } catch (err) {

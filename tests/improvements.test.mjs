@@ -230,7 +230,71 @@ test('improvements suite', async () => {
   await store.kvSet('ads:lock', 'busy', 30);
   const busy = await ads.sendAdNow(okApi, -8400, onceAd.id);
   await store.kvDel('ads:lock');
-  check('ads: manual send respects cron lock', busy.ok === false && /другой запуск|несколько секунд/i.test(busy.error || ''), JSON.stringify(busy));
+  check('ads: manual send respects cron lock', busy.ok === false && busy.busy === true && /несколько секунд/i.test(busy.error || ''), JSON.stringify(busy));
+
+  // --- token-safe locks ---
+  await store.kvSet('test:lockkey', 'tokenA', 30);
+  check('lock: wrong token does not delete', (await store.kvCompareAndDel('test:lockkey', 'tokenB')) === 0 && (await store.kvGet('test:lockkey')) === 'tokenA');
+  check('lock: right token deletes', (await store.kvCompareAndDel('test:lockkey', 'tokenA')) === 1 && (await store.kvGet('test:lockkey')) === null);
+  await store.kvSet('test:lockkey', 'tokenA', 30);
+  check('lock: wrong token does not extend', (await store.kvCompareAndExpire('test:lockkey', 'tokenB', 100)) === 0);
+  check('lock: right token extends', (await store.kvCompareAndExpire('test:lockkey', 'tokenA', 100)) === 1);
+  await store.kvDel('test:lockkey');
+
+  // --- expired captcha: failAction none keeps record on restore failure ---
+  const expChat = -8500;
+  await store.setJSON(`captchas:${expChat}`, { 9005: { exp: Date.now() - 1000, messageId: 55, name: 'U' } });
+  let restoreOk = false;
+  const expApi = {
+    getChat: async () => ({ permissions: { can_send_messages: true } }),
+    restrictChatMember: async () => { if (!restoreOk) throw new Error('CHAT_ADMIN_REQUIRED'); return true; },
+    deleteMessage: async () => true,
+  };
+  const expSettings = sanitizeSettings({ captcha: { failAction: 'none' } });
+  const processed1 = await captcha.processExpiredCaptchas({ api: expApi, chatId: expChat, chatTitle: 'C', settings: expSettings });
+  check('captcha expiry: failed restore keeps record', processed1 === 0 && Boolean((await store.getJSON(`captchas:${expChat}`, {}))['9005']), JSON.stringify(await store.getJSON(`captchas:${expChat}`, {})));
+  restoreOk = true;
+  const processed2 = await captcha.processExpiredCaptchas({ api: expApi, chatId: expChat, chatTitle: 'C', settings: expSettings });
+  check('captcha expiry: retry succeeds and removes record', processed2 === 1 && !(await store.getJSON(`captchas:${expChat}`, {}))['9005']);
+
+  await store.setJSON(`captchas:${expChat}`, { 9006: { exp: Date.now() + 60000, mode: 'button', opts: ['ok'], ans: 0, messageId: 56, name: 'U', createdAt: Date.now() } });
+  await chatdata.saveSettings(expChat, { enabled: false, captcha: { enabled: false } });
+  const disCb = await captcha.handleCaptchaCallback({ api: expApi, chatId: expChat, chatTitle: 'C', user: { id: 9006, is_bot: false, first_name: 'U' }, data: 'cap:9006:0' });
+  check('captcha callback: disabled captcha does not punish', disCb.alert === false && !(await store.getJSON(`captchas:${expChat}`, {}))['9006'], JSON.stringify(disCb));
+
+  // --- session revocation ---
+  const { makeSession, serializeSessionCookie, getSession, revokeSession } = await import(lib('auth.js'));
+  process.env.ADMIN_IDS = '123456';
+  const session = makeSession({ uid: 123456, name: 'Admin', via: 'telegram', authVersion: 1 });
+  const cookie = serializeSessionCookie(session).split(';')[0];
+  const mkReq = () => new Request('https://example.test/api', { headers: { cookie } });
+  const s1 = await getSession(mkReq());
+  check('session: valid before revoke', s1 && s1.uid === 123456 && s1.sid === session.sid, JSON.stringify(s1));
+  await revokeSession(session);
+  const s2 = await getSession(mkReq());
+  check('session: revoked after logout', s2 === null);
+  delete process.env.ADMIN_IDS;
+
+  // --- production setup code requirement ---
+  const { validateSetupInput } = await import(lib('setup/validation.js'));
+  const prevNodeEnv = process.env.NODE_ENV;
+  const prevFirst = process.env.FIRST_RUN_PASSWORD;
+  delete process.env.FIRST_RUN_PASSWORD;
+  delete process.env.FIRST_RUN_PIN;
+  delete process.env.SETUP_SECRET;
+  delete process.env.CRON_SECRET;
+  process.env.NODE_ENV = 'production';
+  const setupRes = await validateSetupInput({ setupCode: '2468', password: 'password123', adminIds: '' });
+  check('setup: default 2468 disabled in production', setupRes.ok === false && setupRes.status === 403, JSON.stringify(setupRes));
+  process.env.NODE_ENV = prevNodeEnv;
+  if (prevFirst !== undefined) process.env.FIRST_RUN_PASSWORD = prevFirst;
+
+  // --- member cache unknown exempt ---
+  globalThis.__asbApi = { getChatMember: async () => { throw new Error('network down'); } };
+  globalThis.__asbApiToken = '123:test';
+  await store.kvDel('member:-8600:777');
+  const exemptUnknown = await telegram.isExempt(sanitizeSettings({ exemptAdmins: true }), -8600, 777);
+  check('member cache: unknown status exempts from moderation when exemptAdmins', exemptUnknown === true);
 
   console.log(fails ? `\n${fails} FAILED` : '\nALL IMPROVEMENT TESTS PASSED');
   assert.equal(fails, 0, `${fails} checks failed`);

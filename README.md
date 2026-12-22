@@ -17,7 +17,7 @@ Vercel. Токен бота работает «только на запись»:
   пароль входа задаются во вкладке «Бот и доступ». Токен проверяется через `getMe`,
   шифруется (AES-256-GCM) и после сохранения не отображается нигде.
 - **Первичный запуск под кодом** — мастер настройки на `/admin` сначала запрашивает
-  **код первого входа** (по умолчанию `2468`) и только после него создаёт пароль
+  **код первого входа** (локально по умолчанию `2468`; в production требуется `FIRST_RUN_PASSWORD`/`SETUP_SECRET`) и только после него создаёт пароль
   администратора; токен бота можно вставить сразу, и вебхук настроится автоматически.
   Захват панели двумя одновременными запросами исключён (атомарный `SET NX` в Redis).
 - **Фильтр ссылок** — `http(s)://`, домены без протокола, `www.`, инвайт-ссылки
@@ -91,38 +91,39 @@ app/
     admin/system/…            метаданные системы, сохранение секретов, вебхук
   admin/page.js               страница админки
   rules/[chatId]/page.js      публичная страница правил чата
-app/styles/                   CSS-модули (base, buttons, forms, shell, ads, cards, logs, rules, responsive)
+app/styles/                   CSS-модули (base, buttons, forms, login, pwa, sidebar, topbar, navigation, ads, cards, logs, rules, responsive)
 components/
   AdminApp.js                 оболочка админки (логика вынесена в admin/useAdmin*.js)
-  admin/                      Sidebar, Topbar, Navigation, AdminContent, useSystemSettings, useAdminAuth, useAdminChats, useAdminSave, useAdminNavigation
+  admin/                      Sidebar, Topbar, Navigation, AdminContent, AdminAlerts, AdminFallback, useSystemSettings, useAdminAuth, useAdminChats, useAdminSave, useAdminNavigation
   settings/                   карточки и вкладки настроек чата (СТОП, Новички, Правила, Предупреждения)
   system/                     карточки раздела «Бот и доступ» (токен, секреты, cron, вебхук, доступ)
-  ads/                        AdsTab, AdEditor, AdCard, FormattedTextEditor, useAds, adsFormat
+  ads/                        AdsTab, AdEditor, AdCard, FormattedTextEditor, useAds, adsApi, adsFormat
   OverviewTab.js, LogsTab.js, LoginScreen.js, SetupScreen.js, ui.js, PwaRegister.js
 public/
   manifest.webmanifest        манифест PWA (иконка на домашнем экране, standalone-режим)
   sw.js                       service worker (оболочка и статика; API не кэширует)
   icons/                      иконки 192/512/maskable/apple-touch-icon
 lib/
-  config.js                   фасад: lib/config/{env,validation,crypto} (env, AES-256-GCM, scrypt, валидация)
-  runtime-config.js           фасад: lib/runtime-config/{doc,effective,setup}
+  config.js                   фасад: lib/config/{env,validation,crypto,password} (env, AES-256-GCM, scrypt, валидация)
+  runtime-config.js           фасад: lib/runtime-config/{doc,effective,public-info,setup}
   http.js                     NO_STORE и безопасное чтение JSON-тела запросов
   api-auth.js                 общие проверки API
   system-service.js           фасад: lib/system-service/{patch,webhook}
   rate-limit.js               IP-адрес и счётчики попыток для login/setup
   setup/                      validation.js и complete.js для первичной настройки
   bot.js                      точка входа getBot/handleUpdate
-  bot/                        join, events, messages/ (migration, channel-sender, sandbox), helpers/ (targets, replies, panel, actions), commands/ (general, help, info, reports, warnings, moderation)
+  bot/                        join, events, messages/ (migration, channel-sender, sandbox), helpers/ (targets, replies, panel, actions), commands/ (general, help, info, reports, warnings, moderation→punish+message-actions)
   moderation.js               фасад: lib/moderation/{text-analysis,punishments,warnings,filters,apply-violation,event-log}
   moderation/text/            normalize, links, stopwords, content
-  captcha.js                  фасад: lib/captcha/{store,create,callback,expiry} + welcome.js
+  captcha.js                  фасад: lib/captcha/{store,create,callback,expiry,cleanup} + welcome.js
   spamdb.js                   фасад: lib/spamdb/{clients,cache,check}
-  sandbox.js                  песочница новичков: trust-записи, проверки сообщений и bio
+  sandbox.js                  фасад: lib/sandbox/{trust,analyze}
   ads.js                      фасад: lib/ads/{schedule,repository,sender,lock,keys,cron-heartbeat}
   ads/time.js, validation.js  расписание/таймзоны и валидация рекламных постов
   ads/delivery.js, deletions.js, manual-send.js, runner.js  отправка, очередь удалений, ручная отправка, cron
   auth.js                     фасад: lib/auth/{session,telegram,access,secrets}
-  telegram.js                 Telegram API, права, кэш участников
+  telegram.js                 фасад: lib/telegram/{api,member-cache,permissions}
+  webhook-setup.js            фасад: lib/webhook-setup/{api,apply}
   store.js                    фасад: lib/store/{memory,redis,primitives,locks,json}
   chatdata.js                 фасад: lib/chatdata/{info,migration,stats,logs,warns}
   settings.js                 фасад: lib/settings/{constants,sanitize}
@@ -163,7 +164,7 @@ tests/                        автотесты node --test (npm test)
    | Переменная | Обязательно | Описание |
    | --- | --- | --- |
    | `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | ✅ | Или `KV_REST_API_URL` / `KV_REST_API_TOKEN` от Vercel KV |
-   | `FIRST_RUN_PASSWORD` | ⬜ рекомендуется | Код первого входа в мастер `/admin`. По умолчанию `2468`; задайте свой, чтобы код по умолчанию не действовал |
+   | `FIRST_RUN_PASSWORD` | ⬜ / ✅ production | Код первого входа в мастер `/admin`. В production обязателен (иначе мастер отключён); локально по умолчанию `2468` |
    | `SETUP_SECRET` | ⬜ рекомендуется | Секрет для `/api/setup`, `/api/cron`; также используется как код первого входа, если не задан `FIRST_RUN_PASSWORD` |
    | `CONFIG_ENCRYPTION_KEY` | ⬜ | Отдельный ключ шифрования секретов в Redis (если не задан — выводится из `SESSION_SECRET` / токена Redis REST) |
 
@@ -179,7 +180,7 @@ tests/                        автотесты node --test (npm test)
 Откройте `https://<ваш-домен>/admin`.
 
 - Если панель ещё не настроена, появится мастер **«Первый запуск»**:
-  1. Введите **код первого входа** — по умолчанию **`2468`**. Код можно заменить
+  1. Введите **код первого входа** — локально по умолчанию **`2468`** (в production задайте `FIRST_RUN_PASSWORD`/`SETUP_SECRET`, иначе мастер отключён). Код можно заменить
      переменной окружения `FIRST_RUN_PASSWORD` (или `SETUP_SECRET`/`CRON_SECRET`):
      приоритет `FIRST_RUN_PASSWORD` → `SETUP_SECRET` → `2468`. Если в окружении задан
      `FIRST_RUN_PASSWORD`/`SETUP_SECRET`, значение `2468` не действует.
@@ -188,7 +189,7 @@ tests/                        автотесты node --test (npm test)
      зашифрованном виде, а вебхук настроится автоматически (если адрес приложения HTTPS).
 - После настройки мастер закрывается навсегда: повторный вызов `/api/setup/init`
   возвращает `409`, а два одновременных запроса не могут оба создать владельца.
-- ⚠️ **Важно про безопасность:** код `2468` зашит в репозитории и описан в документации,
+- ⚠️ **Важно про безопасность:** в production код по умолчанию отключён; локальный `2468` описан в документации,
   поэтому он защищает только от случайного первого посетителя, но не от того, кто знает
   код. Для реальной защиты задайте свой `FIRST_RUN_PASSWORD` (или `SETUP_SECRET`) в
   переменных окружения Vercel, либо завершите настройку сразу после деплоя. Альтернатива
@@ -423,7 +424,7 @@ Create cronjob → URL выше → Schedule «Every 1 minute» → метод G
 | `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | ✅ | Upstash Redis REST — хранилище конфигурации и данных |
 | `KV_REST_API_URL` / `KV_REST_API_TOKEN` | ✅ (альтернатива) | Переменные интеграции Vercel KV |
 | `CONFIG_ENCRYPTION_KEY` | ⬜ | Ключ шифрования секретов (AES-256-GCM). Если не задан — выводится из `SESSION_SECRET`, затем из токена Redis REST |
-| `FIRST_RUN_PASSWORD` | ⬜ рекомендуется | Код первого входа в мастер `/admin` (имеет приоритет над `SETUP_SECRET`). По умолчанию `2468` |
+| `FIRST_RUN_PASSWORD` | ⬜ / ✅ production | Код первого входа в мастер `/admin` (имеет приоритет над `SETUP_SECRET`). В production обязателен; локально по умолчанию `2468` |
 | `SETUP_SECRET` | ⬜ рекомендуется | Секрет для `/api/setup` и `/api/cron`, а также код первого входа, если `FIRST_RUN_PASSWORD` не задан |
 | `BOT_TOKEN` | ⬜ fallback | Токен бота; в панели имеет приоритет значение, сохранённое в панели |
 | `TELEGRAM_WEBHOOK_SECRET` | ⬜ fallback | Секрет вебхука; при первичной настройке переиспользуется и сохраняется в панели |
@@ -479,8 +480,8 @@ npm run dev                    # http://localhost:3000/admin — мастер п
 из панели (Redis), если они там сохранены, иначе из переменных окружения.
 
 Проверка сборки: `npm run build`.
-Проверка кода и тесты: `npm run lint`, `npm test` (автотесты лежат в `tests/` и запускаются
-через встроенный `node --test`; CI — `.github/workflows/ci.yml`).
+Проверка кода и тесты: `npm run lint`, `npm test`, `npm run test:coverage` (автотесты лежат в `tests/` и запускаются
+через встроенный `node --test`; CI — `.github/workflows/ci.yml` с порогом покрытия).
 
 ## Безопасность
 
@@ -499,24 +500,24 @@ npm run dev                    # http://localhost:3000/admin — мастер п
   увеличивает версию авторизации (`av`) — все остальные cookie-сессии сразу сгорают,
   текущая перевыпускается. Вход по паролю ограничен 10 неудачными попытками за 10 минут.
 - **Сессии.** Подписанная HMAC (ключ из HKDF) cookie `HttpOnly; SameSite=Lax; Secure`
-  на 7 дней. Права `global` и доступ к чатам не берутся из cookie, а вычисляются на
+  на 7 дней; logout отзывает конкретную сессию через `sid`-denylist в Redis. Права `global` и доступ к чатам не берутся из cookie, а вычисляются на
   каждом запросе по текущей конфигурации и Telegram API — удаление из `ADMIN_IDS` или
   понижение в чате действует немедленно.
 - **Mini App.** `initData` проверяется по HMAC-SHA256 с ключом, производным от
   `BOT_TOKEN`, и сроку `auth_date` (24 часа). Одноразовые ссылки с токенами не
   используются — токен доступа не попадает в URL и историю.
 - **Первичная настройка.** Мастер защищён кодом первого входа: `FIRST_RUN_PASSWORD` →
-  `SETUP_SECRET`/`CRON_SECRET` → значение по умолчанию `2468`. Проверка кода выполняется
+  `SETUP_SECRET`/`CRON_SECRET` → локально значение по умолчанию `2468` (в production требуется явный env-код). Проверка кода выполняется
   за постоянное время до создания владельца. Ключ конфигурации занимается атомарно
   (`SET NX`), поэтому владельцем может стать только один запрос; мастер доступен только
   пока нет ни одного способа входа; повторный вызов возвращает `409`. Число попыток
-  ограничено (20 за 10 минут с IP). Код `2468` опубликован в репозитории и защищает
+  ограничено (20 за 10 минут с IP). В production код `2468` отключён; локальный код опубликован и защищает
   только от случайного посетителя — для реальной защиты переопределите его переменной
   окружения или завершите настройку сразу после деплоя.
 - **Вебхук.** Секрет вебхука обязателен для применения; каждый входящий запрос сверяется
   с ним за постоянное время. Если секрет не настроен, `/api/webhook` отвечает 503 и не
   обрабатывает обновления (fail-closed). Для `/api/setup` и `/api/cron` используется
-  секрет настройки (или секрет вебхука).
+  секрет настройки (или секрет вебхука). Предпочтительный способ передачи — `Authorization: Bearer <secret>`; `?secret=` поддержан для совместимости с cron-job.org.
 - **Валидация.** `appUrl` — только `http(s)` без логина/пароля; токен — по формату и
   через `getMe`; секреты — `[A-Za-z0-9_-]{8,256}`; ID администраторов — строго числовые.
   Все ответы API отдаются с `Cache-Control: no-store`.
@@ -527,8 +528,8 @@ npm run dev                    # http://localhost:3000/admin — мастер п
 
 | Проблема | Что проверить |
 | --- | --- |
-| При открытии `/admin` мастер первого запуска | Панель ещё не настроена. Введите код первого входа: по умолчанию `2468`, либо `FIRST_RUN_PASSWORD`/`SETUP_SECRET` из env, если они заданы. Если панель уже настроили с другого устройства — нажмите «Войти с паролем» |
-| Мастер не принимает `2468` | В переменных окружения задан `FIRST_RUN_PASSWORD`, `SETUP_SECRET` или `CRON_SECRET` — действует он. Либо панель уже настроена |
+| При открытии `/admin` мастер первого запуска | Панель ещё не настроена. Введите код первого входа: `FIRST_RUN_PASSWORD`/`SETUP_SECRET` из env (в production обязателен; локально по умолчанию `2468`). Если панель уже настроили с другого устройства — нажмите «Войти с паролем» |
+| Мастер не принимает `2468` | В production код по умолчанию отключён — задайте `FIRST_RUN_PASSWORD`/`SETUP_SECRET`. Либо панель уже настроена |
 | Забыли пароль администратора | Войдите через Telegram (`/admin` в боте, если ваш ID в `ADMIN_IDS` и токен задан) и задайте новый пароль в «Бот и доступ», либо задайте `ADMIN_PASSWORD` в env |
 | Не удаётся войти по паролю | В панели задан пароль — действует только он (env `ADMIN_PASSWORD` игнорируется). Проверьте HTTPS (cookie `Secure`), лимит попыток (10 за 10 минут) |
 | Бот не реагирует на сообщения | Токен задан в панели? Privacy mode выключен (`/setprivacy`) или бот админ? Вебхук применён (статус в «Бот и доступ»)? |

@@ -23,7 +23,7 @@ export async function POST(req) {
     if (!result.ok) {
       return NextResponse.json(
         { ok: false, error: result.error || 'Не удалось отправить пост.', ad: result.ad },
-        { status: 400, headers: NO_STORE }
+        { status: result.busy ? 409 : 400, headers: NO_STORE }
       );
     }
     return NextResponse.json({ ok: true, ad: result.ad }, { headers: NO_STORE });

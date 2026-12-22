@@ -8,6 +8,7 @@ export default function CronCard({ initialCron, serverNow, appUrl }) {
   const [copiedCron, setCopiedCron] = useState(false);
   const [cronInfo, setCronInfo] = useState(initialCron || null);
   const [cronBusy, setCronBusy] = useState(false);
+  const [cronError, setCronError] = useState('');
   const [nowTick, setNowTick] = useState(Date.now());
   const serverOffsetRef = useRef(0);
 
@@ -23,11 +24,14 @@ export default function CronCard({ initialCron, serverNow, appUrl }) {
       const data = await res.json().catch(() => ({}));
       if (res.ok && data.ok) {
         setCronInfo(data.cron || null);
+        setCronError('');
         if (data.serverNow) serverOffsetRef.current = data.serverNow - Date.now();
         setNowTick(Date.now());
+      } else {
+        setCronError(data.error || `Не удалось обновить статус cron (HTTP ${res.status}).`);
       }
     } catch {
-      /* ignore */
+      setCronError('Ошибка сети при обновлении статуса cron.');
     } finally {
       setCronBusy(false);
     }
@@ -104,6 +108,7 @@ export default function CronCard({ initialCron, serverNow, appUrl }) {
           </div>
         ) : null}
         {cronInfo?.error ? <div className="ad-error">Ошибка: {cronInfo.error}</div> : null}
+        {cronError ? <div className="alert alert-warn">{cronError}</div> : null}
         {cronStale ? (
           <div className="alert alert-warn">
             Крон не отстучался дольше 2,5 минут. Проверьте, что задание в cron-job.org включено,

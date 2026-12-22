@@ -56,10 +56,9 @@ export default function SetupScreen({ onDone, onSwitchToLogin }) {
         </p>
 
         <div className="alert alert-warn">
-          ⚠️ Код первого входа по умолчанию — <code>2468</code>, он описан в документации. Чтобы
-          посторонний не смог им воспользоваться, задайте свой код через{' '}
-          <code>FIRST_RUN_PASSWORD</code> (или <code>SETUP_SECRET</code>) в переменных окружения и
-          завершите настройку сразу после деплоя.
+          ⚠️ В production код по умолчанию отключён — задайте <code>FIRST_RUN_PASSWORD</code> (или{' '}
+          <code>SETUP_SECRET</code>) в переменных окружения. Локально по умолчанию используется{' '}
+          <code>2468</code>.
         </div>
 
         <form onSubmit={submit} className="login-form">
@@ -138,8 +137,8 @@ export default function SetupScreen({ onDone, onSwitchToLogin }) {
             autoComplete="off"
           />
           <div className="field-hint">
-            По умолчанию — <code>2468</code> (если не задана переменная окружения{' '}
-            <code>FIRST_RUN_PASSWORD</code> или <code>SETUP_SECRET</code>). Код действует только до
+            Локально по умолчанию — <code>2468</code>; в production требуется{' '}
+            <code>FIRST_RUN_PASSWORD</code> или <code>SETUP_SECRET</code>. Код действует только до
             завершения первичной настройки.
           </div>
 

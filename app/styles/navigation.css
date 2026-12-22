@@ -1,0 +1,99 @@
+.group-nav {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  width: 100%;
+  max-width: 540px;
+  padding: 14px calc(28px + env(safe-area-inset-right)) 0 calc(28px + env(safe-area-inset-left));
+}
+.group-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  min-width: 0;
+  min-height: 44px;
+  padding: 10px 10px;
+  border-radius: 13px;
+  border: 1px solid var(--border-strong);
+  background: rgba(148, 163, 184, 0.07);
+  color: #dbe6fa;
+  font-weight: 700;
+  font-size: 14px;
+  line-height: 1.2;
+  cursor: pointer;
+  white-space: nowrap;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease,
+    box-shadow 0.15s ease,
+    transform 0.1s ease;
+}
+.group-btn:hover {
+  background: rgba(148, 163, 184, 0.14);
+  color: #fff;
+}
+.group-btn:active {
+  transform: translateY(1px);
+}
+.group-btn.active {
+  background: linear-gradient(135deg, rgba(79, 140, 255, 0.32), rgba(124, 92, 255, 0.24));
+  border-color: rgba(124, 160, 255, 0.65);
+  color: #fff;
+  box-shadow:
+    0 8px 22px rgba(79, 140, 255, 0.22),
+    inset 0 0 0 1px rgba(79, 140, 255, 0.25);
+}
+.section-nav {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 8px;
+  width: 100%;
+  max-width: 1240px;
+  padding: 10px calc(28px + env(safe-area-inset-right)) 0 calc(28px + env(safe-area-inset-left));
+}
+.section-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  width: 100%;
+  padding: 9px 10px;
+  border-radius: 11px;
+  border: 1px solid var(--border);
+  background: rgba(148, 163, 184, 0.06);
+  color: #c6d4ee;
+  font-weight: 600;
+  font-size: 13.5px;
+  line-height: 1.2;
+  text-align: center;
+  min-height: 40px;
+  cursor: pointer;
+  transition:
+    background 0.15s ease,
+    border-color 0.15s ease,
+    color 0.15s ease,
+    box-shadow 0.15s ease,
+    transform 0.1s ease;
+}
+.section-btn:hover {
+  background: rgba(148, 163, 184, 0.13);
+  border-color: var(--border-strong);
+  color: #fff;
+}
+.section-btn:active {
+  transform: translateY(1px);
+}
+.section-btn.active {
+  background: linear-gradient(135deg, rgba(79, 140, 255, 0.28), rgba(124, 92, 255, 0.18));
+  border-color: rgba(124, 160, 255, 0.6);
+  color: #fff;
+  box-shadow:
+    0 6px 18px rgba(79, 140, 255, 0.18),
+    inset 0 0 0 1px rgba(79, 140, 255, 0.2);
+}
+.tab-icon {
+  font-size: 15px;
+  line-height: 1;
+}

@@ -1,7 +1,14 @@
 'use client';
 
 import { useCallback, useEffect, useState } from 'react';
-import { adToPayload, draftToPayload, makeDraft } from './adsFormat';
+import { makeDraft } from './adsFormat';
+import {
+  fetchAds,
+  saveAdRequest,
+  toggleAdRequest,
+  sendAdRequest,
+  deleteAdRequest,
+} from './adsApi';
 
 export default function useAds(chatId) {
   const [ads, setAds] = useState([]);
@@ -14,20 +21,19 @@ export default function useAds(chatId) {
   const load = useCallback(async () => {
     if (!chatId) return;
     setLoading(true);
-    try {
-      const res = await fetch(`/api/admin/ads?chatId=${chatId}`, { cache: 'no-store' });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok || !data.ok) {
-        setNotice({ kind: 'error', text: data.error || 'Не удалось загрузить рекламные посты.' });
-        setAds([]);
-        return;
-      }
-      setAds(Array.isArray(data.ads) ? data.ads : []);
-    } catch {
-      setNotice({ kind: 'error', text: 'Ошибка сети при загрузке рекламных постов.' });
-    } finally {
-      setLoading(false);
+    const result = await fetchAds(chatId);
+    if (!result.ok) {
+      setNotice({
+        kind: 'error',
+        text: result.network
+          ? 'Ошибка сети при загрузке рекламных постов.'
+          : result.data.error || 'Не удалось загрузить рекламные посты.',
+      });
+      setAds([]);
+    } else {
+      setAds(Array.isArray(result.data.ads) ? result.data.ads : []);
     }
+    setLoading(false);
   }, [chatId]);
 
   useEffect(() => {
@@ -62,21 +68,19 @@ export default function useAds(chatId) {
     }
     setSaving(true);
     try {
-      const res = await fetch('/api/admin/ads', {
-        method: draft.id ? 'PUT' : 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(draftToPayload(draft, chatId)),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok || !data.ok) {
-        setNotice({ kind: 'error', text: data.error || 'Не удалось сохранить пост.' });
+      const result = await saveAdRequest(draft, chatId);
+      if (!result.ok) {
+        setNotice({
+          kind: 'error',
+          text: result.network
+            ? 'Ошибка сети при сохранении.'
+            : result.data.error || 'Не удалось сохранить пост.',
+        });
         return;
       }
       setDraft(null);
       setNotice({ kind: 'ok', text: draft.id ? 'Пост обновлён.' : 'Пост создан.' });
       await load();
-    } catch {
-      setNotice({ kind: 'error', text: 'Ошибка сети при сохранении.' });
     } finally {
       setSaving(false);
     }
@@ -86,19 +90,17 @@ export default function useAds(chatId) {
     if (busyId) return;
     setBusyId(ad.id);
     try {
-      const res = await fetch('/api/admin/ads', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(adToPayload(ad, chatId, { enabled: !(ad.enabled !== false) })),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok || !data.ok) {
-        setNotice({ kind: 'error', text: data.error || 'Не удалось изменить статус поста.' });
+      const result = await toggleAdRequest(ad, chatId);
+      if (!result.ok) {
+        setNotice({
+          kind: 'error',
+          text: result.network
+            ? 'Ошибка сети.'
+            : result.data.error || 'Не удалось изменить статус поста.',
+        });
         return;
       }
       await load();
-    } catch {
-      setNotice({ kind: 'error', text: 'Ошибка сети.' });
     } finally {
       setBusyId('');
     }
@@ -108,21 +110,19 @@ export default function useAds(chatId) {
     if (busyId) return;
     setBusyId(ad.id);
     try {
-      const res = await fetch('/api/admin/ads/send', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ chatId, id: ad.id }),
-      });
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok || !data.ok) {
-        setNotice({ kind: 'error', text: data.error || 'Не удалось отправить пост.' });
+      const result = await sendAdRequest(chatId, ad.id);
+      if (!result.ok) {
+        setNotice({
+          kind: 'error',
+          text: result.network
+            ? 'Ошибка сети при отправке.'
+            : result.data.error || 'Не удалось отправить пост.',
+        });
         await load();
         return;
       }
       setNotice({ kind: 'ok', text: `Пост «${ad.name || 'Без названия'}» отправлен в чат.` });
       await load();
-    } catch {
-      setNotice({ kind: 'error', text: 'Ошибка сети при отправке.' });
     } finally {
       setBusyId('');
     }
@@ -133,19 +133,18 @@ export default function useAds(chatId) {
     if (!window.confirm(`Удалить рекламный пост «${ad.name || 'Без названия'}»?`)) return;
     setBusyId(ad.id);
     try {
-      const res = await fetch(
-        `/api/admin/ads?chatId=${chatId}&id=${encodeURIComponent(ad.id)}`,
-        { method: 'DELETE' }
-      );
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok || !data.ok) {
-        setNotice({ kind: 'error', text: data.error || 'Не удалось удалить пост.' });
+      const result = await deleteAdRequest(chatId, ad.id);
+      if (!result.ok) {
+        setNotice({
+          kind: 'error',
+          text: result.network
+            ? 'Ошибка сети при удалении.'
+            : result.data.error || 'Не удалось удалить пост.',
+        });
         return;
       }
       setNotice({ kind: 'ok', text: 'Пост удалён.' });
       await load();
-    } catch {
-      setNotice({ kind: 'error', text: 'Ошибка сети при удалении.' });
     } finally {
       setBusyId('');
     }

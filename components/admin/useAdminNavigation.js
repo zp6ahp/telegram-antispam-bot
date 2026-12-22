@@ -12,7 +12,6 @@ export default function useAdminNavigation({ tab, user }) {
   const groupTabs = activeGroup ? visibleTabs.filter((t) => t.group === activeGroup) : [];
 
   return {
-    visibleTabs,
     visibleGroups,
     activeTab,
     activeGroup,

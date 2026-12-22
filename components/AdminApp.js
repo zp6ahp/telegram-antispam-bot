@@ -7,7 +7,8 @@ import Sidebar from './admin/Sidebar';
 import Topbar from './admin/Topbar';
 import { GroupNav, SectionNav } from './admin/Navigation';
 import AdminContent from './admin/AdminContent';
-import NoChatsBlock from './admin/NoChatsBlock';
+import AdminAlerts from './admin/AdminAlerts';
+import AdminFallback from './admin/AdminFallback';
 import useSystemSettings from './admin/useSystemSettings';
 import useAdminAuth from './admin/useAdminAuth';
 import useAdminChats from './admin/useAdminChats';
@@ -172,30 +173,7 @@ export default function AdminApp() {
           />
         </div>
 
-        {notices.length > 0 && (
-          <div className="page-alert">
-            <div className="alert alert-warn">
-              <span>{notices[0]}</span>
-              <button type="button" className="alert-close" onClick={() => setNotices([])}>
-                ✕
-              </button>
-            </div>
-          </div>
-        )}
-
-        {chatData && chatData.info.active === false && (
-          <div className="page-alert">
-            <div className="alert alert-warn">
-              <span>
-                ⚠️ Бот сейчас не находится в этом чате. Обычно так бывает после превращения группы
-                в супергруппу: у чата сменился ID, и актуальная запись — в списке слева (ID вида{' '}
-                <code>-100…</code>). Настройки, статистика и журнал уже перенесены в актуальный
-                чат; эту старую запись можно удалить
-                {user?.global ? ' кнопкой «Удалить из списка» вверху справа' : ''}.
-              </span>
-            </div>
-          </div>
-        )}
+        <AdminAlerts notices={notices} onDismissNotices={() => setNotices([])} chatData={chatData} user={user} />
 
         {renderTabs ? (
           <>
@@ -222,22 +200,8 @@ export default function AdminApp() {
               onRefreshChat={refreshChat}
             />
           </>
-        ) : chatLoading ? (
-          <div className="loading-block">
-            <div className="spinner" />
-            <span>Загрузка чата…</span>
-          </div>
-        ) : !chats.length ? (
-          <div className="content">
-            <NoChatsBlock onOpenSystem={() => setTab('system')} />
-          </div>
         ) : (
-          <div className="content">
-            <div className="empty-block">
-              <h2>Выберите чат</h2>
-              <p>Выберите чат в меню слева, чтобы настроить фильтры и посмотреть статистику.</p>
-            </div>
-          </div>
+          <AdminFallback loading={chatLoading} chatsCount={chats.length} onOpenSystem={() => setTab('system')} />
         )}
       </main>
 

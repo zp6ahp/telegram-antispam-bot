@@ -9,6 +9,8 @@ export const dynamic = 'force-dynamic';
 
 const GLOBAL_ONLY = 'Рекламой могут управлять только глобальные администраторы бота.';
 
+const adsErrorStatus = (err) => (err?.code === 'ADS_BUSY' ? 409 : 500);
+
 export async function GET(req) {
   const { error } = await requireGlobalAdmin(req, GLOBAL_ONLY);
   if (error) return error;
@@ -55,7 +57,7 @@ export async function POST(req) {
   } catch (err) {
     return NextResponse.json(
       { ok: false, error: `Не удалось сохранить пост: ${err?.message || err}` },
-      { status: 500, headers: NO_STORE }
+      { status: adsErrorStatus(err), headers: NO_STORE }
     );
   }
 }
@@ -85,7 +87,7 @@ export async function PUT(req) {
   } catch (err) {
     return NextResponse.json(
       { ok: false, error: `Не удалось сохранить пост: ${err?.message || err}` },
-      { status: 500, headers: NO_STORE }
+      { status: adsErrorStatus(err), headers: NO_STORE }
     );
   }
 }
@@ -113,7 +115,7 @@ export async function DELETE(req) {
   } catch (err) {
     return NextResponse.json(
       { ok: false, error: `Не удалось удалить пост: ${err?.message || err}` },
-      { status: 500, headers: NO_STORE }
+      { status: adsErrorStatus(err), headers: NO_STORE }
     );
   }
 }
