@@ -14,6 +14,58 @@ function sourceLabel(source) {
   return SOURCE_LABELS[source] || SOURCE_LABELS.none;
 }
 
+/**
+ * Поле секрета с кнопками «Показать/Скрыть» и «Копировать».
+ * Работает только с текущим значением формы (черновиком): сохранённые секреты
+ * сервер в панель не возвращает, поэтому после сохранения поле очищается.
+ */
+function SecretInput({ name, value, onChange, placeholder }) {
+  const [show, setShow] = useState(false);
+  const [copied, setCopied] = useState(false);
+  const copy = async () => {
+    if (!value) return;
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    } catch {
+      /* ignore */
+    }
+  };
+  return (
+    <>
+      <input
+        className="input mono"
+        type={show ? 'text' : 'password'}
+        name={name}
+        value={value}
+        onChange={(e) => onChange(e.target.value)}
+        placeholder={placeholder}
+        autoComplete="new-password"
+        spellCheck={false}
+      />
+      <button
+        type="button"
+        className="btn btn-ghost btn-sm"
+        onClick={() => setShow((v) => !v)}
+        disabled={!value}
+        title={show ? 'Скрыть' : 'Показать'}
+        aria-label={show ? 'Скрыть' : 'Показать'}
+      >
+        {show ? '🙈' : '👁'}
+      </button>
+      <button
+        type="button"
+        className="btn btn-ghost btn-sm"
+        onClick={copy}
+        disabled={!value}
+      >
+        {copied ? 'Скопировано ✓' : 'Копировать'}
+      </button>
+    </>
+  );
+}
+
 function formatDateTime(ts) {
   try {
     return new Date(ts).toLocaleString('ru-RU', {
@@ -152,26 +204,24 @@ export default function SystemTab({
           label="Токен бота (только для записи)"
           hint="После сохранения поле всегда пустое: токен нельзя посмотреть или получить через API. Пустое поле — оставить текущий токен. Новый токен проверяется через getMe перед сохранением."
         >
-          <input
-            className="input mono"
-            type="password"
+        <div className="input-row">
+          <SecretInput
             name="bot-token"
             value={sysDraft.botToken}
-            onChange={(e) => setSysField('botToken', e.target.value)}
+            onChange={(v) => setSysField('botToken', v)}
             placeholder={
               bot.botTokenSet
                 ? 'Сохранён и скрыт — введите новый, чтобы заменить'
                 : '123456789:AA…'
             }
-            autoComplete="new-password"
-            spellCheck={false}
           />
+        </div>
         </Field>
       </Card>
 
       <Card
         title="🔐 Секреты"
-        subtitle="Секрет вебхука проверяет, что запросы приходят от Telegram. Секрет настройки защищает /api/setup, /api/cron и /api/cron/ads."
+        subtitle="Секрет вебхука проверяет, что запросы приходят от Telegram. Секрет настройки защищает /api/setup, /api/cron и /api/cron/ads. Сгенерированный секрет можно показать/скопировать кнопками до нажатия «Сохранить» — после сохранения он больше не показывается."
       >
         <Field
           label="Секрет вебхука Telegram"
@@ -194,15 +244,11 @@ export default function SystemTab({
             </span>
           </div>
           <div className="input-row">
-            <input
-              className="input mono"
-              type="password"
+            <SecretInput
               name="webhook-secret"
               value={sysDraft.webhookSecret}
-              onChange={(e) => setSysField('webhookSecret', e.target.value)}
+              onChange={(v) => setSysField('webhookSecret', v)}
               placeholder={ws.set ? 'Скрыт — введите новый, чтобы заменить' : 'Сгенерируйте секрет'}
-              autoComplete="new-password"
-              spellCheck={false}
             />
             <button
               type="button"
@@ -235,15 +281,11 @@ export default function SystemTab({
             </span>
           </div>
           <div className="input-row">
-            <input
-              className="input mono"
-              type="password"
+            <SecretInput
               name="setup-secret"
               value={sysDraft.setupSecret}
-              onChange={(e) => setSysField('setupSecret', e.target.value)}
+              onChange={(v) => setSysField('setupSecret', v)}
               placeholder={ss.set ? 'Скрыт — введите новый, чтобы заменить' : 'Необязательно'}
-              autoComplete="new-password"
-              spellCheck={false}
             />
             <button
               type="button"
@@ -266,16 +308,14 @@ export default function SystemTab({
               {sourceLabel(cas.source)}
             </span>
           </div>
-          <input
-            className="input mono"
-            type="password"
-            name="cas-api-key"
-            value={sysDraft.casApiKey}
-            onChange={(e) => setSysField('casApiKey', e.target.value)}
-            placeholder={cas.keySet ? 'Скрыт — введите новый, чтобы заменить' : 'Ключ Combot API (необязательно)'}
-            autoComplete="new-password"
-            spellCheck={false}
-          />
+          <div className="input-row">
+            <SecretInput
+              name="cas-api-key"
+              value={sysDraft.casApiKey}
+              onChange={(v) => setSysField('casApiKey', v)}
+              placeholder={cas.keySet ? 'Скрыт — введите новый, чтобы заменить' : 'Ключ Combot API (необязательно)'}
+            />
+          </div>
         </Field>
       </Card>
 
