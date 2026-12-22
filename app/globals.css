@@ -313,6 +313,10 @@ select {
   color: var(--muted-2);
   line-height: 1.45;
 }
+.hint-lead {
+  color: #c9d8f2;
+  font-weight: 500;
+}
 
 .toggle {
   display: flex;

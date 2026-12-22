@@ -297,18 +297,6 @@ export default function AdsTab({ chatId, chatTitle }) {
     }
   };
 
-  const cronUrl =
-    (typeof window !== 'undefined' ? window.location.origin : '') + '/api/cron/ads';
-
-  const copyCronUrl = async () => {
-    try {
-      await navigator.clipboard.writeText(cronUrl);
-      setNotice({ kind: 'ok', text: 'URL cron-запроса скопирован (секрет добавьте сами: ?secret=…).' });
-    } catch {
-      setNotice({ kind: 'error', text: 'Не удалось скопировать — скопируйте URL вручную.' });
-    }
-  };
-
   return (
     <div className="stack">
       {notice && (
@@ -323,29 +311,8 @@ export default function AdsTab({ chatId, chatTitle }) {
       )}
 
       <Card
-        title="⏰ Автозапуск по расписанию (cron)"
-        subtitle="Vercel — serverless, поэтому расписание запускает внешний cron-запрос к защищённому эндпоинту. Без него посты по расписанию не отправляются (кнопка «Отправить сейчас» работает всегда)."
-      >
-        <div className="field">
-          <div className="field-label">URL для cron (cron-job.org, каждую минуту)</div>
-          <div className="code-row">
-            <code>{cronUrl}?secret=ВАШ_СЕКРЕТ</code>
-            <button type="button" className="btn btn-ghost btn-sm" onClick={copyCronUrl}>
-              Копировать URL
-            </button>
-          </div>
-          <div className="field-hint">
-            Вместо <code>ВАШ_СЕКРЕТ</code> подставьте секрет настройки из «Основные → Бот и доступ →
-            Секреты → Секрет настройки и cron» (если он не задан — используется секрет вебхука).
-            В cron-job.org создайте задание: URL выше, интервал «каждую минуту», метод GET. Эндпоинт
-            вернёт JSON вида <code>{'{'}"ok":true,"sent":0,"deleted":0{'}'}</code>.
-          </div>
-        </div>
-      </Card>
-
-      <Card
         title="📣 Рекламные посты"
-        subtitle={`Посты от имени бота в чате «${chatTitle || 'выбранный чат'}». Расписание, кнопка, закрепление и автоудаление — в каждом посте.`}
+        subtitle={`Посты от имени бота в чате «${chatTitle || 'выбранный чат'}». Расписание, кнопка, закрепление и автоудаление — в каждом посте. Автозапуск по расписанию настраивается в «Основные → Бот и доступ → Cron».`}
         actions={
           <button
             type="button"

@@ -1,5 +1,6 @@
 'use client';
 
+import { useState } from 'react';
 import { Card, Field, TextInput, TextArea } from './ui';
 
 const SOURCE_LABELS = {
@@ -95,6 +96,20 @@ export default function SystemTab({
   const cas = system.cas || {};
   const pwd = system.password || {};
   const adminCount = system.adminIds?.length || 0;
+  const [copiedCron, setCopiedCron] = useState(false);
+  const baseUrl = (
+    system.appUrl || (typeof window !== 'undefined' ? window.location.origin : '')
+  ).replace(/\/+$/, '');
+  const cronUrl = `${baseUrl}/api/cron/ads`;
+  const copyCronUrl = async () => {
+    try {
+      await navigator.clipboard.writeText(cronUrl);
+      setCopiedCron(true);
+      setTimeout(() => setCopiedCron(false), 2000);
+    } catch {
+      /* ignore */
+    }
+  };
 
   return (
     <div className="stack">
@@ -156,11 +171,19 @@ export default function SystemTab({
 
       <Card
         title="🔐 Секреты"
-        subtitle="Секрет вебхука проверяет, что запросы приходят от Telegram. Секрет настройки защищает /api/setup и /api/cron."
+        subtitle="Секрет вебхука проверяет, что запросы приходят от Telegram. Секрет настройки защищает /api/setup, /api/cron и /api/cron/ads."
       >
         <Field
           label="Секрет вебхука Telegram"
-          hint="8–256 символов: латиница, цифры, «_» и «-». Генерируется автоматически при первичной настройке. После изменения сохраните настройки — вебхук будет применён заново."
+          hint={
+            <>
+              <span className="hint-lead">
+                Проверяет, что запросы приходят от Telegram, а не от чужих. Менять не нужно.
+              </span>{' '}
+              8–256 символов: латиница, цифры, «_» и «-». Генерируется автоматически при первичной
+              настройке. После изменения сохраните настройки — вебхук будет применён заново.
+            </>
+          }
         >
           <div className="status-line">
             <span className={`pill pill-${ws.set ? 'ok' : 'warn'}`}>
@@ -193,7 +216,15 @@ export default function SystemTab({
 
         <Field
           label="Секрет настройки и cron (SETUP_SECRET)"
-          hint="Используется для /api/setup?secret=… и /api/cron?secret=…. Если не задан — применяется секрет вебхука."
+          hint={
+            <>
+              <span className="hint-lead">
+                Пароль для cron-ссылок (реклама по расписанию). Если пусто — берётся секрет вебхука.
+              </span>{' '}
+              Технически: /api/setup?secret=…, /api/cron?secret=…, /api/cron/ads?secret=… (также
+              подходит заголовок Authorization: Bearer).
+            </>
+          }
         >
           <div className="status-line">
             <span className={`pill pill-${ss.set ? 'ok' : 'warn'}`}>
@@ -246,6 +277,27 @@ export default function SystemTab({
             spellCheck={false}
           />
         </Field>
+      </Card>
+
+      <Card
+        title="⏰ Cron"
+        subtitle="Автозапуск рекламных постов по расписанию и их автоудаления через внешний cron (cron-job.org). Без него расписание не отправляется, а кнопка «Отправить сейчас» в разделе «Реклама» работает всегда."
+      >
+        <div className="field">
+          <div className="field-label">URL для cron (cron-job.org, каждую минуту)</div>
+          <div className="code-row">
+            <code>{cronUrl}?secret=ВАШ_СЕКРЕТ</code>
+            <button type="button" className="btn btn-ghost btn-sm" onClick={copyCronUrl}>
+              {copiedCron ? 'Скопировано ✓' : 'Копировать URL'}
+            </button>
+          </div>
+          <div className="field-hint">
+            Вместо <code>ВАШ_СЕКРЕТ</code> подставьте значение поля «Секрет настройки и cron» выше
+            (если оно не задано — используется секрет вебхука). В cron-job.org создайте задание: URL
+            выше, интервал «каждую минуту», метод GET. Эндпоинт вернёт JSON вида{' '}
+            <code>{'{'}"ok":true,"sent":0,"deleted":0{'}'}</code>.
+          </div>
+        </div>
       </Card>
 
       <Card
