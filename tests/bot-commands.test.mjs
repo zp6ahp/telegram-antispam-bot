@@ -200,6 +200,72 @@ test('bot commands and lifecycle events', async () => {
     check('/resetwarns clears warnings', (await chatdata.getWarns(chatId, 2222, 14)).length === 0 && sentTexts().some((t) => /Все предупреждения сняты/.test(t)));
   }
 
+  // /id, /rules без текста, /setrules без текста
+  {
+    const chatId = -9107;
+    await chatdata.saveSettings(chatId, { rules: { text: '' } });
+    apiCalls.length = 0;
+    await commands.get('id')(makeCtx({ chatId, replyTo: { from: { id: 5555, username: 'who' } } }));
+    check('/id returns chat/user/replied ids', sentTexts().some((t) => t.includes(String(chatId)) && t.includes('5555') && t.includes('@who')), JSON.stringify(apiCalls));
+
+    apiCalls.length = 0;
+    await commands.get('rules')(makeCtx({ chatId }));
+    check('/rules handles empty rules', sentTexts().some((t) => /не заданы/.test(t)));
+
+    apiCalls.length = 0;
+    await commands.get('setrules')(makeCtx({ chatId, match: '' }));
+    check('/setrules without text shows hint', sentTexts().some((t) => /Напишите текст правил/.test(t)));
+  }
+
+  // /purge, /del, /pin, /unpin — error/edge ветки
+  {
+    const chatId = -9108;
+    apiCalls.length = 0;
+    await commands.get('purge')(makeCtx({ chatId }));
+    check('/purge without reply shows hint', sentTexts().some((t) => /Ответьте на сообщение/.test(t)));
+
+    apiCalls.length = 0;
+    await commands.get('purge')(makeCtx({ chatId, msgId: 105, replyTo: { message_id: 1 } }));
+    check('/purge rejects too large range', sentTexts().some((t) => /Слишком большой диапазон/.test(t)));
+
+    const origDelete = mockApi.deleteMessage;
+    mockApi.deleteMessage = async () => { throw new Error('delete denied'); };
+    apiCalls.length = 0;
+    await commands.get('purge')(makeCtx({ chatId, msgId: 12, replyTo: { message_id: 10 } }));
+    check('/purge reports zero deleted', sentTexts().some((t) => /Не удалось удалить сообщения/.test(t)));
+    mockApi.deleteMessage = origDelete;
+
+    apiCalls.length = 0;
+    await commands.get('del')(makeCtx({ chatId }));
+    check('/del without reply shows hint', sentTexts().some((t) => /Ответьте на сообщение/.test(t)));
+
+    apiCalls.length = 0;
+    await commands.get('pin')(makeCtx({ chatId }));
+    check('/pin without reply shows hint', sentTexts().some((t) => /Ответьте на сообщение/.test(t)));
+
+    const origPin = mockApi.pinChatMessage;
+    mockApi.pinChatMessage = async () => { throw new Error('pin denied'); };
+    apiCalls.length = 0;
+    await commands.get('pin')(makeCtx({ chatId, replyTo: { message_id: 30 } }));
+    check('/pin reports API error', sentTexts().some((t) => /Не удалось закрепить/.test(t)));
+    mockApi.pinChatMessage = origPin;
+
+    apiCalls.length = 0;
+    await commands.get('unpin')(makeCtx({ chatId, replyTo: { message_id: 31 } }));
+    check('/unpin with reply unpins message', apiCalls.some((c) => c[0] === 'unpinChatMessage' && c[2] === 31) && sentTexts().some((t) => /откреплено/.test(t)));
+
+    apiCalls.length = 0;
+    await commands.get('unpin')(makeCtx({ chatId }));
+    check('/unpin without reply unpins all', apiCalls.some((c) => c[0] === 'unpinChatMessage' && c[2] === undefined));
+
+    const origUnpin = mockApi.unpinChatMessage;
+    mockApi.unpinChatMessage = async () => { throw new Error('unpin denied'); };
+    apiCalls.length = 0;
+    await commands.get('unpin')(makeCtx({ chatId, replyTo: { message_id: 31 } }));
+    check('/unpin reports API error', sentTexts().some((t) => /Не удалось открепить/.test(t)));
+    mockApi.unpinChatMessage = origUnpin;
+  }
+
   // /help в личке
   {
     apiCalls.length = 0;

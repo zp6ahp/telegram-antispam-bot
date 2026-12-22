@@ -52,6 +52,23 @@ test('all main UI components SSR', async () => {
     onApplyWebhook: noop, onRefresh: noop, webhookBusy: false,
   });
   check('SystemTab renders all cards', html.includes('Telegram-бот') && html.includes('Секреты') && html.includes('Доступ к панели') && html.includes('Cron'));
+  html = render(SystemTab, {
+    system: {
+      ...system,
+      storage: { configured: false },
+      secretsUnreadable: true,
+      bot: { botTokenSet: false, source: 'none' },
+      webhookSecret: { set: false, source: 'none' },
+      webhook: { ok: false, reason: 'no_token' },
+    },
+    sysDraft,
+    setSysField: noop,
+    onGenerateSecret: noop,
+    onApplyWebhook: noop,
+    onRefresh: noop,
+    webhookBusy: false,
+  });
+  check('SystemTab renders warnings and empty states', html.includes('Redis не настроен') && html.includes('Не удалось расшифровать') && html.includes('Токен бота не задан'));
 
   const chatData = {
     info: { id: -1, title: 'Chat', username: '', active: true },

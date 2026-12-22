@@ -9,6 +9,7 @@ test('ads suite', async () => {
   for (const k of ['BOT_TOKEN', 'CAS_API_KEY', 'UPSTASH_REDIS_REST_URL', 'UPSTASH_REDIS_REST_TOKEN', 'KV_REST_API_URL', 'KV_REST_API_TOKEN']) delete process.env[k];
   const ads = await import(ROOT + 'ads.js');
   const store = await import(ROOT + 'store.js');
+  const inflightAdmin = await import(ROOT + 'ads/inflight-admin.js');
 
   let fails = 0;
   const check = (name, cond, extra = '') => {
@@ -270,6 +271,51 @@ test('ads suite', async () => {
     const syncApi = { ...manualApi, sendMessage: () => { throw new Error('sync boom'); } };
     const syncRes = await ads.sendAdNow(syncApi, manualChat, manualId);
     check('ads manual: sync Telegram throw handled', syncRes.ok === false && /sync boom/.test(syncRes.error || '') && !(await ads.getAds(manualChat))[0].manualInFlight, JSON.stringify(syncRes));
+  }
+
+  // ---- runner: несколько чатов, ошибка одного не мешает другому ----
+  {
+    const goodChat = '-100561';
+    const badChat = '-100562';
+    await ads.createAd(goodChat, {
+      ...ads.normalizeAdInput({ name: 'GoodMulti', text: 'Good', schedule: { type: 'once', runAt: Date.now() - 1000 } }).fields,
+    });
+    await ads.createAd(badChat, {
+      ...ads.normalizeAdInput({ name: 'BadMulti', text: 'Bad', schedule: { type: 'once', runAt: Date.now() - 1000 } }).fields,
+    });
+    let goodSends = 0;
+    let badSends = 0;
+    const multiApi = {
+      ...idemApi,
+      sendMessage: async (c) => {
+        if (Number(c) === Number(goodChat)) goodSends++;
+        if (Number(c) === Number(badChat)) badSends++;
+        return { message_id: 9600 + goodSends + badSends };
+      },
+    };
+    const multiSave = async (chat, list) => {
+      if (String(chat) === badChat) throw new Error('bad chat save');
+      return ads.saveAds(chat, list);
+    };
+    const multiRes = await ads.processDueAds(multiApi, { saveAdsFn: multiSave });
+    check('ads runner: failing chat isolated from good chat', multiRes.sent === 1 && goodSends === 1 && badSends === 0, JSON.stringify({ multiRes, goodSends, badSends }));
+  }
+
+  // ---- inflight-admin: список и сброс зависших маркеров ----
+  {
+    const inflightChat = '-100563';
+    const created = await ads.createAd(inflightChat, {
+      ...ads.normalizeAdInput({ name: 'Stuck', text: 'Stuck', schedule: { type: 'daily', time: '12:00', timezone: 'UTC' } }).fields,
+    });
+    const list = await ads.getAds(inflightChat);
+    list[0].inFlight = { startedAt: 111, idempotencyKey: 'key-cron' };
+    list[0].manualInFlight = { startedAt: 222, idempotencyKey: 'key-manual' };
+    await ads.saveAds(inflightChat, list);
+    const items = await inflightAdmin.listInflightAds({ chatId: inflightChat });
+    check('inflight-admin: lists cron/manual markers', items.length === 1 && items[0].adId === created.id && items[0].kind === 'cron' && items[0].hasResult === false, JSON.stringify(items));
+    const cleared = await inflightAdmin.clearAdInflight(inflightChat, created.id);
+    const after = (await ads.getAds(inflightChat))[0];
+    check('inflight-admin: clears markers', cleared.ok === true && cleared.cleared === true && !after.inFlight && !after.manualInFlight, JSON.stringify({ cleared, after }));
   }
 
   // manual send now

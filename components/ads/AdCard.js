@@ -28,6 +28,11 @@ export default function AdCard({ ad, isBusy, onSend, onToggle, onEdit, onRemove,
           <span>Автоудаление: {ad.deleteAfterMinutes} мин</span>
         ) : null}
         {stoppedByErrors ? <span>Остановлен после ошибок: {ad.retryCount}</span> : null}
+        {ad.manualInFlight ? (
+          <span className="pill pill-warn" title="Есть незавершённая ручная отправка — проверьте чат или сбросьте маркер">
+            Есть незавершённая отправка
+          </span>
+        ) : null}
       </div>
       {ad.lastError && <div className="ad-error">Ошибка: {ad.lastError}</div>}
       <div className="btn-row">

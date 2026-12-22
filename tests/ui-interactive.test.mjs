@@ -137,6 +137,7 @@ test('interactive UI components', async () => {
         onForceSend: () => { forcedSend++; },
       })
     );
+    check('AdCard: unfinished send badge visible', Boolean(screen.getByText('Есть незавершённая отправка')));
     fireEvent.click(screen.getByRole('button', { name: 'Сбросить зависшую отправку' }));
     check('AdCard: force reset button visible and works', forcedSend === 1);
     cleanup();

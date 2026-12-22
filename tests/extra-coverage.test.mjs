@@ -254,6 +254,29 @@ test('extra coverage: panel, telegram api, migration, event-log, access, cleanup
     const r3 = await cleanupExpiredCaptchasIfNeeded({ chat: lazyChat, api: { token: 'x' }, processExpired });
     check('lazy cleanup: expired map calls processor', r3 === 2 && lazyCalls === 1, JSON.stringify({ r3, lazyCalls }));
     await store.kvDel(`captchas:${lazyChat.id}`);
+
+    // Распределённая инвалидация через Redis (при CAPTCHA_CLEANUP_DISTRIBUTED=1).
+    process.env.CAPTCHA_CLEANUP_DISTRIBUTED = '1';
+    cleanupCache.clearCaptchaCleanupCache();
+    await cleanupCache.publishCaptchaCleanupInvalidation(-9342);
+    cleanupCache.markCaptchaCleanupChecked(-9342, Date.now() + 10000);
+    const consumed1 = await cleanupCache.consumeCaptchaCleanupInvalidation(-9342);
+    const consumed2 = await cleanupCache.consumeCaptchaCleanupInvalidation(-9342);
+    check('captcha cleanup distributed: invalidation published and consumed once', cleanupCache.shouldCheckCaptchaCleanup(-9342) === false && consumed1 === true && consumed2 === false, JSON.stringify({ consumed1, consumed2 }));
+
+    const distChat = { id: -9343, title: 'Dist' };
+    await store.setJSON(`captchas:${distChat.id}`, { 9002: { exp: Date.now() - 1000, name: 'U' } });
+    await cleanupCache.publishCaptchaCleanupInvalidation(distChat.id);
+    cleanupCache.markCaptchaCleanupChecked(distChat.id, Date.now() + 10000);
+    let distCalls = 0;
+    const distRes = await cleanupExpiredCaptchasIfNeeded({
+      chat: distChat,
+      api: { token: 'x' },
+      processExpired: async () => { distCalls++; return 1; },
+    });
+    check('lazy cleanup: distributed invalidation overrides local cache', distRes === 1 && distCalls === 1, JSON.stringify({ distRes, distCalls }));
+    delete process.env.CAPTCHA_CLEANUP_DISTRIBUTED;
+    await store.kvDel(`captchas:${distChat.id}`);
   }
 
   // --- cron service: изоляция чатов ---
