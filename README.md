@@ -123,7 +123,7 @@ lib/
   bot/                        join, events/ (captcha-callback, chat-lifecycle, member-join, messages), messages/ (service, captcha-gate, moderation, migration, channel-sender, sandbox), helpers/ (targets, replies, panel, actions), commands/ (general, help, info, reports, warnings, moderation→punish→ban/mute, message-actions)
   moderation.js               фасад: lib/moderation/{text-analysis,punishments,warnings,filters,violation-notice,apply-violation,event-log}
   moderation/text/            normalize, links, stopwords, content
-  captcha.js                  фасад: lib/captcha/{store,create,keyboard,restore-retry,callback,expiry,notify,retry-policy,cleanup-cache,lazy-cleanup,cleanup} + welcome.js
+  captcha.js                  фасад: lib/captcha/{store,create,keyboard,restore-retry,callback,expiry,notify,retry-policy,cleanup-cache,metrics,lazy-cleanup,cleanup} + welcome.js
   spamdb.js                   фасад: lib/spamdb/{clients,cache,check}
   sandbox.js                  фасад: lib/sandbox/{trust,analyze,analyze-message,analyze-bio}
   ads.js                      фасад: lib/ads/{schedule,repository,sender,lock,keys,cron-heartbeat}
@@ -545,7 +545,7 @@ ALLOW_REDIS_CAS_FALLBACK=1
   CAPTCHA_CLEANUP_DISTRIBUTED=1 npm run dev
   # или в .env.local / переменных Vercel
   ```
-  Счётчики `published/consumed` доступны локально через `getCaptchaCleanupMetrics()` и в распределённом режиме через `readCaptchaCleanupMetrics()`; в Redis они ротируются по суткам (`captcha:cleanup:metrics:<YYYY-MM-DD>:*`) с TTL 7 дней. При потреблении инвалидации пишется предупреждение в лог с общим числом срабатываний.
+  Счётчики `published/consumed` вынесены в `lib/captcha/metrics.js`: локально доступны через `getCaptchaCleanupMetrics()`, в распределённом режиме — через `readCaptchaCleanupMetrics()`; в Redis они ротируются по суткам (`captcha:cleanup:metrics:<YYYY-MM-DD>:*`) с TTL 7 дней. При потреблении инвалидации пишется предупреждение в лог с общим числом срабатываний.
 
 ## Безопасность
 

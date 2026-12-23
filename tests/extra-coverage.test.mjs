@@ -24,6 +24,7 @@ const { handleChatMigration } = await import(lib('bot/messages/migration.js'));
 const { logEvent } = await import(lib('moderation/event-log.js'));
 const access = await import(lib('auth/access.js'));
 const cleanupCache = await import(lib('captcha/cleanup-cache.js'));
+const captchaMetrics = await import(lib('captcha/metrics.js'));
 const { cleanupExpiredCaptchasIfNeeded } = await import(lib('captcha/lazy-cleanup.js'));
 const { runCaptchaCron } = await import(lib('cron/run-captcha-cron.js'));
 const heartbeat = await import(lib('ads/cron-heartbeat.js'));
@@ -258,12 +259,12 @@ test('extra coverage: panel, telegram api, migration, event-log, access, cleanup
     // Распределённая инвалидация через Redis (при CAPTCHA_CLEANUP_DISTRIBUTED=1).
     process.env.CAPTCHA_CLEANUP_DISTRIBUTED = '1';
     cleanupCache.clearCaptchaCleanupCache();
-    cleanupCache.resetCaptchaCleanupMetrics();
+    captchaMetrics.resetCaptchaCleanupMetrics();
     await cleanupCache.publishCaptchaCleanupInvalidation(-9342);
     cleanupCache.markCaptchaCleanupChecked(-9342, Date.now() + 10000);
     const consumed1 = await cleanupCache.consumeCaptchaCleanupInvalidation(-9342);
     const consumed2 = await cleanupCache.consumeCaptchaCleanupInvalidation(-9342);
-    const invMetrics = cleanupCache.getCaptchaCleanupMetrics();
+    const invMetrics = captchaMetrics.getCaptchaCleanupMetrics();
     check('captcha cleanup distributed: invalidation published and consumed once', cleanupCache.shouldCheckCaptchaCleanup(-9342) === false && consumed1 === true && consumed2 === false && invMetrics.published >= 1 && invMetrics.consumed >= 1, JSON.stringify({ consumed1, consumed2, invMetrics }));
 
     const distChat = { id: -9343, title: 'Dist' };
@@ -304,22 +305,22 @@ test('extra coverage: panel, telegram api, migration, event-log, access, cleanup
         return { ok: true, status: 200, json: async () => [{ result }] };
       };
       cleanupCache.clearCaptchaCleanupCache();
-      cleanupCache.resetCaptchaCleanupMetrics();
+      captchaMetrics.resetCaptchaCleanupMetrics();
       const distId = -9344;
       await cleanupCache.publishCaptchaCleanupInvalidation(distId);
       const setCmd = redisCmds.find((c) => c[0] === 'SET' && c[1] === `captcha:cleanup:invalidate:${distId}`);
-      const afterPublish = cleanupCache.getCaptchaCleanupMetrics();
+      const afterPublish = captchaMetrics.getCaptchaCleanupMetrics();
       const consumed1 = await cleanupCache.consumeCaptchaCleanupInvalidation(distId);
       const consumed2 = await cleanupCache.consumeCaptchaCleanupInvalidation(distId);
-      const afterConsume = cleanupCache.getCaptchaCleanupMetrics();
-      const redisMetrics = await cleanupCache.readCaptchaCleanupMetrics();
-      const pubKey = cleanupCache.captchaMetricsKey('published');
-      const consKey = cleanupCache.captchaMetricsKey('consumed');
-      const keyDay1 = cleanupCache.captchaMetricsKey('published', Date.UTC(2026, 0, 1));
-      const keyDay2 = cleanupCache.captchaMetricsKey('published', Date.UTC(2026, 0, 2));
+      const afterConsume = captchaMetrics.getCaptchaCleanupMetrics();
+      const redisMetrics = await captchaMetrics.readCaptchaCleanupMetrics();
+      const pubKey = captchaMetrics.captchaMetricsKey('published');
+      const consKey = captchaMetrics.captchaMetricsKey('consumed');
+      const keyDay1 = captchaMetrics.captchaMetricsKey('published', Date.UTC(2026, 0, 1));
+      const keyDay2 = captchaMetrics.captchaMetricsKey('published', Date.UTC(2026, 0, 2));
       check(
         'captcha cleanup distributed Redis mock: key published with TTL and consumed once',
-        Boolean(setCmd) && setCmd.includes('EX') && !kv.has(`captcha:cleanup:invalidate:${distId}`) && consumed1 === true && consumed2 === false && afterPublish.published === 1 && afterConsume.consumed === 1 && redisMetrics.published === 1 && redisMetrics.consumed === 1 && redisCmds.some((c) => c[0] === 'GET' && c[1] === `captcha:cleanup:invalidate:${distId}`) && redisCmds.some((c) => c[0] === 'DEL' && c[1] === `captcha:cleanup:invalidate:${distId}`) && redisCmds.some((c) => c[0] === 'INCR' && c[1] === pubKey) && redisCmds.some((c) => c[0] === 'INCR' && c[1] === consKey) && redisCmds.some((c) => c[0] === 'EXPIRE' && c[1] === pubKey && Number(c[2]) === cleanupCache.CAPTCHA_METRICS_TTL_SEC) && redisCmds.some((c) => c[0] === 'EXPIRE' && c[1] === consKey && Number(c[2]) === cleanupCache.CAPTCHA_METRICS_TTL_SEC) && keyDay1 !== keyDay2 && /^captcha:cleanup:metrics:2026-01-01:published$/.test(keyDay1),
+        Boolean(setCmd) && setCmd.includes('EX') && !kv.has(`captcha:cleanup:invalidate:${distId}`) && consumed1 === true && consumed2 === false && afterPublish.published === 1 && afterConsume.consumed === 1 && redisMetrics.published === 1 && redisMetrics.consumed === 1 && redisCmds.some((c) => c[0] === 'GET' && c[1] === `captcha:cleanup:invalidate:${distId}`) && redisCmds.some((c) => c[0] === 'DEL' && c[1] === `captcha:cleanup:invalidate:${distId}`) && redisCmds.some((c) => c[0] === 'INCR' && c[1] === pubKey) && redisCmds.some((c) => c[0] === 'INCR' && c[1] === consKey) && redisCmds.some((c) => c[0] === 'EXPIRE' && c[1] === pubKey && Number(c[2]) === captchaMetrics.CAPTCHA_METRICS_TTL_SEC) && redisCmds.some((c) => c[0] === 'EXPIRE' && c[1] === consKey && Number(c[2]) === captchaMetrics.CAPTCHA_METRICS_TTL_SEC) && keyDay1 !== keyDay2 && /^captcha:cleanup:metrics:2026-01-01:published$/.test(keyDay1),
         JSON.stringify({ setCmd, kv: [...kv.entries()], consumed1, consumed2, afterPublish, afterConsume, redisMetrics, pubKey, consKey, keyDay1, keyDay2, redisCmds })
       );
     } finally {
@@ -328,6 +329,19 @@ test('extra coverage: panel, telegram api, migration, event-log, access, cleanup
       delete process.env.UPSTASH_REDIS_REST_TOKEN;
       globalThis.fetch = origFetch;
     }
+  }
+
+  // --- captcha metrics: локальный счётчик без распределённого режима ---
+  {
+    delete process.env.CAPTCHA_CLEANUP_DISTRIBUTED;
+    captchaMetrics.resetCaptchaCleanupMetrics();
+    await captchaMetrics.recordCaptchaCleanupMetric('published');
+    const n1 = await captchaMetrics.recordCaptchaCleanupMetric('published');
+    const n2 = await captchaMetrics.recordCaptchaCleanupMetric('consumed');
+    const localMetrics = await captchaMetrics.readCaptchaCleanupMetrics();
+    check('captcha metrics: local fallback increments without Redis', n1 === 2 && n2 === 1 && localMetrics.published === 2 && localMetrics.consumed === 1, JSON.stringify({ n1, n2, localMetrics }));
+    captchaMetrics.resetCaptchaCleanupMetrics();
+    check('captcha metrics: reset clears local counters', captchaMetrics.getCaptchaCleanupMetrics().published === 0 && captchaMetrics.getCaptchaCleanupMetrics().consumed === 0);
   }
 
   // --- cron service: изоляция чатов ---
