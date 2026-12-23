@@ -282,6 +282,32 @@ test('unit helpers coverage', async () => {
     };
     res = await casCheck.checkRedisCasSupport();
     check('cas-check: failed compare-and-del cleans temp key', res.ok === false && casCmds.filter((c) => c === 'DEL').length >= 1, JSON.stringify(casCmds));
+
+    // Неожиданный ответ EVAL probe -> supported:false + hint
+    globalThis.fetch = async (url, init) => {
+      const [cmd] = JSON.parse(init.body);
+      if (cmd[0] === 'EVAL') return { ok: true, status: 200, json: async () => [{ result: 2 }] };
+      return { ok: true, status: 200, json: async () => [{ result: null }] };
+    };
+    res = await casCheck.checkRedisCasSupport();
+    check('cas-check: unexpected EVAL probe reported unsupported', res.ok === false && res.supported === false && /Неожиданный ответ EVAL/.test(res.error || '') && /ALLOW_REDIS_CAS_FALLBACK=1/.test(res.hint || ''), JSON.stringify(res));
+
+    // compare-and-expire вернул не 1
+    casCmds = [];
+    globalThis.fetch = async (url, init) => {
+      const [cmd] = JSON.parse(init.body);
+      casCmds.push(cmd);
+      if (cmd[0] === 'EVAL' && cmd[1] === 'return 1') return { ok: true, status: 200, json: async () => [{ result: 1 }] };
+      if (cmd[0] === 'EVAL') {
+        const script = String(cmd[1]);
+        return { ok: true, status: 200, json: async () => [{ result: script.includes("redis.call('DEL'") ? 1 : 0 }] };
+      }
+      if (cmd[0] === 'SET') return { ok: true, status: 200, json: async () => [{ result: 'OK' }] };
+      if (cmd[0] === 'DEL') return { ok: true, status: 200, json: async () => [{ result: 1 }] };
+      return { ok: true, status: 200, json: async () => [{ result: null }] };
+    };
+    res = await casCheck.checkRedisCasSupport();
+    check('cas-check: failed compare-and-expire reported', res.ok === false && res.supported === true && /compare-and-expire/.test(res.error || ''), JSON.stringify(res));
   } finally {
     delete process.env.UPSTASH_REDIS_REST_URL;
     delete process.env.UPSTASH_REDIS_REST_TOKEN;

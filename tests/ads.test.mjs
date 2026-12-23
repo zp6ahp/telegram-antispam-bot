@@ -219,6 +219,21 @@ test('ads suite', async () => {
     check('ads idempotency: unknown in-flight marker skips duplicate', unknownSends === 0 && unknownRes.skipped === 1 && unknownRes.sent === 0 && uAfter[0].enabled === false && !uAfter[0].inFlight, JSON.stringify({ unknownRes, ad: uAfter[0] }));
   }
   {
+    // Устаревший inFlight без результата (старше TTL) автоматически сбрасывается и пробует отправку снова.
+    const staleChat = '-100564';
+    await ads.createAd(staleChat, {
+      ...ads.normalizeAdInput({ name: 'Stale', text: 'Stale', schedule: { type: 'once', runAt: Date.now() - 1000 } }).fields,
+    });
+    const slist = await ads.getAds(staleChat);
+    slist[0].inFlight = { runAt: slist[0].nextRunAt, startedAt: Date.now() - 31 * 60 * 1000 };
+    await ads.saveAds(staleChat, slist);
+    let staleSends = 0;
+    const staleApi = { ...idemApi, sendMessage: async () => { staleSends++; return { message_id: 9650 }; } };
+    const staleRes = await ads.processDueAds(staleApi);
+    const sAfter = (await ads.getAds(staleChat))[0];
+    check('ads runner: stale inFlight retried automatically', staleRes.sent === 1 && staleSends === 1 && sAfter.enabled === false && !sAfter.inFlight, JSON.stringify({ staleRes, ad: sAfter, staleSends }));
+  }
+  {
     // Ручная отправка: сбой saveAds после отправки не приводит к дублю при повторе.
     const manualChat = '-100560';
     await ads.createAd(manualChat, {

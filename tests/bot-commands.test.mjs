@@ -166,6 +166,29 @@ test('bot commands and lifecycle events', async () => {
     apiCalls.length = 0;
     await commands.get('unmute')(makeCtx({ chatId, match: '2222' }));
     check('/unmute restores permissions', apiCalls.some((c) => c[0] === 'restrictChatMember' && c[2] === 2222) && sentTexts().some((t) => /сняты ограничения/.test(t)), JSON.stringify(apiCalls));
+
+    apiCalls.length = 0;
+    await commands.get('mute')(makeCtx({ chatId, match: '' }));
+    check('/mute without target shows hint', sentTexts().some((t) => /Ответьте на сообщение/.test(t)));
+
+    apiCalls.length = 0;
+    await commands.get('mute')(makeCtx({ chatId, match: '0111' }));
+    check('/mute rejects self target', sentTexts().some((t) => /Нельзя замутить самого себя/.test(t)));
+
+    const origRestrict = mockApi.restrictChatMember;
+    mockApi.restrictChatMember = async () => { throw new Error('mute denied'); };
+    apiCalls.length = 0;
+    await commands.get('mute')(makeCtx({ chatId, match: '10m 2222 флуд' }));
+    check('/mute reports API error', sentTexts().some((t) => /Не удалось замутить/.test(t)));
+
+    apiCalls.length = 0;
+    await commands.get('unmute')(makeCtx({ chatId, match: '' }));
+    check('/unmute without target shows hint', sentTexts().some((t) => /Ответьте на сообщение/.test(t)));
+
+    apiCalls.length = 0;
+    await commands.get('unmute')(makeCtx({ chatId, match: '2222' }));
+    check('/unmute reports API error', sentTexts().some((t) => /Не удалось снять ограничения/.test(t)));
+    mockApi.restrictChatMember = origRestrict;
   }
 
   // /purge, /del, /pin

@@ -38,6 +38,8 @@ const useAdminSave = (await import('../components/admin/useAdminSave.js')).defau
 const useChatActions = (await import('../components/admin/useChatActions.js')).default;
 const useSystemSettings = (await import('../components/admin/useSystemSettings.js')).default;
 const { initOnce, resetInitOnce } = await import('../components/admin/initOnce.js');
+const useAdminSessionActions = (await import('../components/admin/useAdminSessionActions.js')).default;
+const useAdminActions = (await import('../components/admin/useAdminActions.js')).default;
 
 afterEach(() => cleanup());
 
@@ -901,5 +903,160 @@ test('initOnce handles Telegram WebApp initData', async () => {
     window.history.replaceState({}, '', origUrl);
     resetInitOnce();
   }
+  assert.equal(fails, 0, `${fails} checks failed`);
+});
+
+test('useAdminSessionActions: loadMe, logout, handleSetupDone', async () => {
+  const origFetch = globalThis.fetch;
+  const origUrl = window.location.href;
+  const calls = {
+    users: [],
+    chats: [],
+    active: [],
+    notices: [],
+    setupReq: [],
+    setupCode: [],
+    access: [],
+    loginForm: [],
+    phase: [],
+    clear: 0,
+    loadSystem: 0,
+    toasts: [],
+  };
+  const makeParams = () => ({
+    setUser: (v) => calls.users.push(v),
+    setChats: (v) => calls.chats.push(typeof v === 'function' ? v([]) : v),
+    setActiveChatId: (v) => calls.active.push(v),
+    setNotices: (v) => calls.notices.push(typeof v === 'function' ? v([]) : v),
+    setSetupRequired: (v) => calls.setupReq.push(v),
+    setSetupCodeConfigured: (v) => calls.setupCode.push(v),
+    setAccessWarning: (v) => calls.access.push(v),
+    setShowLoginForm: (v) => calls.loginForm.push(v),
+    setPhase: (v) => calls.phase.push(v),
+    clearSystem: () => { calls.clear++; },
+    loadSystem: async () => { calls.loadSystem++; },
+    showToast: (m, k) => calls.toasts.push([m, k]),
+    onNoChatsGlobal: () => {},
+  });
+  const hook = renderHook((p) => useAdminSessionActions(p), { initialProps: makeParams() });
+  try {
+    window.history.replaceState({}, '', '/admin?chat=-200');
+    // Успешная загрузка /me: приоритет чата из URL, глобальный админ
+    globalThis.fetch = async (url) => {
+      if (String(url) === '/api/auth/me') {
+        return jsonRes({
+          ok: true,
+          user: { name: 'Admin', via: 'password', global: true },
+          chats: [{ id: -100, active: true }, { id: -200, active: true }],
+          accessWarning: true,
+        });
+      }
+      throw new Error('unexpected fetch ' + url);
+    };
+    await act(async () => { await hook.result.current.loadMe(); });
+    check(
+      'useAdminSessionActions: loadMe success selects preferred chat',
+      calls.loadSystem === 1 && calls.active.at(-1) === -200 && calls.users.at(-1)?.name === 'Admin' && calls.access.at(-1) === true && calls.phase.at(-1) === 'ready' && calls.loginForm.at(-1) === false,
+      JSON.stringify(calls)
+    );
+
+    // 401: сброс состояния и переход на логин
+    const clearBefore = calls.clear;
+    globalThis.fetch = async () => jsonRes({ ok: false, error: 'Не авторизован.', setupRequired: false, setupCodeConfigured: false }, false, 401);
+    await act(async () => { await hook.result.current.loadMe(); });
+    check(
+      'useAdminSessionActions: 401 resets session and shows notice',
+      calls.clear === clearBefore + 1 && calls.users.at(-1) === null && calls.active.at(-1) === null && calls.setupReq.at(-1) === false && calls.setupCode.at(-1) === false && calls.phase.at(-1) === 'login' && calls.notices.at(-1)?.includes('Не авторизован.'),
+      JSON.stringify(calls)
+    );
+
+    // 401 setupRequired=true: без notice
+    globalThis.fetch = async () => jsonRes({ ok: false, error: 'Требуется настройка', setupRequired: true, setupCodeConfigured: true }, false, 401);
+    await act(async () => { await hook.result.current.loadMe(); });
+    check('useAdminSessionActions: 401 setupRequired enables setup', calls.setupReq.at(-1) === true && calls.setupCode.at(-1) === true && calls.phase.at(-1) === 'login');
+
+    // Не-401 ошибка API
+    globalThis.fetch = async () => jsonRes({ ok: false, error: 'server fail' }, false, 500);
+    await act(async () => { await hook.result.current.loadMe(); });
+    check('useAdminSessionActions: non-401 error logs in with notice', calls.phase.at(-1) === 'login' && calls.notices.at(-1)?.includes('server fail'), JSON.stringify(calls.notices.slice(-2)));
+
+    // Сетевая ошибка
+    globalThis.fetch = async () => { throw new Error('network down'); };
+    await act(async () => { await hook.result.current.loadMe(); });
+    check('useAdminSessionActions: network error handled', calls.phase.at(-1) === 'login' && calls.notices.at(-1)?.some((n) => /Ошибка сети при проверке авторизации/.test(n)), JSON.stringify(calls.notices.at(-1)));
+
+    // logout
+    let logoutCalled = false;
+    globalThis.fetch = async (url, init = {}) => {
+      if (String(url) === '/api/auth/logout' && init.method === 'POST') { logoutCalled = true; return jsonRes({ ok: true }); }
+      throw new Error('unexpected fetch ' + url);
+    };
+    const clearBeforeLogout = calls.clear;
+    await act(async () => { await hook.result.current.logout(); });
+    check('useAdminSessionActions: logout clears session', logoutCalled && calls.clear === clearBeforeLogout + 1 && calls.users.at(-1) === null && calls.phase.at(-1) === 'login' && JSON.stringify(calls.notices.at(-1)) === '[]');
+
+    // handleLoggedIn
+    globalThis.fetch = async (url) => {
+      if (String(url) === '/api/auth/me') return jsonRes({ ok: true, user: { name: 'Admin', via: 'password', global: false }, chats: [], accessWarning: false });
+      throw new Error('unexpected fetch ' + url);
+    };
+    const phaseBefore = calls.phase.length;
+    await act(async () => { await hook.result.current.handleLoggedIn(); });
+    check('useAdminSessionActions: handleLoggedIn reloads session', calls.phase.slice(phaseBefore).includes('checking') && calls.phase.at(-1) === 'ready' && calls.users.at(-1)?.name === 'Admin');
+
+    // handleSetupDone: разные webhookResult
+    globalThis.fetch = async () => jsonRes({ ok: true, user: { name: 'Admin', via: 'password', global: true }, chats: [], accessWarning: false });
+    await act(async () => { await hook.result.current.handleSetupDone({ webhookResult: { ok: true } }); });
+    check('useAdminSessionActions: setupDone webhook ok toast', calls.toasts.at(-1)?.[0] === 'Настройка завершена, вебхук применён');
+    await act(async () => { await hook.result.current.handleSetupDone({ webhookResult: { ok: false, skipped: false, message: 'bad webhook' } }); });
+    check('useAdminSessionActions: setupDone webhook error toast', calls.toasts.at(-1)?.[1] === 'error' && /bad webhook/.test(calls.toasts.at(-1)?.[0] || ''));
+    await act(async () => { await hook.result.current.handleSetupDone({}); });
+    check('useAdminSessionActions: setupDone default toast', calls.toasts.at(-1)?.[0] === 'Панель настроена');
+    cleanup();
+  } finally {
+    globalThis.fetch = origFetch;
+    window.history.replaceState({}, '', origUrl);
+  }
+  assert.equal(fails, 0, `${fails} checks failed`);
+});
+
+test('useAdminActions: handlers and derived flags', async () => {
+  const calls = { tabs: [], sidebar: [], resetChat: 0, resetSystem: 0, logout: 0, groups: [], notices: [], remove: 0, save: 0 };
+  const shell = {
+    setTab: (v) => calls.tabs.push(v),
+    setSidebarOpen: (v) => calls.sidebar.push(v),
+    resetChatDraft: () => { calls.resetChat++; },
+    resetSystem: () => { calls.resetSystem++; },
+    logout: async () => { calls.logout++; },
+    openGroup: (groupId) => calls.groups.push(groupId),
+    removeInactiveChat: () => { calls.remove++; },
+    save: () => { calls.save++; },
+    setNotices: (v) => calls.notices.push(v),
+    draft: { enabled: true },
+    chatData: { info: { id: -1 } },
+    user: { global: true },
+    system: { adminIds: [] },
+    chats: [{ id: -1 }],
+  };
+  const hook = renderHook(() => useAdminActions(shell));
+  const a = hook.result.current;
+  check('useAdminActions: derived flags', a.renderTabs === true && a.showChatChrome === true && a.noChats === false && a.chatsCount === 1);
+  a.onGroupOpen('main');
+  a.onOpenSidebar();
+  a.onRemoveInactive();
+  a.onSave();
+  a.onOverview();
+  a.onOpenSystem();
+  a.onDismissNotices();
+  await act(async () => { await a.onLogout(); });
+  a.onReset();
+  check(
+    'useAdminActions: all handlers wired',
+    calls.groups[0] === 'main' && calls.sidebar.includes(true) && calls.sidebar.includes(false) && calls.remove === 1 && calls.save === 1 && calls.tabs.includes('overview') && calls.tabs.includes('system') && calls.logout === 1 && calls.notices.some((n) => Array.isArray(n) && n.length === 0) && calls.resetChat === 1 && calls.resetSystem === 1,
+    JSON.stringify(calls)
+  );
+  const emptyHook = renderHook(() => useAdminActions({ ...shell, draft: null, chatData: null, user: { global: false }, system: null, chats: [] }));
+  check('useAdminActions: empty state flags', emptyHook.result.current.renderTabs === false && emptyHook.result.current.showChatChrome === false && emptyHook.result.current.noChats === true && emptyHook.result.current.chatsCount === 0);
+  cleanup();
   assert.equal(fails, 0, `${fails} checks failed`);
 });

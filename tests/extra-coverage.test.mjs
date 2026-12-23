@@ -258,11 +258,13 @@ test('extra coverage: panel, telegram api, migration, event-log, access, cleanup
     // Распределённая инвалидация через Redis (при CAPTCHA_CLEANUP_DISTRIBUTED=1).
     process.env.CAPTCHA_CLEANUP_DISTRIBUTED = '1';
     cleanupCache.clearCaptchaCleanupCache();
+    cleanupCache.resetCaptchaCleanupMetrics();
     await cleanupCache.publishCaptchaCleanupInvalidation(-9342);
     cleanupCache.markCaptchaCleanupChecked(-9342, Date.now() + 10000);
     const consumed1 = await cleanupCache.consumeCaptchaCleanupInvalidation(-9342);
     const consumed2 = await cleanupCache.consumeCaptchaCleanupInvalidation(-9342);
-    check('captcha cleanup distributed: invalidation published and consumed once', cleanupCache.shouldCheckCaptchaCleanup(-9342) === false && consumed1 === true && consumed2 === false, JSON.stringify({ consumed1, consumed2 }));
+    const invMetrics = cleanupCache.getCaptchaCleanupMetrics();
+    check('captcha cleanup distributed: invalidation published and consumed once', cleanupCache.shouldCheckCaptchaCleanup(-9342) === false && consumed1 === true && consumed2 === false && invMetrics.published >= 1 && invMetrics.consumed >= 1, JSON.stringify({ consumed1, consumed2, invMetrics }));
 
     const distChat = { id: -9343, title: 'Dist' };
     await store.setJSON(`captchas:${distChat.id}`, { 9002: { exp: Date.now() - 1000, name: 'U' } });

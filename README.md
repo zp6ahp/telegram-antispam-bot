@@ -94,7 +94,7 @@ app/
 app/styles/                   CSS-модули (base, layout, buttons, forms, toggles, login, pwa, sidebar, topbar, navigation, ads, format-toolbar, settings, system, cards, logs, feedback, rules, responsive)
 components/
   AdminApp.js                 оболочка админки (логика вынесена в admin/useAdmin*.js)
-  admin/                      Sidebar, Topbar, Navigation, AdminMain, AdminContent, AdminAlerts, AdminFallback, AdminHeader, AdminToast, AdminShell, useAdminApp, useSystemSettings, useSystemActions, systemDraft, systemApi, useAdminAuth, useAdminSessionActions, useAdminInit, useAdminChats, useChatActions, useAdminSave, useAdminNavigation
+  admin/                      Sidebar, Topbar, Navigation, AdminMain, AdminContent, AdminAlerts, AdminFallback, AdminHeader, AdminToast, AdminShell, useAdminApp, useAdminShellState, useAdminActions, useSystemSettings, useSystemActions, systemDraft, systemApi, useAdminAuth, useAdminSessionActions, useAdminInit, useAdminChats, useChatActions, useAdminSave, useAdminNavigation
   settings/                   карточки и вкладки настроек чата (СТОП, Новички, Правила, Предупреждения)
   setup/                      SetupForm для мастера первого запуска
   system/                     карточки раздела «Бот и доступ» (токен, секреты, CronCard/useCronStatus, WebhookCard/WebhookStatus, доступ)
@@ -522,6 +522,17 @@ ALLOW_REDIS_CAS_FALLBACK=1
 Проверка сборки: `npm run build`.
 Проверка кода и тесты: `npm run lint`, `npm test`, `npm run test:coverage`, `npm run test:coverage:components` (автотесты лежат в `tests/` и запускаются
 через встроенный `node --test` + JSX-loader; общий отчёт — пороги 80/70/80, компоненты — 80/75/80; CI — `.github/workflows/ci.yml`).
+
+## Диагностика рекламы и капч
+
+- **Зависшие маркеры рекламы:**
+  ```bash
+  npm run ads:inflight                       # список всех inFlight/manualInFlight
+  npm run ads:inflight -- <chatId>           # только по чату
+  npm run ads:inflight -- --clear <chatId> <adId>  # сбросить маркеры и ключи результата
+  ```
+  Устаревшие `inFlight` без результата старше 30 минут автоматически сбрасываются и повторяются в `processDueAds`; свежие неизвестные маркеры по-прежнему пропускаются, чтобы не отправить дубль. При серии `skipped >= 3` heartbeat и `CronCard` показывают алерт.
+- **Ленивая очистка капч:** по умолчанию используется локальный кэш 15 с. При `CAPTCHA_CLEANUP_DISTRIBUTED=1` изменение карты капч публикует ключ инвалидации в Redis (`captcha:cleanup:invalidate:<chatId>`), а другие инстансы сразу проверяют карту; счётчики `published/consumed` доступны через `getCaptchaCleanupMetrics()` и пишутся в лог при срабатывании.
 
 ## Безопасность
 
