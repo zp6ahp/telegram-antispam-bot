@@ -21,7 +21,7 @@ const chatdata = await import(lib('chatdata.js'));
 const { makeSession, serializeSessionCookie } = await import(lib('auth.js'));
 const chatRoute = await import(pathToFileURL(path.resolve(ROOT_DIR, 'app/api/admin/chats/[chatId]/route.js')).href);
 const cronRoute = await import(pathToFileURL(path.resolve(ROOT_DIR, 'app/api/cron/route.js')).href);
-const adsHandlers = await import(pathToFileURL(path.resolve(ROOT_DIR, 'app/api/admin/ads/handlers.js')).href);
+const adsHandlers = await import(lib('ads/api-handlers.js'));
 const systemHandlers = await import(pathToFileURL(path.resolve(ROOT_DIR, 'app/api/admin/system/handlers.js')).href);
 
 let fails = 0;

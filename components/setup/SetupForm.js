@@ -1,6 +1,11 @@
 'use client';
 
 import { useState } from 'react';
+import PasswordFields from './PasswordFields';
+import AdminIdsField from './AdminIdsField';
+import BotTokenField from './BotTokenField';
+import SetupCodeField from './SetupCodeField';
+import { validateSetupForm, buildSetupPayload } from './setupValidation';
 
 export default function SetupForm({ setupCodeConfigured = true, onDone }) {
   const [password, setPassword] = useState('');
@@ -14,20 +19,9 @@ export default function SetupForm({ setupCodeConfigured = true, onDone }) {
   const submit = async (e) => {
     e.preventDefault();
     setError('');
-    if (password.length < 8) {
-      setError('Пароль должен быть не короче 8 символов.');
-      return;
-    }
-    if (password !== confirm) {
-      setError('Пароли не совпадают.');
-      return;
-    }
-    if (!setupCodeConfigured) {
-      setError('Код первого входа не настроен в окружении.');
-      return;
-    }
-    if (!setupCode.trim()) {
-      setError('Введите код первого входа.');
+    const validated = validateSetupForm({ password, confirm, setupCode, setupCodeConfigured });
+    if (!validated.ok) {
+      setError(validated.error);
       return;
     }
     setBusy(true);
@@ -35,7 +29,7 @@ export default function SetupForm({ setupCodeConfigured = true, onDone }) {
       const res = await fetch('/api/setup/init', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ password, adminIds, botToken, setupCode }),
+        body: JSON.stringify(buildSetupPayload({ password, adminIds, botToken, setupCode })),
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.ok) {
@@ -52,85 +46,15 @@ export default function SetupForm({ setupCodeConfigured = true, onDone }) {
 
   return (
     <form onSubmit={submit} className="login-form">
-      <label className="field-label" htmlFor="setup-password">
-        Пароль администратора
-      </label>
-      <input
-        id="setup-password"
-        className="input"
-        type="password"
-        autoFocus
-        value={password}
-        onChange={(e) => setPassword(e.target.value)}
-        placeholder="Минимум 8 символов"
-        autoComplete="new-password"
+      <PasswordFields
+        password={password}
+        confirm={confirm}
+        onPasswordChange={setPassword}
+        onConfirmChange={setConfirm}
       />
-
-      <label className="field-label" htmlFor="setup-password2">
-        Повторите пароль
-      </label>
-      <input
-        id="setup-password2"
-        className="input"
-        type="password"
-        value={confirm}
-        onChange={(e) => setConfirm(e.target.value)}
-        placeholder="Ещё раз"
-        autoComplete="new-password"
-      />
-
-      <label className="field-label" htmlFor="setup-ids">
-        Ваш Telegram ID <span className="label-opt">необязательно</span>
-      </label>
-      <input
-        id="setup-ids"
-        className="input mono"
-        value={adminIds}
-        onChange={(e) => setAdminIds(e.target.value)}
-        placeholder="Например 123456789 (можно несколько через запятую)"
-        autoComplete="off"
-        spellCheck={false}
-      />
-      <div className="field-hint">
-        Нужен для входа в панель через кнопку в боте. Узнать ID можно у @userinfobot или командой /id
-        в боте.
-      </div>
-
-      <label className="field-label" htmlFor="setup-token">
-        Токен бота <span className="label-opt">необязательно</span>
-      </label>
-      <input
-        id="setup-token"
-        className="input mono"
-        type="password"
-        value={botToken}
-        onChange={(e) => setBotToken(e.target.value)}
-        placeholder="123456789:AA… от @BotFather"
-        autoComplete="new-password"
-        spellCheck={false}
-      />
-      <div className="field-hint">
-        Можно вставить сразу: токен проверится через Telegram, сохранится в зашифрованном виде, а
-        вебхук настроится автоматически. Позже его можно задать в панели.
-      </div>
-
-      <label className="field-label" htmlFor="setup-code">
-        Код первого входа
-      </label>
-      <input
-        id="setup-code"
-        className="input mono"
-        type="password"
-        value={setupCode}
-        onChange={(e) => setSetupCode(e.target.value)}
-        placeholder="2468"
-        autoComplete="off"
-      />
-      <div className="field-hint">
-        Локально по умолчанию — <code>2468</code>; в production требуется{' '}
-        <code>FIRST_RUN_PASSWORD</code> или <code>SETUP_SECRET</code>. Код действует только до
-        завершения первичной настройки.
-      </div>
+      <AdminIdsField value={adminIds} onChange={setAdminIds} />
+      <BotTokenField value={botToken} onChange={setBotToken} />
+      <SetupCodeField value={setupCode} onChange={setSetupCode} />
 
       {error && <div className="alert alert-error">{error}</div>}
 

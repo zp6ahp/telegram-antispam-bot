@@ -13,6 +13,7 @@ const formatText = await import(comp('ads/formatText.js'));
 const adminConstants = await import(comp('admin/constants.js'));
 const systemDraft = await import(comp('admin/systemDraft.js'));
 const systemShared = await import(comp('system/shared.js'));
+const setupValidation = await import(comp('setup/setupValidation.js'));
 const systemApi = await import(comp('admin/systemApi.js'));
 
 let fails = 0;
@@ -117,6 +118,15 @@ test('UI API clients and ad formatting helpers', async () => {
   check('formatText: apply link unwrap around', linked.nextValue === 'site' && linked.selStart === 0 && linked.selEnd === 4);
   linked = formatText.applyLinkToValue({ value: '', start: 0, end: 0, url: 'https://x' });
   check('formatText: apply link placeholder', linked.nextValue === '<a href="https://x">текст ссылки</a>');
+
+  // setupValidation helpers
+  check('setupValidation: short password', setupValidation.validateSetupForm({ password: 'short', confirm: 'short', setupCode: '2468', setupCodeConfigured: true }).ok === false);
+  check('setupValidation: mismatched passwords', /не совпадают/.test(setupValidation.validateSetupForm({ password: 'password123', confirm: 'password124', setupCode: '2468', setupCodeConfigured: true }).error || ''));
+  check('setupValidation: code not configured', /не настроен/.test(setupValidation.validateSetupForm({ password: 'password123', confirm: 'password123', setupCode: '2468', setupCodeConfigured: false }).error || ''));
+  check('setupValidation: empty setup code', /Введите код/.test(setupValidation.validateSetupForm({ password: 'password123', confirm: 'password123', setupCode: '  ', setupCodeConfigured: true }).error || ''));
+  check('setupValidation: valid form', setupValidation.validateSetupForm({ password: 'password123', confirm: 'password123', setupCode: '2468', setupCodeConfigured: true }).ok === true);
+  const setupPayload = setupValidation.buildSetupPayload({ password: 'p', adminIds: '1', botToken: 't', setupCode: 'c' });
+  check('setupValidation: payload builder', setupPayload.password === 'p' && setupPayload.adminIds === '1' && setupPayload.botToken === 't' && setupPayload.setupCode === 'c', JSON.stringify(setupPayload));
 
   console.log(fails ? `\n${fails} FAILED` : '\nALL UI API TESTS PASSED');
   assert.equal(fails, 0, `${fails} checks failed`);

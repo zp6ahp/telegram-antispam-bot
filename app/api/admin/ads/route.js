@@ -1,4 +1,4 @@
-import { handleAdsGet, handleAdsPost, handleAdsPut, handleAdsDelete } from './handlers';
+import { handleAdsGet, handleAdsPost, handleAdsPut, handleAdsDelete } from '@/lib/ads/api-handlers';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';

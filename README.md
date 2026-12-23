@@ -97,7 +97,7 @@ components/
   AdminApp.js                 оболочка админки (логика вынесена в admin/useAdmin*.js)
   admin/                      Sidebar, Topbar, Navigation, AdminMain, AdminContent, AdminAlerts, AdminFallback, AdminHeader, AdminToast, AdminShell, useAdminApp, useAdminShellState, useAdminActions, useSystemSettings, useSystemActions, systemDraft, systemApi, useAdminAuth, useAdminSessionActions, useAdminInit, useAdminChats, useChatActions, useAdminSave, useAdminNavigation
   settings/                   карточки и вкладки настроек чата (СТОП, Новички, Правила, Предупреждения)
-  setup/                      SetupForm для мастера первого запуска
+  setup/                      SetupForm, PasswordFields, AdminIdsField, BotTokenField, SetupCodeField, setupValidation
   system/                     карточки раздела «Бот и доступ» (токен, секреты, CronCard/useCronStatus, WebhookCard/WebhookStatus, доступ)
   ads/                        AdsTab, AdEditor, ScheduleFields, AdCard, FormattedTextEditor, formatText, useAds, useAdActions, adsApi, adsFormat, adsSerialize
   apiRequest.js               общий JSON-клиент API панели (fetch + обработка сетевых ошибок)
@@ -128,7 +128,7 @@ lib/
   sandbox.js                  фасад: lib/sandbox/{trust,analyze,analyze-message,analyze-bio}
   ads.js                      фасад: lib/ads/{schedule,repository,sender,lock,keys,cron-heartbeat}
   ads/time.js, validation.js  расписание/таймзоны и валидация рекламных постов
-  ads/delivery.js, deletions.js, manual-send.js, runner.js, process-chat.js, process-ad.js, result.js, send-state.js, inflight-admin.js  отправка, очередь удалений, ручная отправка, обработка чатов/поста, результат, идемпотентность, разбор inFlight
+  ads/delivery.js, deletions.js, manual-send.js, runner.js, process-chat.js, process-ad.js, api-handlers.js, result.js, send-state.js, inflight-admin.js  отправка, очередь удалений, ручная отправка, обработка чатов/поста, API-обработчики, результат, идемпотентность, разбор inFlight
   ads/send-state.js           идемпотентные ключи и результаты отправки (message_id/ошибка) для cron и ручной отправки
   auth.js                     фасад: lib/auth/{session,session-token,session-revoke,telegram,access,secrets}
   telegram.js                 фасад: lib/telegram/{api,member-cache,permissions}
@@ -445,7 +445,7 @@ Create cronjob → URL выше → Schedule «Every 1 minute» → метод G
 | `ALLOW_DEFAULT_FIRST_RUN_CODE` | ⬜ только dev/test | `1` разрешает код первого входа `2468` вне development/test (не рекомендуется в production) |
 | `SESSION_REVOKE_CACHE_TTL_MS` | ⬜ | TTL негативного кэша активных сессий в мс. По умолчанию `1000` (отзыв из другого инстанса применяется ≤1 с); `0` — проверять Redis на каждом запросе. Чувствительные операции (`PUT /api/admin/system`, `POST /api/admin/system/webhook`) всегда идут с `fresh: true` в обход кэша |
 | `SESSION_REVOKE_FAIL_CLOSED` | ⬜ | `1` — при недоступности Redis считать сессию недействительной (fail-closed); `0` — разрешить fail-open. Если не задано: в production fail-closed, локально fail-open. Пример: `SESSION_REVOKE_FAIL_CLOSED=1` |
-| `CAPTCHA_CLEANUP_DISTRIBUTED` | ⬜ | `1` — публиковать инвалидацию ленивой очистки капч в Redis (`captcha:cleanup:invalidate:<chatId>`), чтобы другие инстансы сразу проверяли карту; по умолчанию локальный кэш 15 с |
+| `CAPTCHA_CLEANUP_DISTRIBUTED` | ⬜ | `1` — публиковать инвалидацию ленивой очистки капч в Redis (`captcha:cleanup:invalidate:<chatId>`, TTL 60 с) и суточные счётчики метрик `captcha:cleanup:metrics:<YYYY-MM-DD>:published|consumed` (TTL 7 дней), чтобы другие инстансы сразу проверяли карту; по умолчанию локальный кэш 15 с |
 | `RATE_LIMIT_FAIL_CLOSED` | ⬜ | `1` — всегда блокировать login/setup при недоступности Redis; `0` — всегда локальный memory-fallback. Если не задано: в production (`NODE_ENV=production` или `VERCEL_ENV=production`) включён fail-closed, локально — memory-fallback. Пример для production: `RATE_LIMIT_FAIL_CLOSED=1`; для отладки на staging: `RATE_LIMIT_FAIL_CLOSED=0` |
 | `ALLOW_REDIS_CAS_FALLBACK` | ⬜ | `1` — разрешить неатомарный fallback CAS (GET+DEL/EXPIRE) при отсутствии Lua EVAL. По умолчанию запрещён: CAS/блокировки бросают `REDIS_LUA_UNSUPPORTED`. Проверка: `npm run check:redis-cas`; если Lua не поддерживается, включите `ALLOW_REDIS_CAS_FALLBACK=1` как временную меру или перейдите на Redis с Lua |
 | `BOT_TOKEN` | ⬜ fallback | Токен бота; в панели имеет приоритет значение, сохранённое в панели |
@@ -545,7 +545,7 @@ ALLOW_REDIS_CAS_FALLBACK=1
   CAPTCHA_CLEANUP_DISTRIBUTED=1 npm run dev
   # или в .env.local / переменных Vercel
   ```
-  Счётчики `published/consumed` доступны через `getCaptchaCleanupMetrics()`; при потреблении инвалидации пишется предупреждение в лог с общим числом срабатываний.
+  Счётчики `published/consumed` доступны локально через `getCaptchaCleanupMetrics()` и в распределённом режиме через `readCaptchaCleanupMetrics()`; в Redis они ротируются по суткам (`captcha:cleanup:metrics:<YYYY-MM-DD>:*`) с TTL 7 дней. При потреблении инвалидации пишется предупреждение в лог с общим числом срабатываний.
 
 ## Безопасность
 
