@@ -41,6 +41,7 @@ const { initOnce, resetInitOnce } = await import('../components/admin/initOnce.j
 const useAdminSessionActions = (await import('../components/admin/useAdminSessionActions.js')).default;
 const useAdminActions = (await import('../components/admin/useAdminActions.js')).default;
 const useAdActions = (await import('../components/ads/useAdActions.js')).default;
+const useAdminInit = (await import('../components/admin/useAdminInit.js')).default;
 
 afterEach(() => cleanup());
 
@@ -1186,6 +1187,62 @@ test('useAdActions: validation, save, toggle, sendNow, remove', async () => {
   } finally {
     globalThis.fetch = origFetch;
     window.confirm = origConfirm;
+  }
+  assert.equal(fails, 0, `${fails} checks failed`);
+});
+
+test('useAdminInit: initOnce and error handling', async () => {
+  const origFetch = globalThis.fetch;
+  const hadTelegram = Object.prototype.hasOwnProperty.call(window, 'Telegram');
+  const origTelegram = window.Telegram;
+  const origUrl = window.location.href;
+  const calls = { loadMe: [], notices: [], phases: [] };
+  const makeProps = (overrides = {}) => ({
+    loadMe: async (preferred) => { calls.loadMe.push(preferred); },
+    setNotices: (fn) => calls.notices.push(typeof fn === 'function' ? fn([]) : fn),
+    setPhase: (v) => calls.phases.push(v),
+    ...overrides,
+  });
+  try {
+    window.history.replaceState({}, '', '/admin?chat=-777');
+
+    // Успешная инициализация с initData
+    resetInitOnce();
+    window.Telegram = { WebApp: { initData: 'q=1', ready: () => {}, expand: () => {} } };
+    let fetchUrl = null;
+    globalThis.fetch = async (url) => { fetchUrl = String(url); return jsonRes({ ok: true, user: { id: 1 } }); };
+    renderHook((p) => useAdminInit(p), { initialProps: makeProps() });
+    await waitFor(() => assert.ok(calls.loadMe.includes('-777')));
+    check('useAdminInit: success loads preferred chat after initData', fetchUrl === '/api/auth/telegram' && calls.loadMe.at(-1) === '-777' && calls.notices.length === 0, JSON.stringify({ fetchUrl, calls }));
+    cleanup();
+
+    // Ошибка authError из initOnce добавляется в notices, loadMe всё равно вызывается
+    resetInitOnce();
+    calls.loadMe.length = 0;
+    calls.notices.length = 0;
+    globalThis.fetch = async () => jsonRes({ ok: false, error: 'bad init' }, false, 401);
+    renderHook((p) => useAdminInit(p), { initialProps: makeProps() });
+    await waitFor(() => assert.ok(calls.notices.some((n) => Array.isArray(n) && n.includes('bad init'))));
+    check('useAdminInit: authError added to notices', calls.loadMe.includes('-777'), JSON.stringify(calls));
+    cleanup();
+
+    // Ошибка loadMe -> phase login + notice
+    resetInitOnce();
+    calls.loadMe.length = 0;
+    calls.notices.length = 0;
+    calls.phases.length = 0;
+    delete window.Telegram;
+    globalThis.fetch = async () => { throw new Error('unexpected fetch'); };
+    renderHook((p) => useAdminInit(p), { initialProps: makeProps({ loadMe: async () => { throw new Error('load me boom'); } }) });
+    await waitFor(() => assert.ok(calls.phases.includes('login')));
+    check('useAdminInit: loadMe error sets login and notice', calls.notices.some((n) => Array.isArray(n) && n.includes('Не удалось инициализировать панель.')), JSON.stringify(calls));
+    cleanup();
+  } finally {
+    globalThis.fetch = origFetch;
+    if (hadTelegram) window.Telegram = origTelegram;
+    else delete window.Telegram;
+    window.history.replaceState({}, '', origUrl);
+    resetInitOnce();
   }
   assert.equal(fails, 0, `${fails} checks failed`);
 });

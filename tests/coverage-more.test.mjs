@@ -25,6 +25,7 @@ const { resolveChat } = await import(lib('api/chat-access.js'));
 const { makeSession, serializeSessionCookie } = await import(lib('auth.js'));
 const warnings = await import(lib('moderation/warnings.js'));
 const captcha = await import(lib('captcha.js'));
+const retryPolicy = await import(lib('captcha/retry-policy.js'));
 
 let fails = 0;
 const check = (name, cond, extra = '') => {
@@ -291,6 +292,65 @@ test('coverage: system-service patch, captcha-callback event, captcha-gate', asy
     const failLog = failLogs.find((l) => l.type === 'captcha_fail');
     check('captcha expiry: fallback restore failure reported', Boolean(failLog) && /Снять ограничения повторно не удалось/.test(failLog.reason || '') && alerts.some((a) => /Капча не пройдена/.test(a.text)), JSON.stringify({ failLog, alerts }));
     await store.kvDel(`captchas:${failChat}`);
+  }
+
+  // --- lib/store/locks.js: ошибка хранилища и isLockTimeout ---
+  {
+    const prevFetch = globalThis.fetch;
+    try {
+      process.env.UPSTASH_REDIS_REST_URL = 'https://redis.test';
+      process.env.UPSTASH_REDIS_REST_TOKEN = 't';
+      globalThis.fetch = async () => { throw new Error('redis down'); };
+      let fnCalled = false;
+      const result = await store.withLock('lock:storage-error', async () => { fnCalled = true; return 'done'; }, { waitMs: 20 });
+      check('withLock: storage error still executes fn', result === 'done' && fnCalled === true);
+      let fnErr = null;
+      try {
+        await store.withLock('lock:storage-error-2', async () => { throw new Error('fn boom'); }, { waitMs: 20 });
+      } catch (error) {
+        fnErr = error;
+      }
+      check('withLock: fn error propagates', /fn boom/.test(String(fnErr)));
+      check('isLockTimeout helper', store.isLockTimeout({ code: 'LOCK_TIMEOUT' }) === true && store.isLockTimeout(new Error('x')) === false);
+    } finally {
+      delete process.env.UPSTASH_REDIS_REST_URL;
+      delete process.env.UPSTASH_REDIS_REST_TOKEN;
+      globalThis.fetch = prevFetch;
+    }
+  }
+
+  // --- warnings.warnUser: default reason / успех / сохранение предупреждений ---
+  {
+    const chatId = -9730;
+    const settingsBan = sanitizeSettings({ warnings: { max: 1, action: 'ban', muteMinutes: 30, expireDays: 14 } });
+    const callsList = [];
+    const w = await warnings.warnUser({
+      api: { banChatMember: async (...args) => { callsList.push(args); return true; } },
+      chatId,
+      settings: settingsBan,
+      user: { id: 1, first_name: 'U' },
+      reason: '',
+    });
+    check('warnUser: default reason, ban success clears warns', w.punished === true && w.count === 1 && w.max === 1 && w.punishment === 'ban' && (await chatdata.getWarns(chatId, 1, 14)).length === 0 && callsList.length === 1, JSON.stringify(w));
+
+    const settingsMute = sanitizeSettings({ warnings: { max: 2, action: 'mute', muteMinutes: 30, expireDays: 14 } });
+    const w1 = await warnings.warnUser({
+      api: { restrictChatMember: async () => true },
+      chatId,
+      settings: settingsMute,
+      user: { id: 2, first_name: 'V' },
+      reason: 'первое',
+      filter: 'links',
+    });
+    check('warnUser: below limit saves warning', w1.punished === false && w1.count === 1 && w1.max === 2 && (await chatdata.getWarns(chatId, 2, 14)).length === 1, JSON.stringify(w1));
+  }
+
+  // --- captcha retry-policy ---
+  {
+    const d1 = retryPolicy.captchaRetryDelay(1);
+    const d6 = retryPolicy.captchaRetryDelay(6);
+    const rec = retryPolicy.buildRetryCaptchaRecord({ exp: 1, name: 'U' }, 2, 1000);
+    check('captcha retry-policy: delay cap and record builder', d1 === 60000 && d6 === 1800000 && rec.attempts === 2 && rec.retryAfter === 1000 + 120000 && rec.name === 'U', JSON.stringify({ d1, d6, rec }));
   }
 
   console.log(fails ? `\n${fails} FAILED` : '\nALL EXTRA P1/P2 TESTS PASSED');

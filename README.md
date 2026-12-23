@@ -98,8 +98,9 @@ components/
   settings/                   карточки и вкладки настроек чата (СТОП, Новички, Правила, Предупреждения)
   setup/                      SetupForm для мастера первого запуска
   system/                     карточки раздела «Бот и доступ» (токен, секреты, CronCard/useCronStatus, WebhookCard/WebhookStatus, доступ)
-  ads/                        AdsTab, AdEditor, AdCard, FormattedTextEditor, formatText, useAds, useAdActions, adsApi, adsFormat, adsSerialize
+  ads/                        AdsTab, AdEditor, ScheduleFields, AdCard, FormattedTextEditor, formatText, useAds, useAdActions, adsApi, adsFormat, adsSerialize
   apiRequest.js               общий JSON-клиент API панели (fetch + обработка сетевых ошибок)
+  overview/                   StatsGrid, OverviewToggles (части OverviewTab)
   OverviewTab.js, LogsTab.js, LoginScreen.js, SetupScreen.js, ui.js, PwaRegister.js
 public/
   manifest.webmanifest        манифест PWA (иконка на домашнем экране, standalone-режим)
@@ -107,9 +108,10 @@ public/
   icons/                      иконки 192/512/maskable/apple-touch-icon
 lib/
   config.js                   фасад: lib/config/{env,validation,crypto,password} (env, AES-256-GCM, scrypt, валидация)
-  runtime-config.js           фасад: lib/runtime-config/{doc,effective,public-info,setup}
+  runtime-config.js           фасад: lib/runtime-config/{doc,effective,public-info,init,update} (+ setup.js как re-export)
   http.js                     NO_STORE и безопасное чтение JSON-тела запросов
   api-auth.js                 общие проверки API
+  api/chat-access.js          resolveChat: сессия + ID чата + доступ для /api/admin/chats/:id
   system-service.js           фасад: lib/system-service/{patch,webhook}
   cron/run-captcha-cron.js    обработка просроченных капч по чатам с изоляцией ошибок
   rate-limit.js               IP-адрес и счётчики попыток для login/setup
@@ -120,12 +122,12 @@ lib/
   bot/                        join, events/ (captcha-callback, chat-lifecycle, member-join, messages), messages/ (service, captcha-gate, moderation, migration, channel-sender, sandbox), helpers/ (targets, replies, panel, actions), commands/ (general, help, info, reports, warnings, moderation→punish→ban/mute, message-actions)
   moderation.js               фасад: lib/moderation/{text-analysis,punishments,warnings,filters,violation-notice,apply-violation,event-log}
   moderation/text/            normalize, links, stopwords, content
-  captcha.js                  фасад: lib/captcha/{store,create,restore-retry,callback,expiry,notify,cleanup-cache,lazy-cleanup,cleanup} + welcome.js
+  captcha.js                  фасад: lib/captcha/{store,create,restore-retry,callback,expiry,notify,retry-policy,cleanup-cache,lazy-cleanup,cleanup} + welcome.js
   spamdb.js                   фасад: lib/spamdb/{clients,cache,check}
   sandbox.js                  фасад: lib/sandbox/{trust,analyze,analyze-message,analyze-bio}
   ads.js                      фасад: lib/ads/{schedule,repository,sender,lock,keys,cron-heartbeat}
   ads/time.js, validation.js  расписание/таймзоны и валидация рекламных постов
-  ads/delivery.js, deletions.js, manual-send.js, runner.js, process-chat.js, result.js, send-state.js, inflight-admin.js  отправка, очередь удалений, ручная отправка, обработка чатов, результат, идемпотентность, разбор inFlight
+  ads/delivery.js, deletions.js, manual-send.js, runner.js, process-chat.js, process-ad.js, result.js, send-state.js, inflight-admin.js  отправка, очередь удалений, ручная отправка, обработка чатов/поста, результат, идемпотентность, разбор inFlight
   ads/send-state.js           идемпотентные ключи и результаты отправки (message_id/ошибка) для cron и ручной отправки
   auth.js                     фасад: lib/auth/{session,session-token,session-revoke,telegram,access,secrets}
   telegram.js                 фасад: lib/telegram/{api,member-cache,permissions}

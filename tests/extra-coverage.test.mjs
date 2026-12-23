@@ -295,6 +295,10 @@ test('extra coverage: panel, telegram api, migration, event-log, access, cleanup
         if (cmd[0] === 'SET') { kv.set(cmd[1], String(cmd[2])); result = 'OK'; }
         else if (cmd[0] === 'GET') result = kv.has(cmd[1]) ? kv.get(cmd[1]) : null;
         else if (cmd[0] === 'DEL') result = kv.delete(cmd[1]) ? 1 : 0;
+        else if (cmd[0] === 'INCR') {
+          result = (Number(kv.get(cmd[1])) || 0) + 1;
+          kv.set(cmd[1], String(result));
+        }
         return { ok: true, status: 200, json: async () => [{ result }] };
       };
       cleanupCache.clearCaptchaCleanupCache();
@@ -306,10 +310,11 @@ test('extra coverage: panel, telegram api, migration, event-log, access, cleanup
       const consumed1 = await cleanupCache.consumeCaptchaCleanupInvalidation(distId);
       const consumed2 = await cleanupCache.consumeCaptchaCleanupInvalidation(distId);
       const afterConsume = cleanupCache.getCaptchaCleanupMetrics();
+      const redisMetrics = await cleanupCache.readCaptchaCleanupMetrics();
       check(
         'captcha cleanup distributed Redis mock: key published with TTL and consumed once',
-        Boolean(setCmd) && setCmd.includes('EX') && kv.size === 0 && consumed1 === true && consumed2 === false && afterPublish.published === 1 && afterConsume.consumed === 1 && redisCmds.some((c) => c[0] === 'GET' && c[1] === `captcha:cleanup:invalidate:${distId}`) && redisCmds.some((c) => c[0] === 'DEL' && c[1] === `captcha:cleanup:invalidate:${distId}`),
-        JSON.stringify({ setCmd, kvSize: kv.size, consumed1, consumed2, afterPublish, afterConsume, redisCmds })
+        Boolean(setCmd) && setCmd.includes('EX') && !kv.has(`captcha:cleanup:invalidate:${distId}`) && consumed1 === true && consumed2 === false && afterPublish.published === 1 && afterConsume.consumed === 1 && redisMetrics.published === 1 && redisMetrics.consumed === 1 && redisCmds.some((c) => c[0] === 'GET' && c[1] === `captcha:cleanup:invalidate:${distId}`) && redisCmds.some((c) => c[0] === 'DEL' && c[1] === `captcha:cleanup:invalidate:${distId}`) && redisCmds.some((c) => c[0] === 'INCR' && c[1] === 'captcha:cleanup:metrics:published') && redisCmds.some((c) => c[0] === 'INCR' && c[1] === 'captcha:cleanup:metrics:consumed'),
+        JSON.stringify({ setCmd, kv: [...kv.entries()], consumed1, consumed2, afterPublish, afterConsume, redisMetrics, redisCmds })
       );
     } finally {
       delete process.env.CAPTCHA_CLEANUP_DISTRIBUTED;

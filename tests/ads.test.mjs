@@ -11,6 +11,7 @@ test('ads suite', async () => {
   const store = await import(ROOT + 'store.js');
   const inflightAdmin = await import(ROOT + 'ads/inflight-admin.js');
   const sendState = await import(ROOT + 'ads/send-state.js');
+  const { processAd } = await import(ROOT + 'ads/process-ad.js');
 
   let fails = 0;
   const check = (name, cond, extra = '') => {
@@ -368,6 +369,64 @@ test('ads suite', async () => {
     const afterResult = (await ads.getAds(manualCronChat))[0];
     const manualKeys = await store.kvKeys(`ads:send-result:${manualCronChat}:*`);
     check('ads cron cleanup: manual result recovered without resend', !afterResult.manualInFlight && afterResult.sentCount === 1 && afterResult.lastMessageId === 9800 && manualKeys.length === 0 && sends === 0, JSON.stringify({ afterResult, manualKeys, sends }));
+  }
+
+  // ---- processAd: прямые unit-тесты всех исходов ----
+  {
+    const directChat = '-100570';
+    const now = Date.now();
+    const baseAd = (overrides = {}) => ({
+      id: 'ad-direct',
+      enabled: true,
+      nextRunAt: now - 1000,
+      schedule: { type: 'daily', time: '12:00', timezone: 'UTC' },
+      sentCount: 0,
+      retryCount: 0,
+      lastError: '',
+      ...overrides,
+    });
+    const makeArgs = (ad, api, extra = {}) => ({
+      api,
+      chatIdStr: directChat,
+      chatId: Number(directChat),
+      ad,
+      ads: [ad],
+      now,
+      saveAdsFn: async () => {},
+      refreshLock: async () => {},
+      resultKeys: [],
+      ...extra,
+    });
+
+    let ad = baseAd({ enabled: false });
+    let res = await processAd(makeArgs(ad, idemApi));
+    check('processAd: disabled returns null', res === null, String(res));
+
+    ad = baseAd({ id: 'ad-future', nextRunAt: now + 60000 });
+    res = await processAd(makeArgs(ad, idemApi));
+    check('processAd: not due returns null', res === null, String(res));
+
+    ad = baseAd({ id: 'ad-sent' });
+    const sentArgs = makeArgs(ad, { sendMessage: async () => ({ message_id: 7100 }) });
+    res = await processAd(sentArgs);
+    check('processAd: sent outcome', res === 'sent' && ad.sentCount === 1 && !ad.inFlight && sentArgs.resultKeys.length === 1, JSON.stringify({ res, ad, keys: sentArgs.resultKeys }));
+
+    ad = baseAd({ id: 'ad-failed' });
+    res = await processAd(makeArgs(ad, { sendMessage: async () => { throw new Error('api down'); } }));
+    check('processAd: failed outcome', res === 'failed' && ad.retryCount === 1 && /api down/.test(ad.lastError || '') && !ad.inFlight, JSON.stringify({ res, ad }));
+
+    ad = baseAd({ id: 'ad-skip', inFlight: { startedAt: now - 1000, idempotencyKey: 'fresh-key' } });
+    res = await processAd(makeArgs(ad, idemApi));
+    check('processAd: skipped outcome for fresh unknown inFlight', res === 'skipped' && !ad.inFlight && ad.nextRunAt > now, JSON.stringify({ res, ad }));
+
+    ad = baseAd({ id: 'ad-rec', inFlight: { startedAt: now - 1000, idempotencyKey: 'rec-key' } });
+    await sendState.saveSendResult(directChat, 'ad-rec', 'rec-key', { ok: true, messageId: 777, finishedAt: now });
+    const recArgs = makeArgs(ad, idemApi);
+    res = await processAd(recArgs);
+    check('processAd: recovered outcome applies persisted result', res === 'recovered' && ad.sentCount === 1 && ad.lastMessageId === 777 && !ad.inFlight && recArgs.resultKeys.some((k) => k.key === 'rec-key'), JSON.stringify({ res, ad, keys: recArgs.resultKeys }));
+
+    // Уборка созданных send-result ключей
+    for (const k of await store.kvKeys(`ads:send-result:${directChat}:*`)) await store.kvDel(k);
   }
 
   // manual send now

@@ -16,6 +16,9 @@ function tryFile(base) {
 }
 
 export async function resolve(specifier, context, nextResolve) {
+  if (specifier === 'next/server') {
+    return { url: pathToFileURL(path.join(ROOT, 'tests/next-server-stub.mjs')).href, shortCircuit: true };
+  }
   if (specifier.startsWith('@/')) {
     const file = tryFile(path.join(ROOT, specifier.slice(2)));
     if (file) return { url: pathToFileURL(file).href, shortCircuit: true };

@@ -14,6 +14,9 @@ const Sidebar = (await import('../components/admin/Sidebar.js')).default;
 const Topbar = (await import('../components/admin/Topbar.js')).default;
 const { GroupNav, SectionNav } = await import('../components/admin/Navigation.js');
 const AdminContent = (await import('../components/admin/AdminContent.js')).default;
+const ScheduleFields = (await import('../components/ads/ScheduleFields.js')).default;
+const { ScheduleDaysField } = await import('../components/ads/ScheduleFields.js');
+const { makeDraft } = await import('../components/ads/adsSerialize.js');
 
 let fails = 0;
 const check = (name, cond, extra = '') => {
@@ -128,6 +131,20 @@ test('all main UI components SSR', async () => {
     /\.group-nav,\s*\.section-nav\s*\{[^}]*grid-template-columns:\s*repeat\(3,\s*minmax\(0,\s*1fr\)\)[^}]*max-width:\s*none/s.test(respCss) &&
       /\.group-btn,\s*\.section-btn\s*\{[^}]*min-height:\s*46px[^}]*font-size:\s*12px/s.test(respCss)
   );
+
+  const schedBase = makeDraft(null);
+  html = render(ScheduleFields, { draft: { ...schedBase, schedType: 'once' }, setDraftField: noop });
+  check('ScheduleFields: once renders date field', html.includes('Дата и время отправки') && html.includes('datetime-local'));
+  html = render(ScheduleFields, { draft: { ...schedBase, schedType: 'weekly' }, setDraftField: noop });
+  check('ScheduleFields: weekly renders time field', html.includes('Время отправки') && html.includes('type="time"'));
+  html = render(ScheduleFields, { draft: { ...schedBase, schedType: 'daily' }, setDraftField: noop });
+  check('ScheduleFields: daily renders time field', html.includes('Время отправки'));
+  html = render(ScheduleFields, { draft: { ...schedBase, schedType: 'interval' }, setDraftField: noop });
+  check('ScheduleFields: interval renders interval field', html.includes('Интервал между отправками'));
+  html = render(ScheduleDaysField, { draft: { ...schedBase, schedType: 'weekly' }, setDraftField: noop });
+  check('ScheduleDaysField: weekly renders day buttons', html.includes('Дни недели') && html.includes('Пн') && html.includes('Вс'));
+  html = render(ScheduleDaysField, { draft: { ...schedBase, schedType: 'daily' }, setDraftField: noop });
+  check('ScheduleDaysField: non-weekly renders nothing', html === '');
 
   html = render(AdminContent, {
     activeTab: 'overview', user: { global: true }, system, sysDraft, webhookBusy: false,
