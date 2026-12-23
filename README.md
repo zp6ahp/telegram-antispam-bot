@@ -1,610 +1,621 @@
 # 🛡️ Telegram AntiSpam Bot
 
-Полноценный Telegram-бот-модератор с веб-панелью управления. Разворачивается на Vercel
-из GitHub, настройки хранит в Upstash Redis (Vercel KV), а админка открывается как
-Telegram Mini App прямо из чата с ботом (или в браузере по паролю).
+**English** | [Русский](README.ru.md) | [Español](README.es.md)
 
-**Токен бота, секреты, администраторы, пароль и адрес приложения настраиваются прямо в
-админке** — не нужно прописывать их в коде или вручную редактировать переменные окружения
-Vercel. Токен бота работает «только на запись»: он принимается сервером, шифруется и
-никогда не возвращается в панель, API или логи.
+A full-featured Telegram moderation bot with a web control panel. It deploys to Vercel
+from GitHub, stores settings in Upstash Redis (Vercel KV), and the admin panel opens as a
+Telegram Mini App directly from the bot chat (or in a browser with a password).
 
-[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fzp6ahp%2Ftelegram-antispam-bot&env=UPSTASH_REDIS_REST_URL,UPSTASH_REDIS_REST_TOKEN&envDescription=Upstash%20Redis%20REST%20URL%20and%20token%20—%20хранилище%20конфигурации%20бота)
+**The bot token, secrets, administrators, password, and application URL are configured
+right in the admin panel** — no need to hardcode them or manually edit Vercel environment
+variables. The bot token is write-only: it is accepted by the server, encrypted, and never
+returned to the panel, API, or logs.
 
-## Возможности
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2Fzp6ahp%2Ftelegram-antispam-bot&env=UPSTASH_REDIS_REST_URL,UPSTASH_REDIS_REST_TOKEN&envDescription=Upstash%20Redis%20REST%20URL%20and%20token)
 
-- **Настройка из админки** — токен бота, секреты, `APP_URL`, список администраторов и
-  пароль входа задаются во вкладке «Бот и доступ». Токен проверяется через `getMe`,
-  шифруется (AES-256-GCM) и после сохранения не отображается нигде.
-- **Первичный запуск под кодом** — мастер настройки на `/admin` сначала запрашивает
-  **код первого входа** (локально по умолчанию `2468`; в production требуется `FIRST_RUN_PASSWORD`/`SETUP_SECRET`) и только после него создаёт пароль
-  администратора; токен бота можно вставить сразу, и вебхук настроится автоматически.
-  Захват панели двумя одновременными запросами исключён (атомарный `SET NX` в Redis).
-- **Фильтр ссылок** — `http(s)://`, домены без протокола, `www.`, инвайт-ссылки
-  `t.me/+…`, e-mail и (опционально) `@username`. Белый список доменов с поддоменами.
-- **Стоп-слова** — обычные слова/фразы (с поиском подстроки для словоформ) или
-  регулярные выражения. Текст нормализуется: латинские двойники (`a`, `e`, `o`, `p`, `c`…),
-  `ё`, украинские буквы и символы нулевой ширины не помогают обойти фильтр.
-- **Антифлуд** — N сообщений за M секунд; **дубликаты** — повтор текста K раз.
-- **КАПС** — процент заглавных букв; **эмодзи-спам** — больше N эмодзи в сообщении.
-- **Пересылки из каналов** — удаление рекламных пересылок.
-- **Сообщения от имени каналов** — если участник пишет от имени своего канала
-  (`sender_chat` не равен чату), сообщение удаляется, а канал блокируется через
-  `banChatSenderChat` (анонимные админы и автопости привязанного канала не трогаются).
-- **Внешние базы спамеров** — параллельная проверка новых участников по **CAS**
-  (Combot Anti-Spam, мировая база; нужен бесплатный API key) и **LOLS** (@LolsBot,
-  русскоязычная база, без ключа) при входе в чат и в песочнице; таймаут 1.8 с,
-  кэш в Redis 1–60 минут, fail-open при недоступности API.
-- **Песочница новичков** — после входа и капчи участник считается непроверенным, пока
-  не отправит N «чистых» сообщений (по умолчанию 3): повторная проверка по базам,
-  запрет ссылок/@упоминаний/премиум-эмодзи (entities), пересылок, длинных сообщений,
-  голосовых/кружочков/контактов/опросов, проверка bio на ссылку + стоп-слово. Затем
-  становится доверенным, и к нему применяются только обычные фильтры.
-- **Капча для новичков** — кнопка «Я не робот» или «нажмите на нужный эмодзи»;
-  пока участник не прошёл проверку, он не может писать. Не прошёл вовремя — кик, бан
-  или просто снятие ограничений.
-- **Предупреждения** — автоматические и ручные; при достижении лимита бот сам
-  применяет наказание (мут / кик / бан), предупреждения сгорают через N дней.
-- **Действия по нарушению** — удалить, предупредить, замутить, исключить, забанить.
-- **Команды модерации** — бан, разбан, кик, мут, снятие мута, варны, очистка чата,
-  закрепление сообщений, правила чата.
-- **Жалобы** — `/report` ответом на сообщение; жалобы и все действия приходят
-  в настроенный канал логов и в журнал панели.
-- **Веб-админка** — статистика, график активности за 7 дней, все настройки фильтров,
-  капчи, приветствия и правил, журнал последних 100 событий, статус вебхука.
-- **Публичная страница правил** — `/rules/<id_чата>`.
-- **Рекламные посты по расписанию** (только глобальные админы) — вкладка «Реклама»:
-  текст (HTML), фото по URL, кнопка-ссылка, закрепление, отправка без звука,
-  автоудаление через N минут; расписание разово / ежедневно / по дням недели /
-  каждые N часов с учётом часового пояса; пауза/возобновление, «Отправить сейчас»,
-  статистика. Запуск по расписанию — через `/api/cron/ads` (cron-job.org раз в минуту).
-- **PWA для смартфона** — панель устанавливается как приложение (иконка на домашнем экране,
-  полноэкранный режим, тёмная тема, учёт «чёлки»), на Android/Chrome появляется кнопка
-  «Установить приложение», на iPhone — через «Поделиться → На экран „Домой“».
-- **Один бот — много чатов** — у каждого чата свои настройки, статистика и журнал.
+> UI labels below are given in English with the original Russian label in «quotes» because
+> the current web interface is in Russian.
 
-## Стек
+## Features
 
-- [Next.js 16](https://nextjs.org/) (App Router, JavaScript) — фронтенд админки и API.
+- **Configured from the admin panel** — bot token, secrets, `APP_URL`, administrator list,
+  and login password are set in the **Bot & Access** («Бот и доступ») tab. The token is
+  verified via `getMe`, encrypted (AES-256-GCM), and never displayed after saving.
+- **First-run protection with a code** — the setup wizard on `/admin` first asks for the
+  **first-run code** (default `2468` locally; in production `FIRST_RUN_PASSWORD`/`SETUP_SECRET`
+  is required) and only then creates the administrator password. You can paste the bot token
+  right away and the webhook will be configured automatically. Two simultaneous setup
+  requests cannot both claim the panel (atomic `SET NX` in Redis).
+- **Link filter** — `http(s)://`, protocol-less domains, `www.`, invite links
+  `t.me/+…`, e-mail, and (optionally) `@username`. Domain allowlist including subdomains.
+- **Stop words** — plain words/phrases (substring matching for word forms) or regular
+  expressions. Text is normalized: Latin lookalikes (`a`, `e`, `o`, `p`, `c`…), `ё`,
+  Ukrainian letters, and zero-width characters cannot bypass the filter.
+- **Anti-flood** — N messages within M seconds; **duplicates** — the same text repeated K times.
+- **CAPS** — percentage of uppercase letters; **emoji spam** — more than N emojis in a message.
+- **Channel forwards** — removal of forwarded advertising posts.
+- **Messages sent as channels** — if a member writes as their own channel
+  (`sender_chat` differs from the chat), the message is deleted and the channel is blocked via
+  `banChatSenderChat` (anonymous admins and linked-channel auto-posts are not touched).
+- **External spam databases** — parallel checks of new members against **CAS**
+  (Combot Anti-Spam, global database; free API key required) and **LOLS** (@LolsBot,
+  Russian-language database, no key required) on join and in the sandbox; 1.8 s timeout,
+  Redis cache for 1–60 minutes, fail-open when an API is unavailable.
+- **Newbie sandbox** — after joining and passing the captcha, a member stays untrusted until
+  they send N "clean" messages (3 by default): re-check against the databases, ban on
+  links/@mentions/premium emojis (entities), forwards, long messages,
+  voice notes/circles/contacts/polls, and bio checks for links + stop words. After that the
+  member becomes trusted and only the regular filters apply.
+- **Newbie captcha** — "I'm not a robot" button or "tap the right emoji"; the member cannot
+  post until they pass. Timeout → kick, ban, or simply lift restrictions.
+- **Warnings** — automatic and manual; when the limit is reached, the bot applies the
+  configured punishment (mute / kick / ban); warnings expire after N days.
+- **Violation actions** — delete, warn, mute, kick, ban.
+- **Moderation commands** — ban, unban, kick, mute, unmute, warns, chat cleanup,
+  pinning messages, chat rules.
+- **Reports** — `/report` as a reply to a message; reports and all actions go to the
+  configured log channel and to the panel log.
+- **Web admin panel** — statistics, a 7-day activity chart, all filter, captcha, welcome,
+  and rules settings, the last 100 events, webhook status.
+- **Public rules page** — `/rules/<chat_id>`.
+- **Scheduled ad posts** (global admins only) — the **Ads** («Реклама») tab:
+  text (HTML), photo by URL, link button, pinning, silent delivery,
+  auto-deletion after N minutes; schedule once / daily / by weekday /
+  every N hours with timezone support; pause/resume, "Send now",
+  statistics. Scheduled runs use `/api/cron/ads` (cron-job.org every minute).
+- **PWA for smartphones** — the panel installs as an app (home screen icon,
+  standalone mode, dark theme, notch-safe layout); Android/Chrome shows an
+  "Install app" button, on iPhone use "Share → Add to Home Screen".
+- **One bot — many chats** — each chat has its own settings, statistics, and log.
+
+## Stack
+
+- [Next.js 16](https://nextjs.org/) (App Router, JavaScript) — admin frontend and API.
 - [grammY](https://grammy.dev/) — Telegram Bot API.
-- [Upstash Redis REST](https://upstash.com/) / Vercel KV — хранилище конфигурации,
-  настроек чатов, статистики, журналов, капч и счётчиков антифлуда.
-- Vercel — хостинг serverless-функций и веб-приложения.
+- [Upstash Redis REST](https://upstash.com/) / Vercel KV — storage for configuration,
+  chat settings, statistics, logs, captchas, and anti-flood counters.
+- Vercel — hosting for serverless functions and the web application.
 
-Без Redis (локально) используется in-memory хранилище процесса — удобно для разработки,
-но на Vercel без Redis данные не сохраняются между запросами. Ключи Redis REST
-(`UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` или `KV_REST_API_URL` /
-`KV_REST_API_TOKEN`) — единственные обязательные переменные окружения: их нельзя
-хранить в самом Redis.
+Without Redis (locally), an in-process in-memory store is used — convenient for development,
+but on Vercel data is not preserved between requests without Redis. Redis REST keys
+(`UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` or `KV_REST_API_URL` /
+`KV_REST_API_TOKEN`) are the only required environment variables: they cannot be stored in
+Redis itself.
 
-## Структура проекта
+## Project structure
 
 ```
 app/
   api/
-    webhook/route.js          POST-приём обновлений Telegram (+ проверка secret_token)
-    setup/route.js            установка/удаление вебхука по секрету настройки
-    setup/init/route.js       первичная настройка панели (владелец, пароль, токен)
-    cron/route.js             необязательная внешняя чистка просроченных капч
-    auth/…                    вход (Telegram Mini App, пароль, выход, /me)
-    admin/chats/…             API чатов и настроек чата
-    admin/system/…            метаданные системы, сохранение секретов, вебхук (handlers.js)
-    admin/ads/…               API рекламных постов (handlers.js)
-  admin/page.js               страница админки
-  rules/[chatId]/page.js      публичная страница правил чата
-app/styles/                   CSS-модули (base, layout, buttons, forms, toggles, login, pwa, sidebar, topbar, navigation, ads, format-toolbar, settings, system, cards, logs, feedback, rules, responsive)
+    webhook/route.js          POST endpoint for Telegram updates (+ secret_token check)
+    setup/route.js            install/remove the webhook using the setup secret
+    setup/init/route.js       initial panel setup (owner, password, token)
+    cron/route.js             optional external cleanup of expired captchas
+    auth/…                    authentication (Telegram Mini App, password, logout, /me)
+    admin/chats/…             chat and chat settings API
+    admin/system/…            system metadata, saving secrets, webhook (handlers.js; cron status — system/cron/route.js)
+    admin/ads/…               ad post API (thin route.js → lib/ads/api-handlers.js)
+  admin/page.js               admin panel page
+  rules/[chatId]/page.js      public chat rules page
+app/styles/                   CSS modules (base, layout, buttons, forms, toggles, login, pwa, sidebar, topbar, navigation, ads, format-toolbar, settings, system, cards, logs, feedback, rules, responsive)
 components/
-  AdminApp.js                 оболочка админки (логика вынесена в admin/useAdmin*.js)
+  AdminApp.js                 admin panel shell (logic extracted into admin/useAdmin*.js)
   admin/                      Sidebar, Topbar, Navigation, AdminMain, AdminContent, AdminAlerts, AdminFallback, AdminHeader, AdminToast, AdminShell, useAdminApp, useAdminShellState, useAdminActions, useSystemSettings, useSystemActions, systemDraft, systemApi, useAdminAuth, useAdminSessionActions, useAdminInit, useAdminChats, useChatActions, useAdminSave, useAdminNavigation
-  settings/                   карточки и вкладки настроек чата (СТОП, Новички, Правила, Предупреждения)
+  settings/                   chat settings cards and tabs (STOP, Newbies, Rules, Warnings)
   setup/                      SetupForm, PasswordFields, AdminIdsField, BotTokenField, SetupCodeField, setupValidation
-  system/                     карточки раздела «Бот и доступ» (токен, секреты, CronCard/useCronStatus, WebhookCard/WebhookStatus, доступ)
+  system/                     "Bot & Access" section cards (token, secrets, CronCard/useCronStatus, WebhookCard/WebhookStatus, access)
   ads/                        AdsTab, AdEditor, ScheduleFields, AdCard, FormattedTextEditor, formatText, useAds, useAdActions, adsApi, adsFormat, adsSerialize
-  apiRequest.js               общий JSON-клиент API панели (fetch + обработка сетевых ошибок)
-  overview/                   StatsGrid, OverviewToggles (части OverviewTab)
+  apiRequest.js               shared JSON API client for the panel (fetch + network error handling)
+  overview/                   StatsGrid, OverviewToggles (parts of OverviewTab)
   OverviewTab.js, LogsTab.js, LoginScreen.js, SetupScreen.js, ui.js, PwaRegister.js
 public/
-  manifest.webmanifest        манифест PWA (иконка на домашнем экране, standalone-режим)
-  sw.js                       service worker (оболочка и статика; API не кэширует)
-  icons/                      иконки 192/512/maskable/apple-touch-icon
+  manifest.webmanifest        PWA manifest (home screen icon, standalone mode)
+  sw.js                       service worker (shell and static assets; does not cache API)
+  icons/                      192/512/maskable/apple-touch-icon icons
 lib/
-  config.js                   фасад: lib/config/{env,validation,crypto,password} (env, AES-256-GCM, scrypt, валидация)
-  runtime-config.js           фасад: lib/runtime-config/{doc,effective,public-info,init,update} (+ setup.js как re-export)
-  http.js                     NO_STORE и безопасное чтение JSON-тела запросов
-  api-auth.js                 общие проверки API
-  api/chat-access.js          resolveChat: сессия + ID чата + доступ для /api/admin/chats/:id
-  system-service.js           фасад: lib/system-service/{patch,webhook}
-  cron/run-captcha-cron.js    обработка просроченных капч по чатам с изоляцией ошибок
-  rate-limit.js               IP-адрес и счётчики попыток для login/setup
-  async.js                    mapLimit — ограниченный параллелизм (проверка доступа к чатам)
-  backoff.js                  экспоненциальная задержка повторов (реклама, капча)
-  setup/                      validation.js и complete.js для первичной настройки
-  bot.js                      точка входа getBot/handleUpdate
+  config.js                   facade: lib/config/{env,validation,crypto,password} (env, AES-256-GCM, scrypt, validation)
+  runtime-config.js           facade: lib/runtime-config/{doc,effective,public-info,init,update} (+ setup.js as re-export)
+  http.js                     NO_STORE and safe JSON body parsing
+  api-auth.js                 shared API guards
+  api/chat-access.js          resolveChat: session + chat ID + access for /api/admin/chats/:id
+  system-service.js           facade: lib/system-service/{patch,webhook}
+  cron/run-captcha-cron.js    processes expired captchas across chats with per-chat error isolation
+  rate-limit.js               client IP and attempt counters for login/setup
+  async.js                    mapLimit — bounded parallelism (chat access checks)
+  backoff.js                  exponential retry delay (ads, captcha)
+  setup/                      validation.js and complete.js for initial setup
+  bot.js                      entry point getBot/handleUpdate
   bot/                        join, events/ (captcha-callback, chat-lifecycle, member-join, messages), messages/ (service, captcha-gate, moderation, migration, channel-sender, sandbox), helpers/ (targets, replies, panel, actions), commands/ (general, help, info, reports, warnings, moderation→punish→ban/mute, message-actions)
-  moderation.js               фасад: lib/moderation/{text-analysis,punishments,warnings,filters,violation-notice,apply-violation,event-log}
+  moderation.js               facade: lib/moderation/{text-analysis,punishments,warnings,filters,violation-notice,apply-violation,event-log}
   moderation/text/            normalize, links, stopwords, content
-  captcha.js                  фасад: lib/captcha/{store,create,keyboard,restore-retry,callback,expiry,notify,retry-policy,cleanup-cache,metrics,lazy-cleanup,cleanup} + welcome.js
-  spamdb.js                   фасад: lib/spamdb/{clients,cache,check}
-  sandbox.js                  фасад: lib/sandbox/{trust,analyze,analyze-message,analyze-bio}
-  ads.js                      фасад: lib/ads/{schedule,repository,sender,lock,keys,cron-heartbeat}
-  ads/time.js, validation.js  расписание/таймзоны и валидация рекламных постов
-  ads/delivery.js, deletions.js, manual-send.js, runner.js, process-chat.js, process-ad.js, api-handlers.js, result.js, send-state.js, inflight-admin.js  отправка, очередь удалений, ручная отправка, обработка чатов/поста, API-обработчики, результат, идемпотентность, разбор inFlight
-  ads/send-state.js           идемпотентные ключи и результаты отправки (message_id/ошибка) для cron и ручной отправки
-  auth.js                     фасад: lib/auth/{session,session-token,session-revoke,telegram,access,secrets}
-  telegram.js                 фасад: lib/telegram/{api,member-cache,permissions}
-  webhook-setup.js            фасад: lib/webhook-setup/{constants,api,apply}
-  store.js                    фасад: lib/store/{memory,redis,primitives→kv/cas/scan/sets,locks,json}; cas-check.js — health-check Lua EVAL
-  chatdata.js                 фасад: lib/chatdata/{info,remove,migrate,migration-marker,migration-snapshot,migration-steps,migration-rollback,migration-recover,chat-keys,ad-deletions,stats,logs,warns}
-  settings.js                 фасад: lib/settings/{constants,sanitize}
-  settings/sanitize.js        фасад: primitives, normalize, sanitize-settings, merge
-  stats.js                    статистика чата и дневные счётчики
+  captcha.js                  facade: lib/captcha/{store,create,keyboard,restore-retry,callback,expiry,notify,retry-policy,cleanup-cache,metrics,lazy-cleanup,cleanup} + welcome.js
+  spamdb.js                   facade: lib/spamdb/{clients,cache,check}
+  sandbox.js                  facade: lib/sandbox/{trust,analyze,analyze-message,analyze-bio}
+  ads.js                      facade: lib/ads/{schedule,repository,sender,lock,keys,cron-heartbeat}
+  ads/time.js, validation.js  schedule/timezones and ad post validation
+  ads/delivery.js, deletions.js, manual-send.js, runner.js, process-chat.js, process-ad.js, api-handlers.js, result.js, send-state.js, inflight-admin.js  delivery, deletion queue, manual send, chat/post processing, API handlers, results, idempotency, inFlight inspection
+  ads/send-state.js           idempotency keys and send results (message_id/error) for cron and manual sends
+  auth.js                     facade: lib/auth/{session,session-token,session-revoke,telegram,access,secrets}
+  telegram.js                 facade: lib/telegram/{api,member-cache,permissions}
+  webhook-setup.js            facade: lib/webhook-setup/{constants,api,apply}
+  store.js                    facade: lib/store/{memory,redis,primitives→kv/cas/scan/sets,locks,json}; cas-check.js — Lua EVAL health check
+  chatdata.js                 facade: lib/chatdata/{info,remove,migrate,migration-marker,migration-snapshot,migration-steps,migration-rollback,migration-recover,chat-keys,ad-deletions,stats,logs,warns}
+  settings.js                 facade: lib/settings/{constants,sanitize}
+  settings/sanitize.js        facade: primitives, normalize, sanitize-settings, merge
+  stats.js                    chat statistics and daily counters
 docs/
-  redis-cas-check.md          инструкция и статус проверки Lua EVAL/CAS на реальном Redis
+  redis-cas-check.md          Lua EVAL/CAS check instructions and status on real Redis (en / ru / es: redis-cas-check.md, .ru.md, .es.md)
 scripts/
-  set-webhook.mjs             установка вебхука из терминала (npm run setup; требует секрет вебхука)
-  check-redis-cas.mjs         проверка поддержки Lua EVAL и атомарных CAS в Redis (npm run check:redis-cas)
-  recover-migration.mjs       повторный откат миграции по маркеру rollbackIncomplete (npm run recover-migration -- <oldChatId>)
-  ads-inflight.mjs            диагностика/сброс зависших inFlight/manualInFlight (npm run ads:inflight)
-  load-env.mjs                загрузка .env.local/.env для CLI-скриптов
-  check-scope.cjs             статическая проверка импортов/переменных (npm run lint)
-tests/                        автотесты node --test (npm test; JSX-компоненты через tests/jsx-loader.mjs)
+  set-webhook.mjs             install the webhook from the terminal (npm run setup; requires the webhook secret)
+  check-redis-cas.mjs         check Lua EVAL and atomic CAS support in Redis (npm run check:redis-cas)
+  recover-migration.mjs       retry migration rollback using the rollbackIncomplete marker (npm run recover-migration -- <oldChatId>)
+  ads-inflight.mjs            inspect/reset stuck inFlight/manualInFlight markers (npm run ads:inflight)
+  load-env.mjs                load .env.local/.env for CLI scripts
+  check-scope.cjs             static check of imports/variables (npm run lint)
+tests/                        node --test autotests (npm test; JSX components via tests/jsx-loader.mjs)
 ```
 
-## Быстрый старт: GitHub → Vercel
+## Quick start: GitHub → Vercel
 
-### 1. Создайте бота в Telegram
+### 1. Create a bot in Telegram
 
-1. Напишите [@BotFather](https://t.me/BotFather) → `/newbot` → получите **токен**
-   (понадобится на шаге 5, вставлять его в код или env не нужно).
-2. Отключите privacy mode, чтобы бот видел все сообщения в группах:
-   `/mybots` → выберите бота → **Bot Settings** → **Group Privacy** → **Turn off**
-   (либо просто сделайте бота администратором группы — админы получают все сообщения).
+1. Message [@BotFather](https://t.me/BotFather) → `/newbot` → get the **token**
+   (needed in step 5; no need to put it in code or env).
+2. Disable privacy mode so the bot sees all group messages:
+   `/mybots` → select the bot → **Bot Settings** → **Group Privacy** → **Turn off**
+   (or simply make the bot a group administrator — admins receive all messages).
 
-### 2. Подключите хранилище
+### 2. Connect storage
 
-Создайте бесплатную базу **Upstash Redis**:
+Create a free **Upstash Redis** database:
 
-- Вариант А: [console.upstash.com](https://console.upstash.com) → создайте Redis → скопируйте
-  `UPSTASH_REDIS_REST_URL` и `UPSTASH_REDIS_REST_TOKEN` (раздел **REST API**).
-- Вариант Б: в Vercel → **Storage / Marketplace** → **Upstash Redis** → подключите к проекту.
-  Переменные `KV_REST_API_URL` / `KV_REST_API_TOKEN` (или `UPSTASH_…`) подхватятся автоматически.
+- Option A: [console.upstash.com](https://console.upstash.com) → create a Redis → copy
+  `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` (from the **REST API** section).
+- Option B: in Vercel → **Storage / Marketplace** → **Upstash Redis** → connect it to the project.
+  The `KV_REST_API_URL` / `KV_REST_API_TOKEN` variables (or `UPSTASH_…`) are picked up automatically.
 
-### 3. Задеплойте на Vercel
+### 3. Deploy to Vercel
 
-1. Репозиторий уже на GitHub (`zp6ahp/telegram-antispam-bot`). В [Vercel](https://vercel.com/new)
-   нажмите **Add New… → Project** и импортируйте репозиторий (при форке — свой).
-2. Framework Preset определится как **Next.js**, команды сборки менять не нужно.
-3. В **Settings → Environment Variables** достаточно добавить ключи Redis:
+1. The repository is already on GitHub (`zp6ahp/telegram-antispam-bot`). In [Vercel](https://vercel.com/new)
+   click **Add New… → Project** and import the repository (your fork if you forked it).
+2. Framework Preset is detected as **Next.js**; no build command changes are needed.
+3. In **Settings → Environment Variables**, adding Redis keys is enough:
 
-   | Переменная | Обязательно | Описание |
+   | Variable | Required | Description |
    | --- | --- | --- |
-   | `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | ✅ | Или `KV_REST_API_URL` / `KV_REST_API_TOKEN` от Vercel KV |
-   | `FIRST_RUN_PASSWORD` | ⬜ / ✅ production | Код первого входа в мастер `/admin`. В production обязателен (иначе мастер отключён); в development/test по умолчанию `2468` (или `ALLOW_DEFAULT_FIRST_RUN_CODE=1`) |
-   | `SETUP_SECRET` | ⬜ рекомендуется | Секрет для `/api/setup`, `/api/cron`; также используется как код первого входа, если не задан `FIRST_RUN_PASSWORD` |
-   | `CONFIG_ENCRYPTION_KEY` | ⬜ | Отдельный ключ шифрования секретов в Redis (если не задан — выводится из `SESSION_SECRET` / токена Redis REST) |
+   | `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | ✅ | Or `KV_REST_API_URL` / `KV_REST_API_TOKEN` from Vercel KV |
+   | `FIRST_RUN_PASSWORD` | ⬜ / ✅ production | First-run code for the `/admin` wizard. Required in production (otherwise the wizard is disabled); in development/test the default is `2468` (or `ALLOW_DEFAULT_FIRST_RUN_CODE=1`) |
+   | `SETUP_SECRET` | ⬜ recommended | Secret for `/api/setup`, `/api/cron`; also used as the first-run code when `FIRST_RUN_PASSWORD` is not set |
+   | `CONFIG_ENCRYPTION_KEY` | ⬜ | Separate encryption key for secrets in Redis (if unset, derived from `SESSION_SECRET` / the Redis REST token) |
 
-   Всё остальное (`BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `ADMIN_IDS`,
-   `APP_URL`, `SETUP_SECRET`, пароль) настраивается в панели. Переменные
+   Everything else (`BOT_TOKEN`, `TELEGRAM_WEBHOOK_SECRET`, `ADMIN_IDS`,
+   `APP_URL`, `SETUP_SECRET`, password) is configured in the panel. The
    `BOT_TOKEN`, `ADMIN_IDS`, `ADMIN_PASSWORD`, `TELEGRAM_WEBHOOK_SECRET`, `APP_URL`
-   по-прежнему поддерживаются как fallback для совместимости — см. таблицу ниже.
-4. Нажмите **Deploy**. Каждый последующий `git push` в `main` автоматически перезапускает
-   деплой на Vercel.
+   variables are still supported as compatibility fallbacks — see the table below.
+4. Click **Deploy**. Every subsequent `git push` to `main` automatically triggers a
+   Vercel deployment.
 
-### 4. Первый запуск панели
+### 4. First launch of the panel
 
-Откройте `https://<ваш-домен>/admin`.
+Open `https://<your-domain>/admin`.
 
-- Если панель ещё не настроена, появится мастер **«Первый запуск»**:
-  1. Введите **код первого входа** — локально по умолчанию **`2468`** (в production задайте `FIRST_RUN_PASSWORD`/`SETUP_SECRET`, иначе мастер отключён). Код можно заменить
-     переменной окружения `FIRST_RUN_PASSWORD` (или `SETUP_SECRET`/`CRON_SECRET`):
-     приоритет `FIRST_RUN_PASSWORD` → `SETUP_SECRET` → `2468`. Если в окружении задан
-     `FIRST_RUN_PASSWORD`/`SETUP_SECRET`, значение `2468` не действует.
-  2. Задайте пароль администратора (от 8 символов), при желании укажите свой Telegram ID
-     и сразу вставьте токен бота. Токен проверится через `getMe`, сохранится в
-     зашифрованном виде, а вебхук настроится автоматически (если адрес приложения HTTPS).
-- После настройки мастер закрывается навсегда: повторный вызов `/api/setup/init`
-  возвращает `409`, а два одновременных запроса не могут оба создать владельца.
-- ⚠️ **Важно про безопасность:** в production код по умолчанию отключён; локальный `2468` описан в документации,
-  поэтому он защищает только от случайного первого посетителя, но не от того, кто знает
-  код. Для реальной защиты задайте свой `FIRST_RUN_PASSWORD` (или `SETUP_SECRET`) в
-  переменных окружения Vercel, либо завершите настройку сразу после деплоя. Альтернатива
-  без мастера — заранее задать `ADMIN_PASSWORD` + `ADMIN_IDS`.
+- If the panel is not configured yet, the **"First run"** («Первый запуск») wizard appears:
+  1. Enter the **first-run code** — default **`2468`** locally (in production set
+     `FIRST_RUN_PASSWORD`/`SETUP_SECRET`, otherwise the wizard is disabled). The code can be
+     replaced with the `FIRST_RUN_PASSWORD` environment variable (or `SETUP_SECRET`/`CRON_SECRET`):
+     priority `FIRST_RUN_PASSWORD` → `SETUP_SECRET` → `2468`. If `FIRST_RUN_PASSWORD`/`SETUP_SECRET`
+     is set in the environment, `2468` does not work.
+  2. Set the administrator password (at least 8 characters), optionally specify your Telegram ID
+     and paste the bot token right away. The token is verified via `getMe`, stored
+     encrypted, and the webhook is configured automatically (if the application URL is HTTPS).
+- After setup, the wizard closes permanently: calling `/api/setup/init` again
+  returns `409`, and two simultaneous requests cannot both create the owner.
+- ⚠️ **Security note:** in production the default code is disabled; the local `2468` is
+  documented, so it only protects against an accidental first visitor, not against someone who
+  knows the code. For real protection, set your own `FIRST_RUN_PASSWORD` (or `SETUP_SECRET`)
+  in Vercel environment variables, or finish setup right after deployment. An alternative
+  without the wizard is to pre-set `ADMIN_PASSWORD` + `ADMIN_IDS`.
 
-Если `SETUP_SECRET` / `ADMIN_PASSWORD` / `BOT_TOKEN` уже были заданы в env, мастер может
-не появиться — войдите с паролем из `ADMIN_PASSWORD` или через Telegram (`/admin` в боте,
-если заданы `BOT_TOKEN` и `ADMIN_IDS`). Позже пароль можно сменить в панели.
+If `SETUP_SECRET` / `ADMIN_PASSWORD` / `BOT_TOKEN` were already set in env, the wizard may
+not appear — sign in with the `ADMIN_PASSWORD` password or via Telegram (`/admin` in the bot
+if `BOT_TOKEN` and `ADMIN_IDS` are set). You can change the password later in the panel.
 
-### Внешние базы спамеров и песочница новичков
+### External spam databases and newbie sandbox
 
-Настраиваются во вкладке чата **«🧪 Новички»**.
+Configured in the chat tab **"Newbies"** («🧪 Новички»).
 
-**API-ключ CAS (Combot Anti-Spam):** зайдите на [combot.org](https://combot.org) через
-Telegram → **Settings** → блок **API key** (если ключа нет — **Reset API key**) →
-скопируйте ключ → в панели откройте **«⚙️ Бот и доступ» → «Секреты» → «CAS API key
-(Combot Anti-Spam)»** → вставьте → **Сохранить**. Ключ хранится только в зашифрованном
-виде и не показывается после сохранения (как токен бота). Альтернатива — переменная
-окружения `CAS_API_KEY`. LOLS (@LolsBot) работает бесплатно и без ключа.
+**CAS API key (Combot Anti-Spam):** open [combot.org](https://combot.org) via
+Telegram → **Settings** → **API key** section (if there is no key — **Reset API key**) →
+copy the key → in the panel open **Bot & Access** («⚙️ Бот и доступ») → **Secrets** («Секреты») → **CAS API key
+(Combot Anti-Spam)** → paste → **Save**. The key is stored only in encrypted
+form and is not shown after saving (like the bot token). Alternative: the `CAS_API_KEY`
+environment variable. LOLS (@LolsBot) works for free and needs no key.
 
-Эндпоинты: `GET https://api.cas.chat/check?user_id=…&api_key=…` (CAS требует ключ;
-ответ разбирается по `result.offender` / `result.banned` / `result === true`),
-`GET https://api.lols.bot/account?id=…&quick=1` (ответ `banned: true` / `scammer: true`).
-Запросы идут параллельно с таймаутом 1.8 с, результат кэшируется в Redis
-(`spamdb:<user_id>:<providers>`, где providers — реально опрашиваемые базы: `lols`, `cas`,
-`lols+cas`; по умолчанию 10 минут); при ошибке/недоступности API проверка не блокирует
-сообщение (fail-open), а ошибка кэшируется на минуту, чтобы не тормозить чат.
+Endpoints: `GET https://api.cas.chat/check?user_id=…&api_key=…` (CAS requires a key;
+the response is parsed via `result.offender` / `result.banned` / `result === true`),
+`GET https://api.lols.bot/account?id=…&quick=1` (response `banned: true` / `scammer: true`).
+Requests run in parallel with a 1.8 s timeout; the result is cached in Redis
+(`spamdb:<user_id>:<providers>`, where providers are the databases actually queried: `lols`, `cas`,
+`lols+cas`; 10 minutes by default); if an API fails/is unavailable, the check does not block
+the message (fail-open), and the error is cached for one minute so the chat is not slowed down.
 
-**Логика:**
-1. **Вход в чат** (`chat_member` / `new_chat_members`): до капчи и приветствия — проверка
-   по включённым базам. Найден → тихий бан или кик (настраивается), служебное сообщение
-   о входе удаляется, событие пишется в журнал с фильтром «База спамеров (CAS / LOLS)».
-2. **Капча / вход**: после успешной капчи (или сразу при выключенной капче) создаётся
-   trust-запись `trust:<chat_id>:<user_id>`: `count = 0`, `trusted = false` (TTL 7 дней;
-   после достижения `trusted = true` — 30 дней, при повторном `startTrust` TTL обновляется).
-3. **Песочница** (пока `trusted = false`): на каждое сообщение —
-   - повторная проверка по CAS/LOLS (с учётом кэша — ловит «спящих» спамеров);
-   - один раз на первом сообщении — попытка получить `bio` через `getChat(user_id)`:
-     ссылка/`@username` + стоп-слово из настроек чата → нарушение (если Telegram не
-     отдал bio — проверка пропускается);
-   - **ссылки на другие чаты и каналы** (`t.me/…`, `telegram.me/…`, `telegram.dog/…`,
-     `tg://…`, инвайты) — отдельный переключатель, работает независимо от общего запрета ссылок;
-   - ссылки, `@username`, `custom_emoji` — по `entities`/`caption_entities`
-     (`url`, `text_link`, `mention`, `custom_emoji`) и по тексту/подписи;
-   - пересылки (`forward_origin`), сообщения длиннее `maxMessageLength`, фото, документы,
-     видео, анимации/GIF, стикеры, аудио, голосовые, видеокружки, контакты, геолокация,
-     места, опросы;
-   - нарушение → действие из настроек песочницы (по умолчанию «удалять сообщение»),
-     счётчик не растёт; чистое сообщение → `count += 1`, при достижении
-     `messagesToTrust` → `trusted = true`, и дальше работают только обычные фильтры.
-4. **Все пользователи**: обычные фильтры (ссылки, стоп-слова, КАПС, эмодзи, флуд,
-   дубликаты) продолжают работать и для доверенных; сообщения от имени чужих каналов
-   удаляются с блокировкой канала; отредактированные сообщения (`edited_message`)
-   проверяются так же, как новые.
-5. Песочница затрагивает только новых участников, вступивших после её включения —
-   старые участники без trust-записи считаются доверенными.
+**Logic:**
+1. **Joining the chat** (`chat_member` / `new_chat_members`): before the captcha and welcome message,
+   the member is checked against the enabled databases. Found → silent ban or kick (configurable);
+   the join service message is deleted; the event is written to the log with the "Spam database (CAS / LOLS)" filter.
+2. **Captcha / join**: after a successful captcha (or immediately when the captcha is disabled),
+   a trust record `trust:<chat_id>:<user_id>` is created: `count = 0`, `trusted = false` (TTL 7 days;
+   after reaching `trusted = true` — 30 days; on a repeated `startTrust` the TTL is refreshed).
+3. **Sandbox** (while `trusted = false`) — for every message:
+   - re-check against CAS/LOLS (respecting the cache — catches "sleeping" spammers);
+   - once, on the first message — try to fetch `bio` via `getChat(user_id)`:
+     link/`@username` + a stop word from the chat settings → violation (if Telegram does not
+     return bio, the check is skipped);
+   - **links to other chats and channels** (`t.me/…`, `telegram.me/…`, `telegram.dog/…`,
+     `tg://…`, invites) — a separate toggle, works independently of the global link ban;
+   - links, `@username`, `custom_emoji` — via `entities`/`caption_entities`
+     (`url`, `text_link`, `mention`, `custom_emoji`) and via text/caption;
+   - forwards (`forward_origin`), messages longer than `maxMessageLength`, photos, documents,
+     videos, animations/GIFs, stickers, audio, voice notes, video circles, contacts, locations,
+     places, polls;
+   - violation → the action configured in the sandbox settings (by default "delete message"),
+     the counter does not grow; a clean message → `count += 1`, and when `messagesToTrust` is reached
+     → `trusted = true`, after which only the regular filters apply.
+4. **All users**: regular filters (links, stop words, CAPS, emojis, flood,
+   duplicates) keep working for trusted members as well; messages sent as other channels
+   are deleted and the channel is blocked; edited messages (`edited_message`)
+   are checked just like new ones.
+5. The sandbox only affects new members who joined after it was enabled —
+   old members without a trust record are considered trusted.
 
-### 5. Настройки бота в панели («Бот и доступ»)
+### 5. Bot settings in the panel ("Bot & Access")
 
-Вкладка доступна глобальным администраторам (`ADMIN_IDS`, вход по паролю или через Telegram).
-В ней можно без правки кода и env:
+The tab is available to global administrators (`ADMIN_IDS`, password or Telegram login).
+There you can, without editing code or env:
 
-- **Токен бота** — поле типа `password`. После сохранения поле всегда пустое; API отдаёт
-  только флаг «токен задан», источник (панель / переменные окружения), `@username` и ID бота.
-  Пустое поле при сохранении = «не менять». Новый токен проверяется через `getMe`.
-- **Секрет вебхука Telegram** — генерируется автоматически при первом запуске или кнопкой
-  «Сгенерировать». Используется как `secret_token` вебхука и проверяется в каждом запросе
-  Telegram. После сохранения секрет скрыт.
-- **Секрет настройки и cron (`SETUP_SECRET`)** — для `/api/setup?secret=…`,
-  `/api/cron?secret=…` и `/api/cron/ads?secret=…`. Если не задан, используется секрет
-  вебхука. Подсказки к обоим секретам и блок **«⏰ Cron»** с готовым URL находятся в
-  «Основные → Бот и доступ».
-- **Публичный адрес (`APP_URL`)** — по умолчанию берётся домен Vercel; можно указать свой
-  HTTPS-домен. Используется для вебхука и ссылок в сообщениях.
-- **ID администраторов (`ADMIN_IDS`)** — числовые Telegram ID; список из панели заменяет
-  переменную окружения. Ваш ID можно узнать командой `/id` в боте.
-- **Новый пароль** — минимум 8 символов; хранится как scrypt-хэш. После смены пароля все
-  остальные сессии завершаются, текущая сохраняется.
-- **Вебхук** — статус (подключён / не настроен / последняя ошибка доставки, очередь
-  обновлений) и кнопка «Применить вебхук». При сохранении настроек с токеном и HTTPS-адресом
-  вебхук применяется автоматически. Если вручную меняли секрет вебхука или домен — нажмите
-  «Применить вебхук» (или сохраните настройки ещё раз).
+- **Bot token** — a `password` input. After saving, the field is always empty; the API returns
+  only the "token set" flag, the source (panel / environment variables), `@username`, and the bot ID.
+  An empty field on save means "do not change". A new token is verified via `getMe`.
+- **Telegram webhook secret** — generated automatically on first run or with the
+  "Generate" button. Used as the webhook `secret_token` and verified on every Telegram
+  request. After saving, the secret is hidden.
+- **Setup and cron secret (`SETUP_SECRET`)** — for `/api/setup?secret=…`,
+  `/api/cron?secret=…` and `/api/cron/ads?secret=…`. If unset, the webhook secret is used.
+  Hints for both secrets and the **"⏰ Cron"** block with a ready URL are in
+  **Basic → Bot & Access** («Основные → Бот и доступ»).
+- **Public URL (`APP_URL`)** — defaults to the Vercel domain; you can specify your own
+  HTTPS domain. Used for the webhook and links in messages.
+- **Administrator IDs (`ADMIN_IDS`)** — numeric Telegram IDs; the list from the panel replaces
+  the environment variable. Your ID can be obtained with the `/id` command in the bot.
+- **New password** — at least 8 characters; stored as a scrypt hash. After changing the password, all
+  other sessions end, while the current one is kept.
+- **Webhook** — status (connected / not configured / last delivery error, update queue)
+  and the "Apply webhook" button. When saving settings with a token and an HTTPS URL,
+  the webhook is applied automatically. If you changed the webhook secret or domain manually, click
+  "Apply webhook" (or save the settings again).
 
-Все изменения сохраняются общей кнопкой «Сохранить» в шапке.
+All changes are saved with the shared "Save" button in the header.
 
-### 6. Добавьте бота в группу
+### 6. Add the bot to a group
 
-1. Добавьте бота в группу и выдайте ему **права администратора**:
-   - **Удалять сообщения** — удаление спама и сообщений по `/purge`;
-   - **Блокировать участников** — бан, кик, капча;
-   - **Ограничивать участников** — мут и капча (обязательно для капчи);
-   - **Закреплять сообщения** — команды `/pin`, `/unpin`.
-2. Бот пришлёт приветствие и появится в списке чатов админки.
+1. Add the bot to the group and grant it **administrator rights**:
+   - **Delete messages** — removing spam and `/purge` messages;
+   - **Ban users** — ban, kick, captcha;
+   - **Restrict members** — mute and captcha (required for captcha);
+   - **Pin messages** — `/pin`, `/unpin` commands.
+2. The bot will send a welcome message and appear in the admin panel chat list.
 
-### 7. Вход в админку
+### 7. Signing in to the admin panel
 
-- **Владелец бота** (`ADMIN_IDS`): напишите боту в личку `/admin` → кнопка
-  «🛡️ Открыть панель» (Telegram Mini App, вход автоматический). Для входа в обычном
-  браузере используйте пароль, заданный при первом запуске / в панели.
-- **Администратор чата**: в группе отправьте `/settings` → кнопка «Открыть панель настроек»
-  откроет личный чат с ботом → `/admin` → кнопка панели. Такой администратор видит и может
-  менять только те чаты, где он админ; вкладка «Бот и доступ» и системные настройки ему
-  недоступны. В браузере вход для него не предусмотрен — только через Telegram.
+- **Bot owner** (`ADMIN_IDS`): message the bot privately with `/admin` → the
+  "🛡️ Open panel" button (Telegram Mini App, automatic login). To sign in with a regular
+  browser, use the password set during first run / in the panel.
+- **Chat administrator**: in the group send `/settings` → the "Open settings panel" button
+  opens a private chat with the bot → `/admin` → panel button. Such an administrator sees and can
+  change only the chats where they are an admin; the "Bot & Access" tab and system settings are
+  unavailable to them. Browser login is not provided for them — Telegram only.
 
-## Команды бота
+## Bot commands
 
-| Команда | Кто может | Что делает |
+| Command | Who can use | What it does |
 | --- | --- | --- |
-| `/start`, `/help` | все | справка, ваш ID |
-| `/rules` | все | показать правила чата и ссылку на страницу правил |
-| `/report [причина]` | все | жалоба ответом на сообщение (не чаще раза в 30 сек) |
-| `/warns [цель]` | все | список предупреждений пользователя (ответом или по ID) |
-| `/id` | все | ID чата, ваш ID, ID автора сообщения в ответе |
-| `/admin` | владелец / админ чата | кнопка входа в веб-панель (в личке с ботом) |
-| `/settings`, `/panel` | админ чата | ссылка на открытие панели в личке с ботом |
-| `/warn [причина]` | админ чата | выдать предупреждение (ответом или `ID причина`) |
-| `/unwarn`, `/resetwarns` | админ чата | снять последнее / все предупреждения |
-| `/ban [причина]`, `/kick [причина]`, `/unban` | админ чата | бан / исключение / разбан |
-| `/mute [время] [цель]`, `/unmute` | админ чата | мут (`10m`, `2h`, `1d`, `1w`) и снятие ограничений |
-| `/purge` | админ чата | ответом на сообщение: удалить всё от него до команды (до 100 шт.) |
-| `/del` | админ чата | удалить сообщение, на которое ответили |
-| `/pin`, `/unpin` | админ чата | закрепить / открепить сообщение |
-| `/setrules <текст>` | админ чата | задать правила чата (также можно в панели) |
+| `/start`, `/help` | everyone | help, your ID |
+| `/rules` | everyone | show chat rules and the rules page link |
+| `/report [reason]` | everyone | report as a reply to a message (at most once per 30 sec) |
+| `/warns [target]` | everyone | list a user's warnings (as a reply or by ID) |
+| `/id` | everyone | chat ID, your ID, ID of the replied message author |
+| `/admin` | owner / chat admin | web panel login button (in a private chat with the bot) |
+| `/settings`, `/panel` | chat admin | link to open the panel in a private chat with the bot |
+| `/warn [reason]` | chat admin | issue a warning (as a reply or `ID reason`) |
+| `/unwarn`, `/resetwarns` | chat admin | remove the last / all warnings |
+| `/ban [reason]`, `/kick [reason]`, `/unban` | chat admin | ban / kick / unban |
+| `/mute [duration] [target]`, `/unmute` | chat admin | mute (`10m`, `2h`, `1d`, `1w`) and unmute |
+| `/purge` | chat admin | reply to a message: delete everything from it up to the command (up to 100) |
+| `/del` | chat admin | delete the message that was replied to |
+| `/pin`, `/unpin` | chat admin | pin / unpin a message |
+| `/setrules <text>` | chat admin | set chat rules (also available in the panel) |
 
-Целью команд может быть сообщение в ответе, `text_mention` (выбор пользователя из
-подсказок Telegram) или числовой ID. Голый `@username` без `text_mention` Telegram
-не отдаёт ботам в группах, поэтому надёжнее отвечать на сообщение или указывать ID.
+The target can be the replied message, a `text_mention` (user picked from Telegram
+suggestions), or a numeric ID. Telegram does not provide bare `@username` to bots in
+groups, so replying to a message or specifying an ID is more reliable.
 
-## Как работает модерация
+## How moderation works
 
-1. Бот получает обновление через вебхук `POST /api/webhook` (заголовок
-   `X-Telegram-Bot-Api-Secret-Token` сверяется с секретом вебхука за постоянное время).
-2. Перед обработкой удаляются просроченные капчи по чату (ленивая чистка).
-3. Команды обрабатываются отдельно; обычные сообщения проходят через фильтры:
-   пересылки из каналов → ссылки → стоп-слова → КАПС → эмодзи → антифлуд → дубликаты.
-   Срабатывает первое подходящее правило.
-4. Администраторы чата (если включён «Не трогать администраторов»), глобальные админы
-   и пользователи из списка доверенных не проверяются.
-5. Нарушение: сообщение удаляется (если включено «Удалять сообщения с нарушениями»),
-   применяется действие фильтра, пишутся статистика, журнал и сообщение в канал логов.
-6. Предупреждения хранятся с временными метками: при достижении лимита применяется
-   наказание из раздела «Предупреждения», счётчик сбрасывается. Просроченные варны
-   не учитываются.
-7. Капча: новый участник ограничивается на `timeoutSec` (минимум 35 сек), получает
-   сообщение с кнопкой. После правильного нажатия ограничения снимаются, сообщение
-   капчи удаляется. Не прошёл вовремя — применяется `failAction`.
-   Просроченные капчи также можно чистить внешним cron-запросом `GET /api/cron`.
+1. The bot receives an update via the webhook `POST /api/webhook` (the
+   `X-Telegram-Bot-Api-Secret-Token` header is compared with the webhook secret in constant time).
+2. Before processing, expired captchas for the chat are removed (lazy cleanup).
+3. Commands are handled separately; regular messages pass through filters:
+   channel forwards → links → stop words → CAPS → emojis → anti-flood → duplicates.
+   The first matching rule wins.
+4. Chat administrators (if "Do not touch administrators" is enabled), global admins,
+   and users on the trusted list are not checked.
+5. Violation: the message is deleted (if "Delete violating messages" is enabled),
+   the filter action is applied, statistics, the log, and a log-channel message are written.
+6. Warnings are stored with timestamps: when the limit is reached, the punishment from the
+   "Warnings" section is applied and the counter resets. Expired warnings
+   are not counted.
+7. Captcha: a new member is restricted for `timeoutSec` (minimum 35 sec) and receives
+   a message with a button. After the correct click, restrictions are lifted and the captcha
+   message is deleted. On timeout, `failAction` is applied.
+   Expired captchas can also be cleaned by an external cron request `GET /api/cron`.
 
-Ограничения Telegram: бот может удалять сообщения не старше 48 часов; капча и мут
-требуют прав администратора «Ограничивать участников»; капча не применяется к ботам
-и администраторам чата. При апгрейде группы до супергруппы настройки, статистика и журнал
-переносятся на новый ID автоматически, а старая запись удаляется. Если в списке чатов
-осталась неактивная запись с пометкой «бот не в чате» (например, от старого ID) — её можно
-удалить кнопкой «Удалить из списка» в шапке (для глобальных админов).
+Telegram limitations: the bot can delete messages no older than 48 hours; captcha and mute
+require the "Restrict members" admin right; captcha is not applied to bots
+or chat administrators. When a group is upgraded to a supergroup, settings, statistics, and the log
+are automatically migrated to the new ID, and the old record is removed. If the chat list
+still contains an inactive record marked "bot is not in the chat" (for example, from an old ID), it can be
+removed with the "Remove from list" button in the header (for global admins).
 
-## Разделы админки
+## Admin panel sections
 
-В главном меню три кнопки-раздела: **⚙️ Основные**, **🛡️ Антиспам**, **📣 Реклама**
-(последняя — только для глобальных админов). Кнопка **📊 Обзор** находится в правом верхнем
-углу в строке с названием чата. У активного раздела и подраздела — подсветка; подразделы
-открываются вторым рядом кнопок (на смартфоне — сетка в 2 колонки, главные кнопки — в один ряд).
+The main menu has three section buttons: **⚙️ Basic** («Основные»), **🛡️ Antispam** («Антиспам»),
+**📣 Ads** («Реклама») (the last one is for global admins only). The **📊 Overview** («Обзор»)
+button is in the top-right corner, next to the chat title. The active section and subsection are
+highlighted; subsections open as a second row of buttons; both menus use a unified 3-column grid
+with identical button sizes on desktop and mobile.
 
-- **📊 Обзор** — счётчики (сообщения, нарушения, предупреждения, наказания, капча),
-  график за 7 дней, главные переключатели, канал логов и доверенные пользователи.
-- **⚙️ Основные**:
-  - **Бот и доступ** (глобальные админы) — токен бота, секреты вебхука/настройки,
-    CAS API key, `APP_URL`, `ADMIN_IDS`, смена пароля, статус вебхука;
-  - **Правила и приветствие** — текст правил чата и приветствие новых участников;
-  - **Журнал** — последние 100 событий.
-- **🛡️ Антиспам**:
-  - **СТОП** — ссылки, стоп-слова, КАПС, эмодзи, пересылки из каналов и сообщения
-    от имени каналов, флуд и дубли; **Новички** — капча, внешние базы CAS/LOLS и
-    песочница; **Предупреждения**.
-- **📣 Реклама** (глобальные админы) — **Посты и расписание**: рекламные/анонсные посты
-  от имени бота, расписание, кнопка, закрепление, автоудаление, «Отправить сейчас».
-  Блок **«⏰ Cron»** с URL для cron-job.org находится в «⚙️ Основные → Бот и доступ».
+- **📊 Overview** — counters (messages, violations, warnings, punishments, captcha),
+  7-day chart, main toggles, log channel, and trusted users.
+- **⚙️ Basic**:
+  - **Bot & Access** (global admins) — bot token, webhook/setup secrets,
+    CAS API key, `APP_URL`, `ADMIN_IDS`, password change, webhook status;
+  - **Rules & Welcome** — chat rules text and new member welcome message;
+  - **Log** — the last 100 events.
+- **🛡️ Antispam**:
+  - **STOP** — links, stop words, CAPS, emojis, channel forwards, and messages
+    sent as channels, flood, and duplicates; **Newbies** — captcha, external CAS/LOLS databases, and
+    sandbox; **Warnings**.
+- **📣 Ads** (global admins) — **Posts & Schedule**: ad/announcement posts
+  sent as the bot, schedule, button, pinning, auto-deletion, "Send now".
+  The **"⏰ Cron"** block with the URL for cron-job.org is in **⚙️ Basic → Bot & Access**.
 
-Несохранённые изменения подсвечиваются в шапке; «Сохранить» отправляет на сервер
-и настройки чата, и системные настройки (если они менялись), «Сбросить» возвращает
-последние сохранённые значения.
+Unsaved changes are highlighted in the header; "Save" sends both chat settings and system settings
+(if they were changed) to the server; "Reset" restores the last saved values.
 
-## Рекламные посты по расписанию
+## Scheduled ad posts
 
-Раздел **«📣 Реклама» → «Посты и расписание»** доступен только глобальным администраторам
-(`ADMIN_IDS` / вход по паролю). Посты привязаны к выбранному в сайдбаре чату.
+The **"📣 Ads" → "Posts & Schedule"** section is available only to global administrators
+(`ADMIN_IDS` / password login). Posts are bound to the chat selected in the sidebar.
 
-Что умеет пост: название для панели, текст в HTML (`<b>`, `<i>`, `<a href=…>`, `<code>`,
-`<blockquote>`), необязательное фото по прямой ссылке (тогда текст — подпись до 1024
-символов), кнопка-ссылка, закрепление сообщения, отправка без звука, автоудаление через
-N минут (0 — не удалять). Расписание: **разово** (дата и время), **ежедневно** (время),
-**по дням недели** (Пн–Вс + время), **каждые N часов** (1–168). Часовой пояс берётся из
-браузера (IANA, например `Europe/Moscow`) и хранится в расписании; «Следующая отправка»
-показывается в локальном времени браузера. Доступны пауза/возобновление, изменение,
-удаление, «Отправить сейчас» и счётчик отправок; ошибки Telegram показываются в карточке поста.
+A post supports: a panel title, HTML text (`<b>`, `<i>`, `<a href=…>`, `<code>`,
+`<blockquote>`), an optional photo by direct URL (then the text becomes a caption of up to 1024
+characters), a link button, pinning the message, silent delivery, auto-deletion after
+N minutes (0 — never delete). Schedule: **once** (date and time), **daily** (time),
+**by weekday** (Mon–Sun + time), **every N hours** (1–168). The timezone is taken from the
+browser (IANA, e.g. `Europe/Moscow`) and stored in the schedule; "Next send"
+is shown in the browser's local time. Pause/resume, edit, delete, "Send now", and a send counter are
+available; Telegram errors are shown in the post card.
 
-**Автозапуск (обязателен для расписания).** Vercel не держит фоновый таймер, поэтому
-внешний cron раз в минуту вызывает защищённый эндпоинт. Готовый URL с кнопкой копирования
-и инструкцией находится в панели: **«⚙️ Основные → Бот и доступ → ⏰ Cron»**:
+**Scheduled runs (required for schedules).** Vercel does not keep background timers, so an
+external cron calls a protected endpoint every minute. A ready URL with a copy button
+and instructions is in the panel: **⚙️ Basic → Bot & Access → ⏰ Cron**:
 
 ```
-GET https://<ваш-домен>/api/cron/ads?secret=<СЕКРЕТ>
+GET https://<your-domain>/api/cron/ads?secret=<SECRET>
 ```
 
-`СЕКРЕТ` — «Секрет настройки и cron» из **«Основные → Бот и доступ → Секреты»**
-(если он не задан — используется секрет вебхука). Настройка в [cron-job.org](https://cron-job.org):
-Create cronjob → URL выше → Schedule «Every 1 minute» → метод GET → Save.
-Эндпоинт возвращает JSON `{"ok":true,"sent":N,"failed":M,"deleted":K,"chats":C}`.
-Одновременные запуски защищены блокировкой в Redis, автоудаления обрабатываются там же.
-Без cron посты по расписанию не отправляются, но кнопка «Отправить сейчас» работает всегда.
+`SECRET` is the "Setup and cron secret" from **Basic → Bot & Access → Secrets**
+(if it is not set, the webhook secret is used). Setting up in [cron-job.org](https://cron-job.org):
+Create cronjob → URL above → Schedule "Every 1 minute" → GET method → Save.
+The endpoint returns JSON `{"ok":true,"sent":N,"failed":M,"skipped":S,"recovered":R,"deleted":K,"chats":C}`
+(if the lock is already held by another run — `{"ok":true,"locked":true,...}` with zero counters).
+Concurrent runs are protected by a Redis lock; auto-deletions are processed in the same call.
+Without cron, scheduled posts are not sent, but the "Send now" button always works.
 
-## Установка на смартфон (PWA)
+## Installing on a smartphone (PWA)
 
-Панель — полноценное веб-приложение (PWA): `manifest.webmanifest`, service worker
-(`/sw.js`), иконки 192/512/maskable и apple-touch-icon, `viewport-fit=cover` и отступы
-под «чёлку». API-ответы service worker не кэширует — только оболочку и статику.
+The panel is a full web application (PWA): `manifest.webmanifest`, a service worker
+(`/sw.js`), 192/512/maskable icons and apple-touch-icon, `viewport-fit=cover` and safe-area
+padding for the notch. The service worker does not cache API responses — only the shell and static assets.
 
-- **Android / Chrome / Edge:** откройте `https://<домен>/admin` → в меню браузера ⋮ →
-  **«Установить приложение»** (или нажмите плавающую кнопку **«📲 Установить приложение»**,
-  которая появляется, когда браузер предлагает установку). На домашнем экране появится
-  иконка «AntiSpam Bot»; приложение откроется на весь экран без адресной строки.
-- **iPhone / iPad (Safari):** откройте `https://<домен>/admin` → кнопка **«Поделиться»** →
-  **«На экран „Домой“»** → **«Добавить»**. Запуск — с иконки на домашнем экране.
-- **Telegram:** тот же функционал уже доступен как Mini App — `/admin` в личном чате с ботом
-  → кнопка «Открыть панель». Вход автоматический, без пароля.
-- Вход в установленном приложении — тем же паролем (сессия хранится в cookie 7 дней).
-  Обновления подтягиваются автоматически при следующем открытии (network-first для страниц).
+- **Android / Chrome / Edge:** open `https://<domain>/admin` → browser menu ⋮ →
+  **"Install app"** (or tap the floating **"📲 Install app"** button,
+  which appears when the browser offers installation). An "AntiSpam Bot" icon appears on the home
+  screen; the app opens full-screen without an address bar.
+- **iPhone / iPad (Safari):** open `https://<domain>/admin` → **"Share"** button →
+  **"Add to Home Screen"** → **"Add"**. Launch from the home screen icon.
+- **Telegram:** the same functionality is already available as a Mini App — `/admin` in a private chat with the bot
+  → the "Open panel" button. Login is automatic, no password.
+- Signing in to the installed app uses the same password (the session is stored in a cookie for 7 days).
+  Updates are fetched automatically on the next open (network-first for pages).
 
-## Переменные окружения
+## Environment variables
 
-| Переменная | Обязательно | Назначение |
+| Variable | Required | Purpose |
 | --- | --- | --- |
-| `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | ✅ | Upstash Redis REST — хранилище конфигурации и данных |
-| `KV_REST_API_URL` / `KV_REST_API_TOKEN` | ✅ (альтернатива) | Переменные интеграции Vercel KV |
-| `CONFIG_ENCRYPTION_KEY` | ⬜ | Ключ шифрования секретов (AES-256-GCM). Если не задан — выводится из `SESSION_SECRET`, затем из токена Redis REST |
-| `FIRST_RUN_PASSWORD` | ⬜ / ✅ production | Код первого входа в мастер `/admin` (имеет приоритет над `SETUP_SECRET`). В production обязателен; в development/test по умолчанию `2468` |
-| `FIRST_RUN_PIN` | ⬜ | Синоним `FIRST_RUN_PASSWORD` (совместимость) |
-| `SETUP_SECRET` | ⬜ рекомендуется | Секрет для `/api/setup` и `/api/cron`, а также код первого входа, если `FIRST_RUN_PASSWORD` не задан |
-| `ALLOW_DEFAULT_FIRST_RUN_CODE` | ⬜ только dev/test | `1` разрешает код первого входа `2468` вне development/test (не рекомендуется в production) |
-| `SESSION_REVOKE_CACHE_TTL_MS` | ⬜ | TTL негативного кэша активных сессий в мс. По умолчанию `1000` (отзыв из другого инстанса применяется ≤1 с); `0` — проверять Redis на каждом запросе. Чувствительные операции (`PUT /api/admin/system`, `POST /api/admin/system/webhook`) всегда идут с `fresh: true` в обход кэша |
-| `SESSION_REVOKE_FAIL_CLOSED` | ⬜ | `1` — при недоступности Redis считать сессию недействительной (fail-closed); `0` — разрешить fail-open. Если не задано: в production fail-closed, локально fail-open. Пример: `SESSION_REVOKE_FAIL_CLOSED=1` |
-| `CAPTCHA_CLEANUP_DISTRIBUTED` | ⬜ | `1` — публиковать инвалидацию ленивой очистки капч в Redis (`captcha:cleanup:invalidate:<chatId>`, TTL 60 с) и суточные счётчики метрик `captcha:cleanup:metrics:<YYYY-MM-DD>:published|consumed` (TTL 7 дней), чтобы другие инстансы сразу проверяли карту; по умолчанию локальный кэш 15 с |
-| `RATE_LIMIT_FAIL_CLOSED` | ⬜ | `1` — всегда блокировать login/setup при недоступности Redis; `0` — всегда локальный memory-fallback. Если не задано: в production (`NODE_ENV=production` или `VERCEL_ENV=production`) включён fail-closed, локально — memory-fallback. Пример для production: `RATE_LIMIT_FAIL_CLOSED=1`; для отладки на staging: `RATE_LIMIT_FAIL_CLOSED=0` |
-| `ALLOW_REDIS_CAS_FALLBACK` | ⬜ | `1` — разрешить неатомарный fallback CAS (GET+DEL/EXPIRE) при отсутствии Lua EVAL. По умолчанию запрещён: CAS/блокировки бросают `REDIS_LUA_UNSUPPORTED`. Проверка: `npm run check:redis-cas`; если Lua не поддерживается, включите `ALLOW_REDIS_CAS_FALLBACK=1` как временную меру или перейдите на Redis с Lua |
-| `BOT_TOKEN` | ⬜ fallback | Токен бота; в панели имеет приоритет значение, сохранённое в панели |
-| `TELEGRAM_BOT_TOKEN` | ⬜ fallback | Синоним `BOT_TOKEN` |
-| `TELEGRAM_WEBHOOK_SECRET` | ⬜ fallback | Секрет вебхука; при первичной настройке переиспользуется и сохраняется в панели |
-| `ADMIN_IDS` | ⬜ fallback | ID глобальных администраторов; список из панели заменяет переменную |
-| `ADMIN_ID` | ⬜ fallback | Синоним `ADMIN_IDS` (один или несколько ID) |
-| `ADMIN_PASSWORD` | ⬜ fallback | Пароль входа в браузерную админку (действует, пока пароль не задан в панели) |
-| `CAS_API_KEY` | ⬜ fallback | API-ключ CAS (Combot Anti-Spam); в панели «Бот и доступ» → «CAS API key» имеет приоритет |
-| `APP_URL` | ⬜ fallback | Публичный адрес; иначе берётся `VERCEL_PROJECT_PRODUCTION_URL` / `VERCEL_URL` |
-| `NEXT_PUBLIC_APP_URL` | ⬜ fallback | Синоним `APP_URL` |
-| `VERCEL_PROJECT_PRODUCTION_URL` / `VERCEL_URL` | ⬜ авто | Определяются Vercel автоматически для публичного адреса |
-| `VERCEL_ENV` / `NODE_ENV` | ⬜ авто | Определяют production-режим (в т.ч. fail-closed rate-limit по умолчанию и `Secure` cookie) |
-| `SESSION_SECRET` | ⬜ | Может использоваться как ключевой материал (шифрование секретов и подпись сессий) |
-| `CRON_SECRET` | ⬜ | Синоним `SETUP_SECRET` (совместимо с Vercel Cron) |
+| `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` | ✅ | Upstash Redis REST — configuration and data storage |
+| `KV_REST_API_URL` / `KV_REST_API_TOKEN` | ✅ (alternative) | Vercel KV integration variables |
+| `CONFIG_ENCRYPTION_KEY` | ⬜ | Secret encryption key (AES-256-GCM). If unset — derived from `SESSION_SECRET`, then from the Redis REST token |
+| `FIRST_RUN_PASSWORD` | ⬜ / ✅ production | First-run code for the `/admin` wizard (takes priority over `SETUP_SECRET`). Required in production; in development/test the default is `2468` |
+| `FIRST_RUN_PIN` | ⬜ | Alias for `FIRST_RUN_PASSWORD` (compatibility) |
+| `SETUP_SECRET` | ⬜ recommended | Secret for `/api/setup` and `/api/cron`, and the first-run code if `FIRST_RUN_PASSWORD` is not set |
+| `ALLOW_DEFAULT_FIRST_RUN_CODE` | ⬜ dev/test only | `1` allows the first-run code `2468` outside development/test (not recommended in production) |
+| `SESSION_REVOKE_CACHE_TTL_MS` | ⬜ | TTL of the negative cache of active sessions in ms. Default `1000` (revocation from another instance applies within ≤1 s); `0` — check Redis on every request. Sensitive operations (`PUT /api/admin/system`, `POST /api/admin/system/webhook`) always use `fresh: true` bypassing the cache |
+| `SESSION_REVOKE_FAIL_CLOSED` | ⬜ | `1` — treat a session as invalid when Redis is unavailable (fail-closed); `0` — allow fail-open. If unset: fail-closed in production, fail-open locally. Example: `SESSION_REVOKE_FAIL_CLOSED=1` |
+| `CAPTCHA_CLEANUP_DISTRIBUTED` | ⬜ | `1` — publish lazy captcha cleanup invalidation to Redis (`captcha:cleanup:invalidate:<chatId>`, TTL 60 s) and daily metric counters `captcha:cleanup:metrics:<YYYY-MM-DD>:published|consumed` (TTL 7 days), so other instances check the map immediately; default is a local 15 s cache |
+| `RATE_LIMIT_FAIL_CLOSED` | ⬜ | `1` — always block login/setup when Redis is unavailable; `0` — always use the local memory fallback. If unset: fail-closed is enabled in production (`NODE_ENV=production` or `VERCEL_ENV=production`), memory fallback locally. Production example: `RATE_LIMIT_FAIL_CLOSED=1`; for staging debugging: `RATE_LIMIT_FAIL_CLOSED=0` |
+| `ALLOW_REDIS_CAS_FALLBACK` | ⬜ | `1` — allow the non-atomic CAS fallback (GET+DEL/EXPIRE) when Lua EVAL is unsupported. Disabled by default: CAS/locks throw `REDIS_LUA_UNSUPPORTED`. Check: `npm run check:redis-cas`; if Lua is unsupported, enable `ALLOW_REDIS_CAS_FALLBACK=1` as a temporary measure or switch to a Redis that supports Lua |
+| `BOT_TOKEN` | ⬜ fallback | Bot token; a value saved in the panel takes priority |
+| `TELEGRAM_BOT_TOKEN` | ⬜ fallback | Alias for `BOT_TOKEN` |
+| `TELEGRAM_WEBHOOK_SECRET` | ⬜ fallback | Webhook secret; during initial setup it is reused and saved in the panel |
+| `ADMIN_IDS` | ⬜ fallback | Global administrator IDs; the list from the panel replaces the variable |
+| `ADMIN_ID` | ⬜ fallback | Alias for `ADMIN_IDS` (one or more IDs) |
+| `ADMIN_PASSWORD` | ⬜ fallback | Browser admin panel password (active until a password is set in the panel) |
+| `CAS_API_KEY` | ⬜ fallback | CAS (Combot Anti-Spam) API key; the panel's "Bot & Access" → "CAS API key" takes priority |
+| `APP_URL` | ⬜ fallback | Public URL; otherwise `VERCEL_PROJECT_PRODUCTION_URL` / `VERCEL_URL` is used |
+| `NEXT_PUBLIC_APP_URL` | ⬜ fallback | Alias for `APP_URL` |
+| `VERCEL_PROJECT_PRODUCTION_URL` / `VERCEL_URL` | ⬜ auto | Detected by Vercel automatically for the public URL |
+| `VERCEL_ENV` / `NODE_ENV` | ⬜ auto | Determine production mode (including fail-closed rate-limit by default and `Secure` cookie) |
+| `SESSION_SECRET` | ⬜ | Can be used as key material (secret encryption and session signing) |
+| `CRON_SECRET` | ⬜ | Alias for `SETUP_SECRET` (Vercel Cron compatible) |
 
-**Приоритет значений:** панель (Redis) → переменные окружения → автоопределение Vercel.
-Секреты из переменных окружения никогда не возвращаются в API; в панели показывается
-только источник («сохранён в панели» / «из переменных окружения» / «не задан»).
+**Value priority:** panel (Redis) → environment variables → Vercel auto-detection.
+Secrets from environment variables are never returned by the API; the panel shows
+only the source ("saved in the panel" / "from environment variables" / "not set").
 
 ## HTTP API
 
-| Метод и путь | Назначение |
+| Method and path | Purpose |
 | --- | --- |
-| `POST /api/webhook` | Приём обновлений Telegram (только с верным secret-токеном) |
-| `GET/POST/DELETE /api/setup?secret=…` | Установить / сбросить очередь / удалить вебхук и команды |
-| `GET/POST /api/cron?secret=…` | Обработать просроченные капчи во всех чатах (необязательно) |
-| `GET/POST /api/cron/ads?secret=…` | Отправить рекламные посты по расписанию и выполнить автоудаления (cron-job.org раз в минуту) |
-| `GET /api/admin/ads?chatId=…` | Список рекламных постов чата (только глобальные админы) |
-| `POST/PUT/DELETE /api/admin/ads` | Создать / изменить / удалить рекламный пост |
-| `POST /api/admin/ads/send` | «Отправить сейчас» выбранный пост |
-| `POST /api/setup/init` | Первичная настройка панели (однократно, `SET NX`, rate-limit) |
-| `POST /api/auth/telegram` | Вход по `initData` Telegram Mini App, ставит cookie-сессию |
-| `POST /api/auth/login` | Вход по паролю (rate-limit 10 попыток / 10 мин с IP) |
-| `POST /api/auth/logout` | Выход |
-| `GET /api/auth/me` | Текущий пользователь, доступные чаты, признак первичной настройки |
-| `GET /api/admin/chats` | Список доступных чатов |
-| `GET /api/admin/chats/:id` | Настройки, статистика и журнал чата |
-| `PUT /api/admin/chats/:id` | Сохранить настройки чата (`{ "settings": { … } }`) |
-| `GET /api/admin/system` | Метаданные системы и статус вебхука (без секретов) |
-| `PUT /api/admin/system` | Сохранить токен/секреты/`APP_URL`/`ADMIN_IDS`/пароль; секреты не возвращаются |
-| `POST /api/admin/system/webhook` | Применить вебхук с сохранёнными токеном и секретом |
+| `POST /api/webhook` | Receive Telegram updates (only with the correct secret token) |
+| `GET/POST/DELETE /api/setup?secret=…` | Install / reset pending updates / remove the webhook and commands |
+| `GET/POST /api/cron?secret=…` | Process expired captchas in all chats (optional) |
+| `GET/POST /api/cron/ads?secret=…` | Send scheduled ad posts and run auto-deletions (cron-job.org every minute) |
+| `GET /api/admin/ads?chatId=…` | List a chat's ad posts (global admins only) |
+| `POST/PUT/DELETE /api/admin/ads` | Create / update / delete an ad post |
+| `POST /api/admin/ads/send` | "Send now" for the selected post |
+| `POST /api/setup/init` | Initial panel setup (one-time, `SET NX`, rate-limited) |
+| `POST /api/auth/telegram` | Telegram Mini App `initData` login, sets a session cookie |
+| `POST /api/auth/login` | Password login (rate-limit 10 attempts / 10 min per IP) |
+| `POST /api/auth/logout` | Sign out |
+| `GET /api/auth/me` | Current user, available chats, first-run indicator |
+| `GET /api/admin/chats` | List of available chats |
+| `GET /api/admin/chats/:id` | Chat settings, statistics, and log |
+| `PUT /api/admin/chats/:id` | Save chat settings (`{ "settings": { … } }`) |
+| `DELETE /api/admin/chats/:id` | Remove a chat record from the list (global admins only) |
+| `GET /api/admin/system` | System metadata and webhook status (no secrets) |
+| `GET /api/admin/system/cron` | Status of the last ad cron run (global admins only) |
+| `PUT /api/admin/system` | Save token/secrets/`APP_URL`/`ADMIN_IDS`/password; secrets are not returned |
+| `POST /api/admin/system/webhook` | Apply the webhook using the saved token and secret |
 
-## Локальная разработка
+## Local development
 
 ```bash
 npm install
-cp .env.example .env.local     # как минимум заполните Redis (или оставьте пустым — будет память)
-npm run dev                    # http://localhost:3000/admin — мастер первого запуска (код 2468)
+cp .env.example .env.local     # at minimum fill in Redis (or leave empty — memory store will be used)
+npm run dev                    # http://localhost:3000/admin — first-run wizard (code 2468)
 ```
 
-Без Redis настройки (включая токен) живут в памяти процесса и сбрасываются при перезапуске —
-для полноценной проверки лучше бесплатный Upstash. Чтобы Telegram доставлял обновления
-на локальную машину, нужен публичный HTTPS-туннель (например,
-`cloudflared tunnel --url http://localhost:3000`): укажите его в поле «Публичный адрес»
-в панели и нажмите «Применить вебхук». Альтернатива — `npm run setup` с `.env.local`
-(`BOT_TOKEN`, `APP_URL`, `TELEGRAM_WEBHOOK_SECRET`; секрет вебхука обязателен — без него
-скрипт завершится с ошибкой, а `/api/webhook` отклоняет запросы). Скрипт берёт настройки
-из панели (Redis), если они там сохранены, иначе из переменных окружения.
+Without Redis, settings (including the token) live in process memory and are reset on restart —
+a free Upstash instance is better for a full test. For Telegram to deliver updates
+to your local machine, you need a public HTTPS tunnel (e.g.
+`cloudflared tunnel --url http://localhost:3000`): put it in the "Public URL" field
+in the panel and click "Apply webhook". Alternative — `npm run setup` with `.env.local`
+(`BOT_TOKEN`, `APP_URL`, `TELEGRAM_WEBHOOK_SECRET`; the webhook secret is required — without it
+the script exits with an error, and `/api/webhook` rejects requests). The script takes settings
+from the panel (Redis) if they are saved there, otherwise from environment variables.
 
-Восстановление после сбоя отката миграции: если в маркере `chat:migration:<oldId>` остался `rollbackIncomplete: true`, снимок хранится в `chat:migration-snapshot:<oldId>`; повторный безопасный откат запускается командой `npm run recover-migration -- <oldChatId>` (или `recoverIncompleteMigration(oldChatId)` из `lib/chatdata.js`).
+Recovering from a failed migration rollback: if `rollbackIncomplete: true` remains in the `chat:migration:<oldId>` marker,
+the snapshot is stored at `chat:migration-snapshot:<oldId>`; a repeated safe rollback is started with
+`npm run recover-migration -- <oldChatId>` (or `recoverIncompleteMigration(oldChatId)` from `lib/chatdata.js`).
 
-Проверка Redis CAS (Lua EVAL): `npm run check:redis-cas` — проверяет `EVAL`, compare-and-del и compare-and-expire на временном ключе; при отсутствии поддержки Lua подскажет про `ALLOW_REDIS_CAS_FALLBACK=1`. Для production/staging запускайте с реальными `UPSTASH_REDIS_REST_URL`/`TOKEN`. Подробности и статус — в [`docs/redis-cas-check.md`](docs/redis-cas-check.md) (реальная проверка на Upstash пройдена 2026-12-22: Lua EVAL и CAS работают); в CI добавлен шаг и отдельный workflow `Redis CAS check` (запускаются, когда заданы secrets `UPSTASH_REDIS_REST_URL`/`UPSTASH_REDIS_REST_TOKEN`).
+Redis CAS check (Lua EVAL): `npm run check:redis-cas` — verifies `EVAL`, compare-and-del, and compare-and-expire on a temporary key; if Lua is unsupported it hints at `ALLOW_REDIS_CAS_FALLBACK=1`. For production/staging run it with real `UPSTASH_REDIS_REST_URL`/`TOKEN`. Details and status — in [`docs/redis-cas-check.md`](docs/redis-cas-check.md) (the real Upstash check passed on 2026-12-23: Lua EVAL and CAS work); CI includes a step and a separate `Redis CAS check` workflow (they run when the `UPSTASH_REDIS_REST_URL`/`UPSTASH_REDIS_REST_TOKEN` secrets are configured).
 
-Примеры настройки лимитов и сессий:
+Example limits and session settings:
 ```bash
-# production: блокировать login/setup при недоступности Redis (по умолчанию и так включено)
+# production: block login/setup when Redis is unavailable (enabled by default anyway)
 RATE_LIMIT_FAIL_CLOSED=1
-# staging: разрешить локальный memory-fallback для отладки
+# staging: allow local memory fallback for debugging
 RATE_LIMIT_FAIL_CLOSED=0
-# проверять отзыв сессии в Redis на каждом запросе (без 1-секундного кэша)
+# check session revocation in Redis on every request (no 1-second cache)
 SESSION_REVOKE_CACHE_TTL_MS=0
-# временно разрешить неатомарный CAS, если Redis не поддерживает Lua
+# temporarily allow non-atomic CAS if Redis does not support Lua
 ALLOW_REDIS_CAS_FALLBACK=1
 ```
 
-Проверка сборки: `npm run build`.
-Проверка кода и тесты: `npm run lint`, `npm test`, `npm run test:coverage`, `npm run test:coverage:components` (автотесты лежат в `tests/` и запускаются
-через встроенный `node --test` + JSX-loader; общий отчёт — пороги 80/70/80, компоненты — 80/75/80; CI — `.github/workflows/ci.yml`).
+Build check: `npm run build`.
+Code checks and tests: `npm run lint`, `npm test`, `npm run test:coverage`, `npm run test:coverage:components` (autotests live in `tests/` and run
+via built-in `node --test` + JSX loader; overall report thresholds 80/70/80, components — 80/75/80; CI — `.github/workflows/ci.yml`).
 
-## Диагностика рекламы и капч
+## Advertising and captcha diagnostics
 
-- **Зависшие маркеры рекламы:**
+- **Stuck ad markers:**
   ```bash
-  npm run ads:inflight                       # список всех inFlight/manualInFlight
-  npm run ads:inflight -- <chatId>           # только по чату
-  npm run ads:inflight -- --clear <chatId> <adId>  # сбросить маркеры и ключи результата
+  npm run ads:inflight                       # list all inFlight/manualInFlight
+  npm run ads:inflight -- <chatId>           # only for a chat
+  npm run ads:inflight -- --clear <chatId> <adId>  # reset markers and result keys
   ```
-  Пример вывода сброса:
+  Example clear output:
   ```text
   $ npm run ads:inflight -- --clear -1001234567890 3f2a1b4c-...
   ✅ Маркеры поста 3f2a1b4c-... в чате -1001234567890 сброшены (были: да).
   ```
-  Устаревшие `inFlight` без результата старше 30 минут автоматически сбрасываются и повторяются в `processDueAds`; свежие неизвестные маркеры по-прежнему пропускаются, чтобы не отправить дубль. Ручные `manualInFlight` фоном восстанавливаются по результату или очищаются по TTL 10 минут. При серии `skipped >= 3` heartbeat и `CronCard` показывают алерт.
-- **Ленивая очистка капч:** по умолчанию используется локальный кэш 15 с. При `CAPTCHA_CLEANUP_DISTRIBUTED=1` изменение карты капч публикует ключ инвалидации в Redis (`captcha:cleanup:invalidate:<chatId>`, TTL 60 с), а другие инстансы сразу проверяют карту:
+  Stale `inFlight` markers without a result older than 30 minutes are automatically reset and retried in `processDueAds`; fresh unknown markers are still skipped to avoid duplicate sends. Manual `manualInFlight` markers are restored from the result in the background or cleared by a 10-minute TTL. When `skipped >= 3` in a row, the heartbeat and `CronCard` show an alert.
+- **Lazy captcha cleanup:** a local cache of 15 s is used by default. With `CAPTCHA_CLEANUP_DISTRIBUTED=1`, changing the captcha map publishes an invalidation key to Redis (`captcha:cleanup:invalidate:<chatId>`, TTL 60 s), and other instances check the map immediately:
   ```bash
   CAPTCHA_CLEANUP_DISTRIBUTED=1 npm run dev
-  # или в .env.local / переменных Vercel
+  # or in .env.local / Vercel environment variables
   ```
-  Счётчики `published/consumed` вынесены в `lib/captcha/metrics.js`: локально доступны через `getCaptchaCleanupMetrics()`, в распределённом режиме — через `readCaptchaCleanupMetrics()`; в Redis они ротируются по суткам (`captcha:cleanup:metrics:<YYYY-MM-DD>:*`) с TTL 7 дней. При потреблении инвалидации пишется предупреждение в лог с общим числом срабатываний.
+  The `published/consumed` counters live in `lib/captcha/metrics.js`: locally available via `getCaptchaCleanupMetrics()`, in distributed mode via `readCaptchaCleanupMetrics()`; in Redis they rotate daily (`captcha:cleanup:metrics:<YYYY-MM-DD>:*`) with a 7-day TTL. When an invalidation is consumed, a warning with the total count is written to the log.
 
-## Безопасность
+## Security
 
-- **Токен бота — write-only.** Он принимается только в `PUT /api/admin/system` (и в
-  мастере первого запуска), проверяется через `getMe`, шифруется AES-256-GCM и хранится
-  в Redis только в виде шифротекста. Ни `GET /api/admin/system`, ни `PUT`, ни
-  `/api/auth/me`, ни ошибки/логи не содержат его значения. После сохранения поле ввода
-  очищается; в ответах есть только `botTokenSet`, источник, `@username` и ID бота.
-- **Шифрование секретов.** Токен, секреты вебхука/настройки и scrypt-хэш пароля лежат в
-  одном зашифрованном блобе (AAD, случайный IV). Ключ выводится через HKDF из
-  `CONFIG_ENCRYPTION_KEY` → `SESSION_SECRET` → токена Redis REST (обязателен в env).
-  Дамп Redis без переменных окружения не раскрывает секреты. При смене ключа панель
-  сообщает, что секреты нужно ввести заново.
-- **Пароли.** scrypt (N=16384, r=8, p=1) со случайной солью и сравнением за постоянное
-  время. Пароль из панели имеет приоритет над `ADMIN_PASSWORD` из env. Смена пароля
-  увеличивает версию авторизации (`av`) — все остальные cookie-сессии сразу сгорают,
-  текущая перевыпускается. Вход по паролю ограничен 10 неудачными попытками за 10 минут.
-- **Сессии.** Подписанная HMAC (ключ из HKDF) cookie `HttpOnly; SameSite=Lax; Secure`
-  на 7 дней; logout отзывает конкретную сессию через `sid`-denylist в Redis (старые cookie без `sid` требуют повторного входа). Права `global` и доступ к чатам не берутся из cookie, а вычисляются на
-  каждом запросе по текущей конфигурации и Telegram API — удаление из `ADMIN_IDS` или
-  понижение в чате действует немедленно.
-- **Mini App.** `initData` проверяется по HMAC-SHA256 с ключом, производным от
-  `BOT_TOKEN`, и сроку `auth_date` (24 часа). Одноразовые ссылки с токенами не
-  используются — токен доступа не попадает в URL и историю.
-- **Первичная настройка.** Мастер защищён кодом первого входа: `FIRST_RUN_PASSWORD` →
-  `SETUP_SECRET`/`CRON_SECRET` → `2468` только в development/test или при `ALLOW_DEFAULT_FIRST_RUN_CODE=1` (в production требуется явный env-код). Проверка кода выполняется
-  за постоянное время до создания владельца. Ключ конфигурации занимается атомарно
-  (`SET NX`), поэтому владельцем может стать только один запрос; мастер доступен только
-  пока нет ни одного способа входа; повторный вызов возвращает `409`. Число попыток
-  ограничено (20 за 10 минут с IP). В production код `2468` отключён; локальный код опубликован и защищает
-  только от случайного посетителя — для реальной защиты переопределите его переменной
-  окружения или завершите настройку сразу после деплоя.
-- **Вебхук.** Секрет вебхука обязателен для применения; каждый входящий запрос сверяется
-  с ним за постоянное время. Если секрет не настроен, `/api/webhook` отвечает 503 и не
-  обрабатывает обновления (fail-closed). Для `/api/setup` и `/api/cron` используется
-  секрет настройки (или секрет вебхука). Предпочтительный способ передачи — `Authorization: Bearer <secret>`; `?secret=` поддержан для совместимости с cron-job.org.
-- **Валидация.** `appUrl` — только `http(s)` без логина/пароля; токен — по формату и
-  через `getMe`; секреты — `[A-Za-z0-9_-]{8,256}`; ID администраторов — строго числовые.
-  Все ответы API отдаются с `Cache-Control: no-store`.
-- **Никаких секретов в логах.** Ошибки сети/Telegram при проверке токена и статуса
-  вебхука возвращаются обезличенно (без URL с токеном).
+- **Bot token — write-only.** It is accepted only in `PUT /api/admin/system` (and in the
+  first-run wizard), verified via `getMe`, encrypted with AES-256-GCM, and stored
+  in Redis only as ciphertext. Neither `GET /api/admin/system`, `PUT`,
+  `/api/auth/me`, nor errors/logs contain its value. After saving, the input field is
+  cleared; responses contain only `botTokenSet`, the source, `@username`, and the bot ID.
+- **Secret encryption.** The token, webhook/setup secrets, and the scrypt password hash are stored in
+  one encrypted blob (AAD, random IV). The key is derived via HKDF from
+  `CONFIG_ENCRYPTION_KEY` → `SESSION_SECRET` → the Redis REST token (required in env).
+  A Redis dump without the environment variables does not reveal secrets. When the key changes, the panel
+  reports that secrets need to be re-entered.
+- **Passwords.** scrypt (N=16384, r=8, p=1) with a random salt and constant-time
+  comparison. The panel password takes priority over the `ADMIN_PASSWORD` env variable. Changing the password
+  increments the auth version (`av`) — all other cookie sessions are invalidated immediately,
+  while the current one is reissued. Password login is limited to 10 failed attempts per 10 minutes.
+- **Sessions.** An HMAC-signed (HKDF key) `HttpOnly; SameSite=Lax; Secure` cookie
+  valid for 7 days; logout revokes the specific session via a `sid` denylist in Redis (old cookies without `sid` require signing in again). `global` rights and chat access are not taken from the cookie; they are computed on
+  every request from the current configuration and Telegram API — removing a user from `ADMIN_IDS` or
+  demoting them in a chat takes effect immediately.
+- **Mini App.** `initData` is verified via HMAC-SHA256 with a key derived from
+  `BOT_TOKEN` and the `auth_date` lifetime (24 hours). One-time token links are not
+  used — the access token never appears in URLs or browser history.
+- **Initial setup.** The wizard is protected by the first-run code: `FIRST_RUN_PASSWORD` →
+  `SETUP_SECRET`/`CRON_SECRET` → `2468` only in development/test or with `ALLOW_DEFAULT_FIRST_RUN_CODE=1` (production requires an explicit env code). The code is verified in
+  constant time before creating the owner. The configuration key is claimed atomically
+  (`SET NX`), so only one request can become the owner; the wizard is available only while
+  no login method exists; a repeated call returns `409`. The number of attempts is
+  limited (20 per 10 minutes per IP). The `2468` code is disabled in production; the local code is documented and protects
+  only against an accidental visitor — for real protection override it with an environment
+  variable or finish setup right after deployment.
+- **Webhook.** The webhook secret is required for applying it; every incoming request is compared
+  against it in constant time. If the secret is not configured, `/api/webhook` returns 503 and does not
+  process updates (fail-closed). For `/api/setup` and `/api/cron`, the setup secret (or webhook
+  secret) is used. The preferred way to pass it is `Authorization: Bearer <secret>`; `?secret=` is supported for compatibility with cron-job.org.
+- **Validation.** `appUrl` — only `http(s)` without credentials; token — format check and
+  `getMe`; secrets — `[A-Za-z0-9_-]{8,256}`; administrator IDs — strictly numeric.
+  All API responses are sent with `Cache-Control: no-store`.
+- **No secrets in logs.** Network/Telegram errors when checking the token and webhook
+  status are returned sanitized (no URLs with the token).
 
-## Устранение неполадок
+## Troubleshooting
 
-| Проблема | Что проверить |
+| Problem | What to check |
 | --- | --- |
-| При открытии `/admin` мастер первого запуска | Панель ещё не настроена. Введите код первого входа: `FIRST_RUN_PASSWORD`/`SETUP_SECRET` из env (в production обязателен; локально по умолчанию `2468`). Если панель уже настроили с другого устройства — нажмите «Войти с паролем» |
-| Мастер не принимает `2468` | В production код по умолчанию отключён — задайте `FIRST_RUN_PASSWORD`/`SETUP_SECRET`. Либо панель уже настроена |
-| Забыли пароль администратора | Войдите через Telegram (`/admin` в боте, если ваш ID в `ADMIN_IDS` и токен задан) и задайте новый пароль в «Бот и доступ», либо задайте `ADMIN_PASSWORD` в env |
-| Не удаётся войти по паролю | В панели задан пароль — действует только он (env `ADMIN_PASSWORD` игнорируется). Проверьте HTTPS (cookie `Secure`), лимит попыток (10 за 10 минут) |
-| Бот не реагирует на сообщения | Токен задан в панели? Privacy mode выключен (`/setprivacy`) или бот админ? Вебхук применён (статус в «Бот и доступ»)? |
-| Настройки не сохраняются / пустая статистика на Vercel | Не заданы Redis-переменные. В панели будет предупреждение, `/api/setup` вернёт `"storage": "memory"` |
-| После сохранения токена вебхук не применился | Проверьте «Публичный адрес» — нужен HTTPS. На Vercel подставляется автоматически; для локальной разработки нужен туннель |
-| Вебхук получает 403 | Секрет вебхука в Telegram не совпадает с сохранённым в панели. Нажмите «Применить вебхук» (или пересохраните настройки) |
-| «Не удалось расшифровать сохранённые секреты» | Сменился `CONFIG_ENCRYPTION_KEY` / `SESSION_SECRET` / токен Redis REST. Введите токен бота, секреты и новый пароль заново |
-| `/api/setup` или `/api/cron` отвечают 403 | Неверный `secret`. Используйте секрет настройки из панели (или `SETUP_SECRET`/секрет вебхука, если он не задан) |
-| Капча не работает | У бота нет права «Ограничивать участников», либо таймаут меньше 35 сек (поднимается до 35 автоматически) |
-| Команда `/purge` удалила не всё | Telegram разрешает удалять только сообщения младше 48 часов; лимит команды — 100 сообщений |
+| The first-run wizard appears on `/admin` | The panel is not configured yet. Enter the first-run code: `FIRST_RUN_PASSWORD`/`SETUP_SECRET` from env (required in production; default `2468` locally). If the panel was already configured from another device — click "Sign in with password" |
+| The wizard rejects `2468` | In production the default code is disabled — set `FIRST_RUN_PASSWORD`/`SETUP_SECRET`. Or the panel is already configured |
+| Forgot the administrator password | Sign in via Telegram (`/admin` in the bot if your ID is in `ADMIN_IDS` and the token is set) and set a new password in "Bot & Access", or set `ADMIN_PASSWORD` in env |
+| Cannot sign in with password | A password is set in the panel — only it is valid (the `ADMIN_PASSWORD` env variable is ignored). Check HTTPS (`Secure` cookie), attempt limit (10 per 10 minutes) |
+| Bot does not react to messages | Is the token set in the panel? Is privacy mode disabled (`/setprivacy`) or is the bot an admin? Is the webhook applied (status in "Bot & Access")? |
+| Settings are not saved / statistics are empty on Vercel | Redis variables are not set. The panel shows a warning, `/api/setup` returns `"storage": "memory"` |
+| Webhook was not applied after saving the token | Check "Public URL" — HTTPS is required. On Vercel it is filled automatically; for local development a tunnel is needed |
+| Webhook returns 403 | The webhook secret in Telegram does not match the one saved in the panel. Click "Apply webhook" (or save the settings again) |
+| "Failed to decrypt saved secrets" | `CONFIG_ENCRYPTION_KEY` / `SESSION_SECRET` / Redis REST token changed. Re-enter the bot token, secrets, and a new password |
+| `/api/setup` or `/api/cron` return 403 | Wrong `secret`. Use the setup secret from the panel (or `SETUP_SECRET`/webhook secret if it is not set) |
+| Captcha does not work | The bot lacks the "Restrict members" right, or the timeout is less than 35 sec (raised to 35 automatically) |
+| `/purge` did not delete everything | Telegram only allows deleting messages younger than 48 hours; the command limit is 100 messages |
 
-## Лицензия
+## License
 
 [MIT](LICENSE)

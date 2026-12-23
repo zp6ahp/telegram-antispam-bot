@@ -1,47 +1,51 @@
-# Проверка Redis CAS (Lua EVAL)
+# Redis CAS Check (Lua EVAL)
 
-Скрипт `npm run check:redis-cas` проверяет, что настроенный Redis (Upstash REST)
-поддерживает Lua `EVAL` и атомарные операции `kvCompareAndDel` / `kvCompareAndExpire`.
-Без поддержки Lua CAS-операции по умолчанию запрещены (`REDIS_LUA_UNSUPPORTED`);
-временный неатомарный fallback включается только `ALLOW_REDIS_CAS_FALLBACK=1`.
+**English** | [Русский](redis-cas-check.ru.md) | [Español](redis-cas-check.es.md)
 
-## Как запустить
+The `npm run check:redis-cas` script verifies that the configured Redis (Upstash REST)
+supports Lua `EVAL` and the atomic `kvCompareAndDel` / `kvCompareAndExpire` operations.
+Without Lua support, CAS operations are disabled by default (`REDIS_LUA_UNSUPPORTED`);
+the temporary non-atomic fallback is enabled only with `ALLOW_REDIS_CAS_FALLBACK=1`.
+
+## How to run
 
 ```bash
-# локально / staging / prod — с реальными кредами в окружении или .env.local
+# local / staging / prod — with real credentials in the environment or .env.local
 UPSTASH_REDIS_REST_URL=https://... UPSTASH_REDIS_REST_TOKEN=... npm run check:redis-cas
 
-# или через .env.local
+# or via .env.local
 npm run check:redis-cas
 ```
 
-Коды выхода: `0` — EVAL и CAS работают; `1` — Redis не настроен, EVAL не поддерживается
-или проверка CAS не прошла. При отсутствии Lua скрипт печатает подсказку про
+Exit codes: `0` — EVAL and CAS work; `1` — Redis is not configured, EVAL is not supported,
+or the CAS check failed. When Lua is unavailable, the script prints a hint about
 `ALLOW_REDIS_CAS_FALLBACK=1`.
 
-## Автоматическая проверка в CI
+## Automated CI check
 
-- В `.github/workflows/ci.yml` добавлен шаг **Redis CAS check (if secrets configured)**.
-- В `.github/workflows/redis-cas.yml` — отдельный workflow (schedule по понедельникам и
+- `.github/workflows/ci.yml` includes the **Redis CAS check (if secrets configured)** step.
+- `.github/workflows/redis-cas.yml` is a dedicated workflow (Monday schedule and
   `workflow_dispatch`).
-- Шаги используют GitHub Actions secrets `UPSTASH_REDIS_REST_URL` и
-  `UPSTASH_REDIS_REST_TOKEN`. Если секреты не заданы, шаг не падает, а пишет
-  предупреждение и `Redis CAS check skipped` в summary.
+- The steps use GitHub Actions secrets `UPSTASH_REDIS_REST_URL` and
+  `UPSTASH_REDIS_REST_TOKEN`. If the secrets are not configured, the step does not fail; it
+  prints a warning and writes `Redis CAS check skipped` to the summary.
 
-## Статус
+## Status
 
-| Проверка | Дата | Результат |
+| Check | Date | Result |
 | --- | --- | --- |
-| Mock-тесты EVAL/CAS (`tests/units.test.mjs`, `tests/redis-integration.test.mjs`) | — | ✅ проходят в CI |
-| Реальный Upstash, локальный запуск с реальными кредами из `.env.local` | 2026-12-23 | ✅ `EVAL` поддерживается; `kvCompareAndDel` и `kvCompareAndExpire` проверены на временном ключе |
+| EVAL/CAS mock tests (`tests/units.test.mjs`, `tests/redis-integration.test.mjs`) | — | ✅ pass in CI |
+| Real Upstash, local run with real credentials from `.env.local` | 2026-12-23 | ✅ `EVAL` is supported; `kvCompareAndDel` and `kvCompareAndExpire` verified on a temporary key |
 
-Проверка выполнена командой `npm run check:redis-cas` без использования GitHub secrets:
-оба CAS-перехода (`compare-and-del`, `compare-and-expire`) вернули ожидаемый результат,
-временный ключ `asb:cas-check:*` удалён. `ALLOW_REDIS_CAS_FALLBACK=1` не требуется.
+The check was run with `npm run check:redis-cas` without GitHub secrets:
+both CAS transitions (`compare-and-del`, `compare-and-expire`) returned the expected result,
+and the temporary `asb:cas-check:*` key was removed. `ALLOW_REDIS_CAS_FALLBACK=1` is not required.
 
-Для повторной проверки на staging/prod достаточно запустить `npm run check:redis-cas`
-с реальными `UPSTASH_REDIS_REST_URL`/`UPSTASH_REDIS_REST_TOKEN` в окружении или `.env.local`;
-CI-шаг и workflow `Redis CAS check` остаются доступны при желании настроить автоматический
-прогон через GitHub secrets.
+To re-run the check on staging/prod, run `npm run check:redis-cas` with real
+`UPSTASH_REDIS_REST_URL`/`UPSTASH_REDIS_REST_TOKEN` in the environment or `.env.local`;
+the CI step and the `Redis CAS check` workflow remain available if you want to enable
+automated runs via GitHub secrets.
 
-> При смене Redis-провайдера/аккаунта Upstash или после ротации токена повторите `npm run check:redis-cas` на staging/prod и обновите дату/результат в таблице выше. Еженедельный workflow `Redis CAS check` также доступен для автоматического прогона.
+> After changing the Redis provider/Upstash account or rotating the token, re-run
+> `npm run check:redis-cas` on staging/prod and update the date/result in the table above.
+> The weekly `Redis CAS check` workflow is also available for automated runs.
