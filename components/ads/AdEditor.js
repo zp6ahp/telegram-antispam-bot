@@ -1,19 +1,10 @@
 'use client';
 
-import { Field, TextInput, Select, NumberInput, Toggle } from '../ui';
-import { WEEKDAYS, SCHEDULE_OPTIONS } from './adsFormat';
+import { Field, TextInput, NumberInput, Toggle } from '../ui';
+import ScheduleFields, { ScheduleDaysField } from './ScheduleFields';
 import FormattedTextEditor from './FormattedTextEditor';
 
 export default function AdEditor({ draft, setDraftField, saving, onSave, onCancel, onError }) {
-  const toggleDay = (day) => {
-    setDraftField(
-      'schedDays',
-      draft.schedDays.includes(day)
-        ? draft.schedDays.filter((d) => d !== day)
-        : [...draft.schedDays, day].sort((a, b) => a - b)
-    );
-  };
-
   return (
     <div className="ad-editor">
       <div className="ad-editor-head">
@@ -27,62 +18,10 @@ export default function AdEditor({ draft, setDraftField, saving, onSave, onCance
             placeholder="Например: Анонс вебинара"
           />
         </Field>
-        <Field label="Тип расписания">
-          <Select
-            value={draft.schedType}
-            onChange={(v) => setDraftField('schedType', v)}
-            options={SCHEDULE_OPTIONS}
-          />
-        </Field>
-        {draft.schedType === 'once' && (
-          <Field label="Дата и время отправки" hint={`По вашему времени (${draft.timezone})`}>
-            <input
-              className="input"
-              type="datetime-local"
-              value={draft.schedRunAtLocal}
-              onChange={(e) => setDraftField('schedRunAtLocal', e.target.value)}
-            />
-          </Field>
-        )}
-        {(draft.schedType === 'daily' || draft.schedType === 'weekly') && (
-          <Field label="Время отправки" hint={`Часовой пояс: ${draft.timezone}`}>
-            <input
-              className="input"
-              type="time"
-              value={draft.schedTime}
-              onChange={(e) => setDraftField('schedTime', e.target.value)}
-            />
-          </Field>
-        )}
-        {draft.schedType === 'interval' && (
-          <Field label="Интервал между отправками" hint="От 1 до 168 часов; отсчёт от момента сохранения">
-            <NumberInput
-              value={draft.schedInterval}
-              min={1}
-              max={168}
-              suffix="ч."
-              onChange={(v) => setDraftField('schedInterval', v)}
-            />
-          </Field>
-        )}
+        <ScheduleFields draft={draft} setDraftField={setDraftField} />
       </div>
 
-      {draft.schedType === 'weekly' && (
-        <Field label="Дни недели">
-          <div className="day-picker">
-            {WEEKDAYS.map((d) => (
-              <button
-                key={d.v}
-                type="button"
-                className={`day-btn ${draft.schedDays.includes(d.v) ? 'active' : ''}`}
-                onClick={() => toggleDay(d.v)}
-              >
-                {d.l}
-              </button>
-            ))}
-          </div>
-        </Field>
-      )}
+      <ScheduleDaysField draft={draft} setDraftField={setDraftField} />
 
       <FormattedTextEditor value={draft.text} onChange={(v) => setDraftField('text', v)} onError={onError} />
 

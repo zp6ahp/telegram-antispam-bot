@@ -314,6 +314,28 @@ test('migration partial failure and retry', async () => {
     check('migration: marker kept during removeChat and cleaned after success', markerDuringRemove !== null && (await store.kvGet(`chat:migration:${oldId7}`)) === null && (await store.kvGet(`chat:migration-snapshot:${oldId7}`)) === null && (await chatdata.getChatInfo(newId7))?.title === 'New7', String(markerDuringRemove));
   }
 
+  // recovery: отсутствующий снимок, пустой отчёт rollbackFn, исключение rollbackFn
+  {
+    const oldId8 = -8830;
+    await store.setJSON(`chat:migration:${oldId8}`, { from: oldId8, to: -8831, rollbackIncomplete: true }, 60);
+    const noSnap = await chatdata.recoverIncompleteMigration(oldId8);
+    check('recovery: missing snapshot reported', noSnap.ok === false && /Снимок миграции не найден/.test(noSnap.error || ''), JSON.stringify(noSnap));
+
+    await store.setJSON(`chat:migration-snapshot:${oldId8}`, { oldId: oldId8, newId: -8831, old: {}, newKeys: {} }, 60);
+    const emptyReport = await chatdata.recoverIncompleteMigration(oldId8, { rollbackFn: async () => null });
+    const marker1 = await store.getJSON(`chat:migration:${oldId8}`, null);
+    check('recovery: empty rollback report recorded', emptyReport.ok === false && marker1?.rollbackIncomplete === true && /Пустой отчёт отката/.test(marker1?.rollback?.errors?.[0]?.error || ''), JSON.stringify({ emptyReport, marker1 }));
+
+    const thrown = await chatdata.recoverIncompleteMigration(oldId8, { rollbackFn: async () => { throw new Error('recovery crash'); } });
+    const marker2 = await store.getJSON(`chat:migration:${oldId8}`, null);
+    check('recovery: rollback exception recorded', thrown.ok === false && /recovery crash/.test(marker2?.rollback?.errors?.[0]?.error || ''), JSON.stringify({ thrown, marker2 }));
+
+    await store.setJSON(`chat:migration:${oldId8}`, { from: oldId8, to: -8831, rollbackIncomplete: false }, 60);
+    const notNeeded = await chatdata.recoverIncompleteMigration(oldId8);
+    check('recovery: completed migration returns not-needed', notNeeded.ok === false && /не требуется/.test(notNeeded.error || ''), JSON.stringify(notNeeded));
+    await store.kvDel(`chat:migration:${oldId8}`, `chat:migration-snapshot:${oldId8}`);
+  }
+
   console.log(fails ? `\n${fails} FAILED` : '\nALL MIGRATION TESTS PASSED');
   assert.equal(fails, 0, `${fails} checks failed`);
 });

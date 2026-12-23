@@ -33,7 +33,7 @@ npm run check:redis-cas
 | Проверка | Дата | Результат |
 | --- | --- | --- |
 | Mock-тесты EVAL/CAS (`tests/units.test.mjs`, `tests/redis-integration.test.mjs`) | — | ✅ проходят в CI |
-| Реальный Upstash, локальный запуск с реальными кредами из `.env.local` | 2026-12-22 | ✅ `EVAL` поддерживается; `kvCompareAndDel` и `kvCompareAndExpire` проверены на временном ключе |
+| Реальный Upstash, локальный запуск с реальными кредами из `.env.local` | 2026-12-23 | ✅ `EVAL` поддерживается; `kvCompareAndDel` и `kvCompareAndExpire` проверены на временном ключе |
 
 Проверка выполнена командой `npm run check:redis-cas` без использования GitHub secrets:
 оба CAS-перехода (`compare-and-del`, `compare-and-expire`) вернули ожидаемый результат,

@@ -289,6 +289,81 @@ test('bot commands and lifecycle events', async () => {
     mockApi.unpinChatMessage = origUnpin;
   }
 
+  // /ban, /kick, /unban — дополнительные ветки
+  {
+    const chatId = -9109;
+    await store.kvDel(`member:${chatId}:2222`);
+    apiCalls.length = 0;
+    await commands.get('ban')(makeCtx({ chatId, userId: 2222, match: '2222' }));
+    check('/ban denies non-admin', sentTexts().some((t) => /только администраторам/.test(t)), JSON.stringify(apiCalls));
+
+    apiCalls.length = 0;
+    await commands.get('ban')(makeCtx({ chatId, match: '' }));
+    check('/ban without target shows hint', sentTexts().some((t) => /Ответьте на сообщение/.test(t)));
+
+    apiCalls.length = 0;
+    await commands.get('ban')(makeCtx({ chatId, match: '0111' }));
+    check('/ban rejects self target', sentTexts().some((t) => /Нельзя применить команду к самому себе/.test(t)), JSON.stringify(apiCalls));
+
+    const origBan = mockApi.banChatMember;
+    mockApi.banChatMember = async () => { throw new Error('ban denied'); };
+    apiCalls.length = 0;
+    await commands.get('ban')(makeCtx({ chatId, match: '2222 спам' }));
+    check('/ban reports API error', sentTexts().some((t) => /Не удалось выполнить действие/.test(t)), JSON.stringify(apiCalls));
+    mockApi.banChatMember = origBan;
+
+    apiCalls.length = 0;
+    await commands.get('unban')(makeCtx({ chatId, match: '2222' }));
+    check('/unban unbans user and logs', apiCalls.some((c) => c[0] === 'unbanChatMember' && c[2] === 2222) && sentTexts().some((t) => /разбанен/.test(t)) && (await chatdata.getLogs(chatId)).some((l) => l.type === 'unban'), JSON.stringify(apiCalls));
+
+    const origUnban = mockApi.unbanChatMember;
+    mockApi.unbanChatMember = async () => { throw new Error('unban denied'); };
+    apiCalls.length = 0;
+    await commands.get('unban')(makeCtx({ chatId, match: '2222' }));
+    check('/unban reports API error', sentTexts().some((t) => /Не удалось выполнить действие/.test(t)), JSON.stringify(apiCalls));
+    mockApi.unbanChatMember = origUnban;
+  }
+
+  // /help, /start, /admin, /settings, /panel
+  {
+    const chatId = -9111;
+    process.env.ADMIN_IDS = '111';
+    apiCalls.length = 0;
+    await commands.get('help')(makeCtx({ chatId: 111, userId: 111, type: 'private' }));
+    check('/help private for global admin mentions admin panel', sentTexts().some((t) => /Вы администратор бота/.test(t) && /Ваш ID/.test(t)), JSON.stringify(apiCalls));
+
+    apiCalls.length = 0;
+    await commands.get('start')(makeCtx({ chatId: 111, userId: 111, type: 'private', match: 'admin' }));
+    const startCall = apiCalls.find((c) => c[0] === 'sendMessage');
+    check('/start admin opens private admin panel', startCall?.[3]?.reply_markup?.inline_keyboard?.[0]?.[0]?.web_app?.url === 'https://asb.example.vercel.app/admin', JSON.stringify(apiCalls));
+    delete process.env.ADMIN_IDS;
+
+    apiCalls.length = 0;
+    await commands.get('help')(makeCtx({ chatId, userId: 111, type: 'supergroup' }));
+    check('/help group sends help text', sentTexts().some((t) => /Команды для всех/.test(t)), JSON.stringify(apiCalls));
+
+    apiCalls.length = 0;
+    await commands.get('admin')(makeCtx({ chatId, userId: 111, type: 'supergroup' }));
+    check('/admin in group opens chat panel', sentTexts().some((t) => /Настройки чата открываются/.test(t)), JSON.stringify(apiCalls));
+
+    apiCalls.length = 0;
+    await commands.get('settings')(makeCtx({ chatId, userId: 111, type: 'supergroup' }));
+    check('/settings in group opens chat panel', sentTexts().some((t) => /Настройки чата открываются/.test(t)), JSON.stringify(apiCalls));
+
+    apiCalls.length = 0;
+    await commands.get('panel')(makeCtx({ chatId, userId: 111, type: 'supergroup' }));
+    check('/panel in group opens chat panel', sentTexts().some((t) => /Настройки чата открываются/.test(t)), JSON.stringify(apiCalls));
+
+    await store.kvDel(`member:${chatId}:2222`);
+    apiCalls.length = 0;
+    await commands.get('admin')(makeCtx({ chatId, userId: 2222, type: 'supergroup' }));
+    check('/admin in group denies non-admin', sentTexts().some((t) => /только администраторам/.test(t)), JSON.stringify(apiCalls));
+
+    apiCalls.length = 0;
+    await commands.get('settings')(makeCtx({ chatId: 111, userId: 111, type: 'private' }));
+    check('/settings in private opens admin panel', sentTexts().some((t) => /Панель управления антиспам-ботом|нет прав администратора/.test(t)), JSON.stringify(apiCalls));
+  }
+
   // /help в личке
   {
     apiCalls.length = 0;

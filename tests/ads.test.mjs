@@ -10,6 +10,7 @@ test('ads suite', async () => {
   const ads = await import(ROOT + 'ads.js');
   const store = await import(ROOT + 'store.js');
   const inflightAdmin = await import(ROOT + 'ads/inflight-admin.js');
+  const sendState = await import(ROOT + 'ads/send-state.js');
 
   let fails = 0;
   const check = (name, cond, extra = '') => {
@@ -331,6 +332,42 @@ test('ads suite', async () => {
     const cleared = await inflightAdmin.clearAdInflight(inflightChat, created.id);
     const after = (await ads.getAds(inflightChat))[0];
     check('inflight-admin: clears markers', cleared.ok === true && cleared.cleared === true && !after.inFlight && !after.manualInFlight, JSON.stringify({ cleared, after }));
+  }
+
+  // ---- фоновая очистка/восстановление manualInFlight в cron ----
+  {
+    const manualCronChat = '-100565';
+    const ad = await ads.createAd(manualCronChat, {
+      ...ads.normalizeAdInput({ name: 'ManualCron', text: 'ManualCron', schedule: { type: 'daily', time: '12:00', timezone: 'UTC' } }).fields,
+    });
+    let sends = 0;
+    const cronApi = { ...idemApi, sendMessage: async (chatId) => { if (Number(chatId) === Number(manualCronChat)) sends++; return { message_id: 9900 }; } };
+
+    // Свежий маркер без результата не сбрасывается и не отправляется.
+    const list1 = await ads.getAds(manualCronChat);
+    list1[0].manualInFlight = { idempotencyKey: 'fresh-manual-cron', startedAt: Date.now() };
+    await ads.saveAds(manualCronChat, list1);
+    await ads.processDueAds(cronApi);
+    const afterFresh = (await ads.getAds(manualCronChat))[0];
+    check('ads cron cleanup: fresh manual marker kept', Boolean(afterFresh.manualInFlight) && sends === 0, JSON.stringify(afterFresh));
+
+    // Устаревший маркер без результата сбрасывается по TTL.
+    const list2 = await ads.getAds(manualCronChat);
+    list2[0].manualInFlight = { idempotencyKey: 'stale-manual-cron', startedAt: Date.now() - 11 * 60 * 1000 };
+    await ads.saveAds(manualCronChat, list2);
+    await ads.processDueAds(cronApi);
+    const afterStale = (await ads.getAds(manualCronChat))[0];
+    check('ads cron cleanup: stale manual marker cleared by TTL', !afterStale.manualInFlight && sends === 0, JSON.stringify(afterStale));
+
+    // Маркер с сохранённым результатом восстанавливается фоном.
+    const list3 = await ads.getAds(manualCronChat);
+    list3[0].manualInFlight = { idempotencyKey: 'result-manual-cron', startedAt: Date.now() - 1000 };
+    await ads.saveAds(manualCronChat, list3);
+    await sendState.saveSendResult(manualCronChat, ad.id, 'result-manual-cron', { ok: true, messageId: 9800, finishedAt: Date.now() });
+    await ads.processDueAds(cronApi);
+    const afterResult = (await ads.getAds(manualCronChat))[0];
+    const manualKeys = await store.kvKeys(`ads:send-result:${manualCronChat}:*`);
+    check('ads cron cleanup: manual result recovered without resend', !afterResult.manualInFlight && afterResult.sentCount === 1 && afterResult.lastMessageId === 9800 && manualKeys.length === 0 && sends === 0, JSON.stringify({ afterResult, manualKeys, sends }));
   }
 
   // manual send now

@@ -344,6 +344,35 @@ test('unit helpers coverage', async () => {
     globalThis.fetch = origFetch4;
   }
 
+  // rate-limit: fail-open memory fallback (hit/get/clear) и fail-closed hit/get
+  const origFetch5 = globalThis.fetch;
+  try {
+    process.env.UPSTASH_REDIS_REST_URL = 'https://redis.test';
+    process.env.UPSTASH_REDIS_REST_TOKEN = 't';
+    globalThis.fetch = async () => { throw new Error('redis down'); };
+    process.env.RATE_LIMIT_FAIL_CLOSED = '0';
+    const openHits = [await rateLimit.hitRateLimit('rl:open-test', 60), await rateLimit.hitRateLimit('rl:open-test', 60)];
+    const openGet = await rateLimit.getRateLimit('rl:open-test');
+    await rateLimit.clearRateLimit('rl:open-test');
+    const afterClear = await rateLimit.getRateLimit('rl:open-test');
+    check('rate-limit: fail-open uses memory hit/get/clear', openHits[0] === 1 && openHits[1] === 2 && openGet === 2 && afterClear === 0, JSON.stringify({ openHits, openGet, afterClear }));
+
+    process.env.RATE_LIMIT_FAIL_CLOSED = '1';
+    const closedHit = await rateLimit.hitRateLimit('rl:closed-test', 60);
+    const closedGet = await rateLimit.getRateLimit('rl:closed-test');
+    check('rate-limit: fail-closed blocks hit and get', closedHit === Number.MAX_SAFE_INTEGER && closedGet === Number.MAX_SAFE_INTEGER, JSON.stringify({ closedHit, closedGet }));
+
+    const ipReq = new Request('https://x', { headers: { 'x-forwarded-for': ' 1.2.3.4, 5.6.7.8', 'x-real-ip': '9.9.9.9' } });
+    const realIpReq = new Request('https://x', { headers: { 'x-real-ip': '9.9.9.9' } });
+    const noIpReq = new Request('https://x');
+    check('rate-limit: getClientIp variants', rateLimit.getClientIp(ipReq) === '1.2.3.4' && rateLimit.getClientIp(realIpReq) === '9.9.9.9' && rateLimit.getClientIp(noIpReq) === 'unknown', JSON.stringify([rateLimit.getClientIp(ipReq), rateLimit.getClientIp(realIpReq), rateLimit.getClientIp(noIpReq)]));
+  } finally {
+    delete process.env.UPSTASH_REDIS_REST_URL;
+    delete process.env.UPSTASH_REDIS_REST_TOKEN;
+    delete process.env.RATE_LIMIT_FAIL_CLOSED;
+    globalThis.fetch = origFetch5;
+  }
+
   console.log(fails ? `\n${fails} FAILED` : '\nALL UNIT TESTS PASSED');
   assert.equal(fails, 0, `${fails} checks failed`);
 });

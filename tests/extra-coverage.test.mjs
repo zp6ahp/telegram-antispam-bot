@@ -279,6 +279,44 @@ test('extra coverage: panel, telegram api, migration, event-log, access, cleanup
     check('lazy cleanup: distributed invalidation overrides local cache', distRes === 1 && distCalls === 1, JSON.stringify({ distRes, distCalls }));
     delete process.env.CAPTCHA_CLEANUP_DISTRIBUTED;
     await store.kvDel(`captchas:${distChat.id}`);
+
+    // Распределённая инвалидация с реальным Redis-mock (проверка ключа и метрик)
+    const origFetch = globalThis.fetch;
+    try {
+      process.env.CAPTCHA_CLEANUP_DISTRIBUTED = '1';
+      process.env.UPSTASH_REDIS_REST_URL = 'https://redis.test';
+      process.env.UPSTASH_REDIS_REST_TOKEN = 't';
+      const kv = new Map();
+      const redisCmds = [];
+      globalThis.fetch = async (url, init) => {
+        const [cmd] = JSON.parse(init.body);
+        redisCmds.push(cmd);
+        let result = null;
+        if (cmd[0] === 'SET') { kv.set(cmd[1], String(cmd[2])); result = 'OK'; }
+        else if (cmd[0] === 'GET') result = kv.has(cmd[1]) ? kv.get(cmd[1]) : null;
+        else if (cmd[0] === 'DEL') result = kv.delete(cmd[1]) ? 1 : 0;
+        return { ok: true, status: 200, json: async () => [{ result }] };
+      };
+      cleanupCache.clearCaptchaCleanupCache();
+      cleanupCache.resetCaptchaCleanupMetrics();
+      const distId = -9344;
+      await cleanupCache.publishCaptchaCleanupInvalidation(distId);
+      const setCmd = redisCmds.find((c) => c[0] === 'SET' && c[1] === `captcha:cleanup:invalidate:${distId}`);
+      const afterPublish = cleanupCache.getCaptchaCleanupMetrics();
+      const consumed1 = await cleanupCache.consumeCaptchaCleanupInvalidation(distId);
+      const consumed2 = await cleanupCache.consumeCaptchaCleanupInvalidation(distId);
+      const afterConsume = cleanupCache.getCaptchaCleanupMetrics();
+      check(
+        'captcha cleanup distributed Redis mock: key published with TTL and consumed once',
+        Boolean(setCmd) && setCmd.includes('EX') && kv.size === 0 && consumed1 === true && consumed2 === false && afterPublish.published === 1 && afterConsume.consumed === 1 && redisCmds.some((c) => c[0] === 'GET' && c[1] === `captcha:cleanup:invalidate:${distId}`) && redisCmds.some((c) => c[0] === 'DEL' && c[1] === `captcha:cleanup:invalidate:${distId}`),
+        JSON.stringify({ setCmd, kvSize: kv.size, consumed1, consumed2, afterPublish, afterConsume, redisCmds })
+      );
+    } finally {
+      delete process.env.CAPTCHA_CLEANUP_DISTRIBUTED;
+      delete process.env.UPSTASH_REDIS_REST_URL;
+      delete process.env.UPSTASH_REDIS_REST_TOKEN;
+      globalThis.fetch = origFetch;
+    }
   }
 
   // --- cron service: изоляция чатов ---

@@ -1,52 +1,18 @@
 import { NextResponse } from 'next/server';
 import { requireSession, parseChatId, NO_STORE } from '@/lib/api-auth';
-import { getChatAccess } from '@/lib/auth';
+import { resolveChat } from '@/lib/api/chat-access';
 import { getChatInfo, getSettings, saveSettings, getStats, getLogs, removeChat } from '@/lib/chatdata';
 import { readJsonBody } from '@/lib/http';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-async function resolveChat(req, rawChatId) {
-  const { session, error } = await requireSession(req);
-  if (error) return { error };
-  const chatId = parseChatId(rawChatId);
-  if (!chatId) {
-    return {
-      error: NextResponse.json({ ok: false, error: 'Некорректный ID чата.' }, { status: 400, headers: NO_STORE }),
-    };
-  }
-  const access = await getChatAccess(session, chatId);
-  if (!access.ok) {
-    if (access.reason === 'not_found') {
-      return {
-        error: NextResponse.json({ ok: false, error: 'Чат не найден.' }, { status: 404, headers: NO_STORE }),
-      };
-    }
-    if (access.reason === 'unknown') {
-      return {
-        error: NextResponse.json(
-          {
-            ok: false,
-            code: 'ACCESS_UNKNOWN',
-            error:
-              'Не удалось проверить права администратора в этом чате (Telegram API временно недоступен). Попробуйте позже.',
-          },
-          { status: 503, headers: NO_STORE }
-        ),
-      };
-    }
-    return {
-      error: NextResponse.json({ ok: false, error: 'Нет доступа к этому чату.' }, { status: 403, headers: NO_STORE }),
-    };
-  }
-  return { session, chatId };
-}
-
 export async function GET(req, { params }) {
   const { chatId: raw } = await params;
   const resolved = await resolveChat(req, raw);
-  if (resolved.error) return resolved.error;
+  if (!resolved.ok) {
+    return NextResponse.json(resolved.body, { status: resolved.status, headers: NO_STORE });
+  }
   const { chatId } = resolved;
 
   const info = await getChatInfo(chatId);
@@ -67,7 +33,9 @@ export async function GET(req, { params }) {
 export async function PUT(req, { params }) {
   const { chatId: raw } = await params;
   const resolved = await resolveChat(req, raw);
-  if (resolved.error) return resolved.error;
+  if (!resolved.ok) {
+    return NextResponse.json(resolved.body, { status: resolved.status, headers: NO_STORE });
+  }
   const { chatId } = resolved;
 
   const info = await getChatInfo(chatId);

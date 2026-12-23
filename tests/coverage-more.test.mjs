@@ -21,6 +21,10 @@ const { sanitizeSettings } = await import(lib('settings.js'));
 const { buildSystemPatch } = await import(lib('system-service/patch.js'));
 const { registerCaptchaCallback } = await import(lib('bot/events/captcha-callback.js'));
 const { blockIfPendingCaptcha } = await import(lib('bot/messages/captcha-gate.js'));
+const { resolveChat } = await import(lib('api/chat-access.js'));
+const { makeSession, serializeSessionCookie } = await import(lib('auth.js'));
+const warnings = await import(lib('moderation/warnings.js'));
+const captcha = await import(lib('captcha.js'));
 
 let fails = 0;
 const check = (name, cond, extra = '') => {
@@ -168,6 +172,125 @@ test('coverage: system-service patch, captcha-callback event, captcha-gate', asy
     calls.length = 0;
     const none = await blockIfPendingCaptcha({ api: mockApi, chatId: -9510, msg: { message_id: 17 }, pending: null });
     check('captcha gate: no pending allows message', none === false && calls.length === 0);
+  }
+
+  // --- lib/api/chat-access.js (resolveChat) ---
+  {
+    const chatId = -9600;
+    await chatdata.saveChatInfo({ id: chatId, title: 'Access Chat', type: 'supergroup' }, { active: true });
+    const noAuthReq = new Request('https://example.test/api/admin/chats/-9600');
+    let res = await resolveChat(noAuthReq, String(chatId));
+    check('resolveChat: unauthenticated -> 401', res.ok === false && res.status === 401 && res.body.error === 'Не авторизован.', JSON.stringify(res));
+
+    const prevAdminIds = process.env.ADMIN_IDS;
+    process.env.ADMIN_IDS = '123456';
+    const globalSession = makeSession({ uid: 123456, name: 'Admin', via: 'telegram', authVersion: 1 });
+    const globalCookie = serializeSessionCookie(globalSession).split(';')[0];
+    const globalReq = () => new Request('https://example.test/api/admin/chats', { headers: { cookie: globalCookie } });
+    res = await resolveChat(globalReq(), 'not-a-number');
+    check('resolveChat: invalid id -> 400', res.ok === false && res.status === 400 && /Некорректный ID/.test(res.body.error), JSON.stringify(res));
+    res = await resolveChat(globalReq(), '-96999');
+    check('resolveChat: missing chat -> 404', res.ok === false && res.status === 404 && res.body.error === 'Чат не найден.', JSON.stringify(res));
+    res = await resolveChat(globalReq(), String(chatId));
+    check('resolveChat: global admin allowed', res.ok === true && res.chatId === String(chatId) && res.session?.uid === 123456, JSON.stringify(res));
+    if (prevAdminIds === undefined) delete process.env.ADMIN_IDS;
+    else process.env.ADMIN_IDS = prevAdminIds;
+
+    const memberSession = makeSession({ uid: 456, name: 'Member', via: 'telegram', authVersion: 1 });
+    const memberCookie = serializeSessionCookie(memberSession).split(';')[0];
+    const memberReq = () => new Request('https://example.test/api/admin/chats', { headers: { cookie: memberCookie } });
+    const origGetMember = mockApi.getChatMember;
+    await store.kvDel(`member:${chatId}:456`);
+    mockApi.getChatMember = async () => ({ status: 'member', custom_title: '' });
+    res = await resolveChat(memberReq(), String(chatId));
+    check('resolveChat: forbidden -> 403', res.ok === false && res.status === 403 && /Нет доступа/.test(res.body.error), JSON.stringify(res));
+
+    await store.kvDel(`member:${chatId}:456`);
+    mockApi.getChatMember = async () => { throw new Error('telegram down'); };
+    res = await resolveChat(memberReq(), String(chatId));
+    check('resolveChat: unknown access -> 503 ACCESS_UNKNOWN', res.ok === false && res.status === 503 && res.body.code === 'ACCESS_UNKNOWN' && /Не удалось проверить права/.test(res.body.error), JSON.stringify(res));
+    mockApi.getChatMember = origGetMember;
+  }
+
+  // --- lib/moderation/warnings.js: все варианты buildWarnNotice ---
+  {
+    const user = { id: 1, first_name: 'U' };
+    const nWarn = warnings.buildWarnNotice(user, 'спам', { punished: false, count: 1, max: 3 });
+    const nErr = warnings.buildWarnNotice(user, 'спам', { punished: true, error: 'no rights', count: 3, max: 3 });
+    const nMute = warnings.buildWarnNotice(user, 'спам', { punished: true, punishment: 'mute', muteMinutes: 30, count: 3, max: 3 });
+    const nKick = warnings.buildWarnNotice(user, 'спам', { punished: true, punishment: 'kick', count: 3, max: 3 });
+    const nBan = warnings.buildWarnNotice(user, 'спам', { punished: true, punishment: 'ban', count: 3, max: 3 });
+    check('buildWarnNotice: warning', /предупреждение 1\/3/.test(nWarn) && /спам/.test(nWarn));
+    check('buildWarnNotice: punishment error', /наказание не применено/.test(nErr));
+    check('buildWarnNotice: mute/kick/ban', /мут на/.test(nMute) && /исключён/.test(nKick) && /забанен/.test(nBan), JSON.stringify({ nMute, nKick, nBan }));
+  }
+
+  // --- lib/captcha/expiry.js: retryAfter, restoreOnly, fallback restore failure ---
+  {
+    // retryAfter в будущем — запись пропускается
+    const retryChat = -9610;
+    await store.setJSON(`captchas:${retryChat}`, { 700: { exp: Date.now() - 1000, retryAfter: Date.now() + 60000, name: 'U' } });
+    const retryProcessed = await captcha.processExpiredCaptchas({
+      api: mockApi,
+      chatId: retryChat,
+      chatTitle: 'C',
+      settings: sanitizeSettings({ captcha: { failAction: 'none' } }),
+    });
+    check('captcha expiry: retryAfter skips record for now', retryProcessed === 0 && Boolean((await store.getJSON(`captchas:${retryChat}`, {}))['700']));
+    await store.kvDel(`captchas:${retryChat}`);
+
+    // restoreOnly: ошибка -> backoff, затем успех без наказания
+    const roChat = -9611;
+    await store.kvDel(`chat:logs:${roChat}`);
+    await store.setJSON(`captchas:${roChat}`, { 701: { exp: Date.now() - 1000, restoreOnly: true, name: 'U', messageId: 0 } });
+    let restoreAttempts = 0;
+    let failRestore = true;
+    const roApi = {
+      getChat: async () => ({ permissions: { can_send_messages: true } }),
+      restrictChatMember: async () => {
+        restoreAttempts++;
+        if (failRestore) throw new Error('restore fail');
+        return true;
+      },
+      deleteMessage: async () => true,
+      sendMessage: async () => ({ message_id: 1 }),
+      banChatMember: async () => true,
+      unbanChatMember: async () => true,
+    };
+    const kickSettings = sanitizeSettings({ captcha: { failAction: 'kick' } });
+    let roProcessed = await captcha.processExpiredCaptchas({ api: roApi, chatId: roChat, chatTitle: 'C', settings: kickSettings });
+    let roMap = await store.getJSON(`captchas:${roChat}`, {});
+    check('captcha expiry: restoreOnly failure sets backoff', roProcessed === 0 && roMap['701']?.attempts === 1 && roMap['701']?.retryAfter > Date.now() && restoreAttempts === 1, JSON.stringify(roMap));
+    roMap['701'].retryAfter = 0;
+    await store.setJSON(`captchas:${roChat}`, roMap);
+    failRestore = false;
+    roProcessed = await captcha.processExpiredCaptchas({ api: roApi, chatId: roChat, chatTitle: 'C', settings: kickSettings });
+    const roLogs = await chatdata.getLogs(roChat);
+    check('captcha expiry: restoreOnly retry succeeds without punishment', roProcessed === 1 && !(await store.getJSON(`captchas:${roChat}`, {}))['701'] && roLogs.some((l) => l.type === 'captcha_fail') && restoreAttempts === 2, JSON.stringify({ roProcessed, roLogs, restoreAttempts }));
+
+    // Исчерпание попыток + fallback restore не удался -> лог/уведомление
+    const failChat = -9612;
+    await store.kvDel(`chat:logs:${failChat}`);
+    await store.setJSON(`captchas:${failChat}`, { 702: { exp: Date.now() - 1000, name: 'U', messageId: 0 } });
+    const alerts = [];
+    const failApi = {
+      getChat: async () => ({ permissions: { can_send_messages: true } }),
+      restrictChatMember: async () => { throw new Error('unmute denied'); },
+      banChatMember: async () => { throw new Error('kick denied'); },
+      unbanChatMember: async () => true,
+      deleteMessage: async () => true,
+      sendMessage: async (chatId, text, options) => { alerts.push({ chatId, text, options }); return { message_id: 1 }; },
+    };
+    for (let i = 0; i < 5; i++) {
+      const m = await store.getJSON(`captchas:${failChat}`, {});
+      if (m['702']) m['702'].retryAfter = 0;
+      await store.setJSON(`captchas:${failChat}`, m);
+      await captcha.processExpiredCaptchas({ api: failApi, chatId: failChat, chatTitle: 'C', settings: kickSettings });
+    }
+    const failLogs = await chatdata.getLogs(failChat);
+    const failLog = failLogs.find((l) => l.type === 'captcha_fail');
+    check('captcha expiry: fallback restore failure reported', Boolean(failLog) && /Снять ограничения повторно не удалось/.test(failLog.reason || '') && alerts.some((a) => /Капча не пройдена/.test(a.text)), JSON.stringify({ failLog, alerts }));
+    await store.kvDel(`captchas:${failChat}`);
   }
 
   console.log(fails ? `\n${fails} FAILED` : '\nALL EXTRA P1/P2 TESTS PASSED');

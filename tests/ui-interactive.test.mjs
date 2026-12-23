@@ -40,6 +40,7 @@ const useSystemSettings = (await import('../components/admin/useSystemSettings.j
 const { initOnce, resetInitOnce } = await import('../components/admin/initOnce.js');
 const useAdminSessionActions = (await import('../components/admin/useAdminSessionActions.js')).default;
 const useAdminActions = (await import('../components/admin/useAdminActions.js')).default;
+const useAdActions = (await import('../components/ads/useAdActions.js')).default;
 
 afterEach(() => cleanup());
 
@@ -1058,5 +1059,133 @@ test('useAdminActions: handlers and derived flags', async () => {
   const emptyHook = renderHook(() => useAdminActions({ ...shell, draft: null, chatData: null, user: { global: false }, system: null, chats: [] }));
   check('useAdminActions: empty state flags', emptyHook.result.current.renderTabs === false && emptyHook.result.current.showChatChrome === false && emptyHook.result.current.noChats === true && emptyHook.result.current.chatsCount === 0);
   cleanup();
+  assert.equal(fails, 0, `${fails} checks failed`);
+});
+
+test('useAdActions: validation, save, toggle, sendNow, remove', async () => {
+  const origFetch = globalThis.fetch;
+  const origConfirm = window.confirm;
+  const notices = [];
+  const drafts = [];
+  let loads = 0;
+  const baseDraft = {
+    id: '',
+    name: '',
+    text: '',
+    photoUrl: '',
+    buttonText: '',
+    buttonUrl: '',
+    pin: false,
+    disableNotification: false,
+    deleteAfterMinutes: 0,
+    enabled: true,
+    schedType: 'daily',
+    schedTime: '12:00',
+    schedDays: [1],
+    schedInterval: 24,
+    schedRunAtLocal: '',
+    timezone: 'UTC',
+  };
+  let draft = baseDraft;
+  const hook = renderHook(
+    ({ d }) =>
+      useAdActions({
+        chatId: -1,
+        draft: d,
+        setDraft: (v) => drafts.push(typeof v === 'function' ? v(d) : v),
+        setNotice: (v) => notices.push(v),
+        load: async () => { loads++; },
+      }),
+    { initialProps: { d: draft } }
+  );
+  try {
+    // Валидация
+    await act(async () => { await hook.result.current.save(); });
+    check('useAdActions: empty text rejected', /Введите текст/.test(notices.at(-1)?.text || ''));
+
+    draft = { ...baseDraft, text: 'hi', schedType: 'once', schedRunAtLocal: '' };
+    hook.rerender({ d: draft });
+    await act(async () => { await hook.result.current.save(); });
+    check('useAdActions: once without date rejected', /Укажите дату и время/.test(notices.at(-1)?.text || ''));
+
+    draft = { ...baseDraft, text: 'hi', schedType: 'weekly', schedDays: [] };
+    hook.rerender({ d: draft });
+    await act(async () => { await hook.result.current.save(); });
+    check('useAdActions: weekly without days rejected', /Выберите хотя бы один день/.test(notices.at(-1)?.text || ''));
+
+    // Сохранение: успех
+    const calls = [];
+    draft = { ...baseDraft, text: 'hi' };
+    hook.rerender({ d: draft });
+    globalThis.fetch = async (url, init = {}) => {
+      calls.push([String(url), init.method || 'GET', init.body ? JSON.parse(init.body) : null]);
+      return jsonRes({ ok: true, ad: { id: 'new1' } });
+    };
+    await act(async () => { await hook.result.current.save(); });
+    check('useAdActions: create post success', calls[0]?.[0] === '/api/admin/ads' && calls[0]?.[1] === 'POST' && notices.at(-1)?.kind === 'ok' && /Пост создан/.test(notices.at(-1)?.text || '') && loads === 1 && drafts.includes(null), JSON.stringify({ calls, notices: notices.slice(-2), drafts, loads }));
+
+    // Сохранение: ошибка API и сеть
+    draft = { ...baseDraft, id: 'a1', text: 'hi' };
+    hook.rerender({ d: draft });
+    globalThis.fetch = async () => jsonRes({ ok: false, error: 'save fail' }, false, 400);
+    await act(async () => { await hook.result.current.save(); });
+    check('useAdActions: save API error notice', notices.at(-1)?.text === 'save fail' && notices.at(-1)?.kind === 'error');
+    globalThis.fetch = async () => { throw new Error('network'); };
+    await act(async () => { await hook.result.current.save(); });
+    check('useAdActions: save network error notice', /Ошибка сети при сохранении/.test(notices.at(-1)?.text || ''));
+
+    // toggleEnabled
+    const ad = { id: 'a1', name: 'Ad', enabled: true, schedule: { type: 'daily', time: '12:00', timezone: 'UTC' } };
+    const toggleCalls = [];
+    globalThis.fetch = async (url, init = {}) => {
+      toggleCalls.push([String(url), init.method || 'GET', JSON.parse(init.body || '{}')]);
+      return jsonRes({ ok: true });
+    };
+    await act(async () => { await hook.result.current.toggleEnabled(ad); });
+    check('useAdActions: toggle success reloads', toggleCalls[0]?.[1] === 'PUT' && toggleCalls[0]?.[2]?.enabled === false && hook.result.current.busyId === '');
+
+    globalThis.fetch = async () => jsonRes({ ok: false, error: 'toggle fail' }, false, 400);
+    await act(async () => { await hook.result.current.toggleEnabled(ad); });
+    check('useAdActions: toggle API error notice', notices.at(-1)?.text === 'toggle fail');
+    globalThis.fetch = async () => { throw new Error('network'); };
+    await act(async () => { await hook.result.current.toggleEnabled(ad); });
+    check('useAdActions: toggle network error notice', notices.at(-1)?.text === 'Ошибка сети.');
+
+    // sendNow
+    globalThis.fetch = async () => jsonRes({ ok: true, ad });
+    await act(async () => { await hook.result.current.sendNow(ad); });
+    check('useAdActions: sendNow success notice', /отправлен в чат/.test(notices.at(-1)?.text || '') && notices.at(-1)?.kind === 'ok');
+
+    globalThis.fetch = async () => jsonRes({ ok: false, error: 'send fail' }, false, 400);
+    await act(async () => { await hook.result.current.sendNow(ad); });
+    check('useAdActions: sendNow API error notice', notices.at(-1)?.text === 'send fail');
+    globalThis.fetch = async () => { throw new Error('network'); };
+    await act(async () => { await hook.result.current.sendNow(ad); });
+    check('useAdActions: sendNow network error notice', /Ошибка сети при отправке/.test(notices.at(-1)?.text || ''));
+
+    // remove: отмена confirm
+    window.confirm = () => false;
+    let deleteFetch = false;
+    globalThis.fetch = async () => { deleteFetch = true; return jsonRes({ ok: true }); };
+    await act(async () => { await hook.result.current.remove(ad); });
+    check('useAdActions: remove cancelled by confirm', deleteFetch === false);
+
+    // remove: успех, ошибка API, сеть
+    window.confirm = () => true;
+    globalThis.fetch = async () => jsonRes({ ok: true });
+    await act(async () => { await hook.result.current.remove(ad); });
+    check('useAdActions: remove success notice', notices.at(-1)?.text === 'Пост удалён.');
+
+    globalThis.fetch = async () => jsonRes({ ok: false, error: 'del fail' }, false, 400);
+    await act(async () => { await hook.result.current.remove(ad); });
+    check('useAdActions: remove API error notice', notices.at(-1)?.text === 'del fail');
+    globalThis.fetch = async () => { throw new Error('network'); };
+    await act(async () => { await hook.result.current.remove(ad); });
+    check('useAdActions: remove network error notice', /Ошибка сети при удалении/.test(notices.at(-1)?.text || ''));
+    cleanup();
+  } finally {
+    globalThis.fetch = origFetch;
+    window.confirm = origConfirm;
+  }
   assert.equal(fails, 0, `${fails} checks failed`);
 });
