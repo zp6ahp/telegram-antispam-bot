@@ -88,7 +88,8 @@ app/
     cron/route.js             необязательная внешняя чистка просроченных капч
     auth/…                    вход (Telegram Mini App, пароль, выход, /me)
     admin/chats/…             API чатов и настроек чата
-    admin/system/…            метаданные системы, сохранение секретов, вебхук
+    admin/system/…            метаданные системы, сохранение секретов, вебхук (handlers.js)
+    admin/ads/…               API рекламных постов (handlers.js)
   admin/page.js               страница админки
   rules/[chatId]/page.js      публичная страница правил чата
 app/styles/                   CSS-модули (base, layout, buttons, forms, toggles, login, pwa, sidebar, topbar, navigation, ads, format-toolbar, settings, system, cards, logs, feedback, rules, responsive)
@@ -122,7 +123,7 @@ lib/
   bot/                        join, events/ (captcha-callback, chat-lifecycle, member-join, messages), messages/ (service, captcha-gate, moderation, migration, channel-sender, sandbox), helpers/ (targets, replies, panel, actions), commands/ (general, help, info, reports, warnings, moderation→punish→ban/mute, message-actions)
   moderation.js               фасад: lib/moderation/{text-analysis,punishments,warnings,filters,violation-notice,apply-violation,event-log}
   moderation/text/            normalize, links, stopwords, content
-  captcha.js                  фасад: lib/captcha/{store,create,restore-retry,callback,expiry,notify,retry-policy,cleanup-cache,lazy-cleanup,cleanup} + welcome.js
+  captcha.js                  фасад: lib/captcha/{store,create,keyboard,restore-retry,callback,expiry,notify,retry-policy,cleanup-cache,lazy-cleanup,cleanup} + welcome.js
   spamdb.js                   фасад: lib/spamdb/{clients,cache,check}
   sandbox.js                  фасад: lib/sandbox/{trust,analyze,analyze-message,analyze-bio}
   ads.js                      фасад: lib/ads/{schedule,repository,sender,lock,keys,cron-heartbeat}

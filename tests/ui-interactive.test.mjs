@@ -31,6 +31,8 @@ const SettingsTabs = (await import('../components/SettingsTabs.js')).default;
 const { sanitizeSettings } = await import('../lib/settings.js');
 const FormattedTextEditor = (await import('../components/ads/FormattedTextEditor.js')).default;
 const AdEditor = (await import('../components/ads/AdEditor.js')).default;
+const ScheduleFields = (await import('../components/ads/ScheduleFields.js')).default;
+const { ScheduleDaysField } = await import('../components/ads/ScheduleFields.js');
 const SecretInput = (await import('../components/system/SecretInput.js')).default;
 const { makeDraft } = await import('../components/ads/adsSerialize.js');
 const useAdminNavigation = (await import('../components/admin/useAdminNavigation.js')).default;
@@ -1244,5 +1246,48 @@ test('useAdminInit: initOnce and error handling', async () => {
     window.history.replaceState({}, '', origUrl);
     resetInitOnce();
   }
+  assert.equal(fails, 0, `${fails} checks failed`);
+});
+
+test('ScheduleFields / ScheduleDaysField: switching schedule types and onChange', async () => {
+  function Harness() {
+    const [draft, setDraft] = React.useState(() => makeDraft(null));
+    const setDraftField = (key, value) => setDraft((prev) => ({ ...prev, [key]: value }));
+    return React.createElement(
+      React.Fragment,
+      null,
+      React.createElement(ScheduleFields, { draft, setDraftField }),
+      React.createElement(ScheduleDaysField, { draft, setDraftField })
+    );
+  }
+  const { container } = render(React.createElement(Harness));
+  const select = container.querySelector('select');
+  check('ScheduleFields: default daily has time field', select?.value === 'daily' && Boolean(container.querySelector('input[type="time"]')));
+  fireEvent.change(container.querySelector('input[type="time"]'), { target: { value: '08:15' } });
+  check('ScheduleFields: daily time onChange updates value', container.querySelector('input[type="time"]').value === '08:15');
+
+  fireEvent.change(select, { target: { value: 'once' } });
+  const dateInput = container.querySelector('input[type="datetime-local"]');
+  check('ScheduleFields: switching to once renders date input', Boolean(dateInput));
+  fireEvent.change(dateInput, { target: { value: '2027-01-02T03:04' } });
+  check('ScheduleFields: once date onChange updates value', container.querySelector('input[type="datetime-local"]').value === '2027-01-02T03:04');
+
+  fireEvent.change(select, { target: { value: 'interval' } });
+  const numInput = container.querySelector('input[type="number"]');
+  check('ScheduleFields: switching to interval renders number input', Boolean(numInput));
+  fireEvent.change(numInput, { target: { value: '12' } });
+  check('ScheduleFields: interval onChange updates value', container.querySelector('input[type="number"]').value === '12');
+
+  fireEvent.change(select, { target: { value: 'weekly' } });
+  const days = container.querySelectorAll('.day-btn');
+  check('ScheduleFields: switching to weekly renders 7 days and time input', days.length === 7 && Boolean(container.querySelector('input[type="time"]')));
+  const activeBefore = [...days].map((b) => b.classList.contains('active'));
+  fireEvent.click(days[1]); // Вт (2)
+  fireEvent.click(days[0]); // Пн (1)
+  const activeAfter = [...container.querySelectorAll('.day-btn')].map((b) => b.classList.contains('active'));
+  check('ScheduleDaysField: day clicks toggle active state', activeBefore[0] === true && activeBefore[1] === false && activeAfter[0] === false && activeAfter[1] === true, JSON.stringify({ activeBefore, activeAfter }));
+  fireEvent.change(container.querySelector('input[type="time"]'), { target: { value: '09:45' } });
+  check('ScheduleFields: weekly time onChange updates value', container.querySelector('input[type="time"]').value === '09:45');
+  cleanup();
   assert.equal(fails, 0, `${fails} checks failed`);
 });

@@ -21,6 +21,8 @@ const chatdata = await import(lib('chatdata.js'));
 const { makeSession, serializeSessionCookie } = await import(lib('auth.js'));
 const chatRoute = await import(pathToFileURL(path.resolve(ROOT_DIR, 'app/api/admin/chats/[chatId]/route.js')).href);
 const cronRoute = await import(pathToFileURL(path.resolve(ROOT_DIR, 'app/api/cron/route.js')).href);
+const adsHandlers = await import(pathToFileURL(path.resolve(ROOT_DIR, 'app/api/admin/ads/handlers.js')).href);
+const systemHandlers = await import(pathToFileURL(path.resolve(ROOT_DIR, 'app/api/admin/system/handlers.js')).href);
 
 let fails = 0;
 const check = (name, cond, extra = '') => {
@@ -122,6 +124,108 @@ test('chat route error paths and cron route', async () => {
     check('route cron: authorized returns summary with no-store', cronRes.status === 200 && cronBody.ok === true && Array.isArray(cronBody.details) && cronRes.headers.get('cache-control') === 'no-store', JSON.stringify({ status: cronRes.status, body: cronBody, headers: [...cronRes.headers.entries()] }));
   } finally {
     globalThis.fetch = origFetch;
+  }
+
+  // --- handlers: /api/admin/ads ---
+  {
+    const adsChatId = -9810;
+    await chatdata.saveChatInfo({ id: adsChatId, title: 'Ads Chat', type: 'supergroup' }, { active: true });
+    process.env.ADMIN_IDS = '123456';
+    const globalCookie2 = serializeSessionCookie(makeSession({ uid: 123456, name: 'Admin', via: 'telegram', authVersion: 1 })).split(';')[0];
+    const req2 = (url, options = {}) => new Request(url, { ...options, headers: { cookie: globalCookie2, 'content-type': 'application/json', ...(options.headers || {}) } });
+
+    let r = await adsHandlers.handleAdsGet(new Request('https://example.test/api/admin/ads'));
+    check('ads handler GET: unauthenticated -> 401', r.status === 401, `status=${r.status}`);
+
+    r = await adsHandlers.handleAdsGet(req2('https://example.test/api/admin/ads'));
+    check('ads handler GET: missing chatId -> 400', r.status === 400 && /Не указан chatId/.test((await r.json()).error), `status=${r.status}`);
+
+    r = await adsHandlers.handleAdsGet(req2('https://example.test/api/admin/ads?chatId=-98999'));
+    check('ads handler GET: unknown chat -> 404', r.status === 404, `status=${r.status}`);
+
+    r = await adsHandlers.handleAdsGet(req2(`https://example.test/api/admin/ads?chatId=${adsChatId}`));
+    const adsListBody = await r.json();
+    check('ads handler GET: existing chat returns list', r.status === 200 && adsListBody.ok === true && Array.isArray(adsListBody.ads) && adsListBody.chat.id === adsChatId, JSON.stringify(adsListBody));
+
+    r = await adsHandlers.handleAdsPost(req2('https://example.test/api/admin/ads', { method: 'POST', body: 'not-json' }));
+    check('ads handler POST: invalid JSON -> 400', r.status === 400, `status=${r.status}`);
+
+    r = await adsHandlers.handleAdsPost(req2('https://example.test/api/admin/ads', { method: 'POST', body: JSON.stringify({ text: 'hi' }) }));
+    check('ads handler POST: missing chatId -> 400', r.status === 400, `status=${r.status}`);
+
+    r = await adsHandlers.handleAdsPost(req2('https://example.test/api/admin/ads', { method: 'POST', body: JSON.stringify({ chatId: -98999, text: 'hi' }) }));
+    check('ads handler POST: unknown chat -> 404', r.status === 404, `status=${r.status}`);
+
+    r = await adsHandlers.handleAdsPost(req2('https://example.test/api/admin/ads', { method: 'POST', body: JSON.stringify({ chatId: adsChatId, text: '' }) }));
+    check('ads handler POST: validation error -> 400', r.status === 400, `status=${r.status}`);
+
+    const adFields = { chatId: adsChatId, name: 'Handler Ad', text: 'Hello', schedule: { type: 'daily', time: '12:00', timezone: 'UTC' } };
+    r = await adsHandlers.handleAdsPost(req2('https://example.test/api/admin/ads', { method: 'POST', body: JSON.stringify(adFields) }));
+    const createdBody = await r.json();
+    const createdId = createdBody.ad?.id;
+    check('ads handler POST: creates ad', r.status === 200 && createdBody.ok === true && Boolean(createdId), JSON.stringify(createdBody));
+
+    r = await adsHandlers.handleAdsPut(req2('https://example.test/api/admin/ads', { method: 'PUT', body: JSON.stringify({ chatId: adsChatId, text: 'x' }) }));
+    check('ads handler PUT: missing id -> 400', r.status === 400, `status=${r.status}`);
+
+    r = await adsHandlers.handleAdsPut(req2('https://example.test/api/admin/ads', { method: 'PUT', body: JSON.stringify({ chatId: adsChatId, id: 'nope', text: 'Updated', schedule: { type: 'daily', time: '12:00', timezone: 'UTC' } }) }));
+    check('ads handler PUT: missing ad -> 404', r.status === 404, `status=${r.status}`);
+
+    r = await adsHandlers.handleAdsPut(req2('https://example.test/api/admin/ads', { method: 'PUT', body: JSON.stringify({ chatId: adsChatId, id: createdId, name: 'Updated', text: 'Updated', schedule: { type: 'daily', time: '13:00', timezone: 'UTC' } }) }));
+    const updatedBody = await r.json();
+    check('ads handler PUT: updates ad', r.status === 200 && updatedBody.ok === true && updatedBody.ad.text === 'Updated', JSON.stringify(updatedBody));
+
+    r = await adsHandlers.handleAdsDelete(req2('https://example.test/api/admin/ads'));
+    check('ads handler DELETE: missing params -> 400', r.status === 400, `status=${r.status}`);
+
+    r = await adsHandlers.handleAdsDelete(req2(`https://example.test/api/admin/ads?chatId=${adsChatId}&id=nope`));
+    check('ads handler DELETE: missing ad -> 404', r.status === 404, `status=${r.status}`);
+
+    r = await adsHandlers.handleAdsDelete(req2(`https://example.test/api/admin/ads?chatId=${adsChatId}&id=${encodeURIComponent(createdId)}`));
+    const deletedBody = await r.json();
+    check('ads handler DELETE: removes ad', r.status === 200 && deletedBody.ok === true && deletedBody.removed === createdId, JSON.stringify(deletedBody));
+  }
+
+  // --- handlers: /api/admin/system ---
+  {
+    process.env.ADMIN_IDS = '123456';
+    const globalCookie3 = serializeSessionCookie(makeSession({ uid: 123456, name: 'Admin', via: 'telegram', authVersion: 1 })).split(';')[0];
+    const req3 = (url, options = {}) => new Request(url, { ...options, headers: { cookie: globalCookie3, 'content-type': 'application/json', ...(options.headers || {}) } });
+    const prevFetch = globalThis.fetch;
+    try {
+      globalThis.fetch = async (url) => {
+        if (String(url).includes('/getWebhookInfo')) {
+          return { ok: true, status: 200, json: async () => ({ ok: true, result: { url: 'https://asb.example.vercel.app/api/webhook', pending_update_count: 0, allowed_updates: ['message'] } }) };
+        }
+        throw new Error('unexpected fetch ' + url);
+      };
+      let r = await systemHandlers.handleSystemGet(new Request('https://example.test/api/admin/system'));
+      check('system handler GET: unauthenticated -> 401', r.status === 401, `status=${r.status}`);
+
+      r = await systemHandlers.handleSystemGet(req3('https://example.test/api/admin/system'));
+      const sysGet = await r.json();
+      check('system handler GET: returns public system info', r.status === 200 && sysGet.ok === true && sysGet.system?.webhook && sysGet.system?.cron !== undefined, JSON.stringify(sysGet).slice(0, 200));
+
+      r = await systemHandlers.handleSystemPut(req3('https://example.test/api/admin/system', { method: 'PUT', body: 'not-json' }));
+      check('system handler PUT: invalid JSON -> 400', r.status === 400, `status=${r.status}`);
+
+      r = await systemHandlers.handleSystemPut(req3('https://example.test/api/admin/system', { method: 'PUT', body: JSON.stringify({ appUrl: 'ftp://bad' }) }));
+      check('system handler PUT: invalid appUrl -> 400', r.status === 400, `status=${r.status}`);
+
+      await store.kvDel('app:config');
+      r = await systemHandlers.handleSystemPut(req3('https://example.test/api/admin/system', { method: 'PUT', body: JSON.stringify({ appUrl: 'https://new.example', skipWebhook: true }) }));
+      const sysPut = await r.json();
+      check('system handler PUT: saves settings', r.status === 200 && sysPut.ok === true && sysPut.system?.appUrl === 'https://new.example', JSON.stringify(sysPut).slice(0, 250));
+
+      r = await systemHandlers.handleSystemPut(req3('https://example.test/api/admin/system', { method: 'PUT', body: JSON.stringify({ newPassword: 'password123', skipWebhook: true }) }));
+      const sysPwd = await r.json();
+      check('system handler PUT: password change issues fresh cookie', r.status === 200 && sysPwd.passwordChanged === true && /asb_session=/.test(r.headers.get('set-cookie') || ''), JSON.stringify({ status: r.status, pwd: sysPwd.passwordChanged, cookie: r.headers.get('set-cookie') }));
+      await store.kvDel('app:config');
+    } finally {
+      globalThis.fetch = prevFetch;
+      await store.kvDel('app:config');
+      delete process.env.ADMIN_IDS;
+    }
   }
 
   console.log(fails ? `\n${fails} FAILED` : '\nALL API ROUTE TESTS PASSED');

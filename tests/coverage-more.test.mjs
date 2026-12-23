@@ -26,6 +26,7 @@ const { makeSession, serializeSessionCookie } = await import(lib('auth.js'));
 const warnings = await import(lib('moderation/warnings.js'));
 const captcha = await import(lib('captcha.js'));
 const retryPolicy = await import(lib('captcha/retry-policy.js'));
+const captchaKeyboard = await import(lib('captcha/keyboard.js'));
 
 let fails = 0;
 const check = (name, cond, extra = '') => {
@@ -349,8 +350,21 @@ test('coverage: system-service patch, captcha-callback event, captcha-gate', asy
   {
     const d1 = retryPolicy.captchaRetryDelay(1);
     const d6 = retryPolicy.captchaRetryDelay(6);
+    const d0 = retryPolicy.captchaRetryDelay(0);
+    const dNeg = retryPolicy.captchaRetryDelay(-5);
     const rec = retryPolicy.buildRetryCaptchaRecord({ exp: 1, name: 'U' }, 2, 1000);
+    const rec0 = retryPolicy.buildRetryCaptchaRecord({}, -2, 1000);
     check('captcha retry-policy: delay cap and record builder', d1 === 60000 && d6 === 1800000 && rec.attempts === 2 && rec.retryAfter === 1000 + 120000 && rec.name === 'U', JSON.stringify({ d1, d6, rec }));
+    check('captcha retry-policy: zero/negative attempts clamp to base delay', d0 === 60000 && dNeg === 60000 && rec0.retryAfter === 61000 && rec0.attempts === -2, JSON.stringify({ d0, dNeg, rec0 }));
+  }
+
+  // --- captcha keyboard ---
+  {
+    const kb = captchaKeyboard.buildCaptchaKeyboard(777, ['A', 'B']);
+    const opts = captchaKeyboard.buildCaptchaMessageOptions({ userId: 777, opts: ['A', 'B'], replyTo: 55 });
+    const optsNoReply = captchaKeyboard.buildCaptchaMessageOptions({ userId: 777, opts: ['A'], replyTo: null });
+    check('captcha keyboard: builds callback buttons', kb.inline_keyboard?.[0]?.length === 2 && kb.inline_keyboard[0][0].text === 'A' && kb.inline_keyboard[0][0].callback_data === 'cap:777:0' && kb.inline_keyboard[0][1].callback_data === 'cap:777:1', JSON.stringify(kb));
+    check('captcha keyboard: message options include reply parameters only when replyTo', opts.parse_mode === 'HTML' && opts.reply_markup?.inline_keyboard?.[0]?.[0]?.callback_data === 'cap:777:0' && opts.reply_parameters?.message_id === 55 && !('reply_parameters' in optsNoReply), JSON.stringify({ opts, optsNoReply }));
   }
 
   console.log(fails ? `\n${fails} FAILED` : '\nALL EXTRA P1/P2 TESTS PASSED');
