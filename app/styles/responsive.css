@@ -76,6 +76,9 @@
 }
 
 @media (max-width: 640px) {
+  html {
+    scroll-padding-top: calc(170px + env(safe-area-inset-top));
+  }
   .topbar {
     display: grid;
     grid-template-columns: minmax(0, 1fr) auto;
@@ -106,9 +109,6 @@
     align-self: center;
     padding: 10px 12px;
     font-size: 14px;
-  }
-  .unsaved {
-    margin-right: auto;
   }
   .page-title,
   .page-sub {

@@ -5,14 +5,19 @@
   flex-direction: column;
 }
 
+html {
+  /* Чтобы сфокусированные поля не оказывались под закреплённой шапкой. */
+  scroll-padding-top: calc(86px + env(safe-area-inset-top));
+}
 .head-wrap {
   position: sticky;
   top: 0;
   z-index: 30;
   padding-top: env(safe-area-inset-top);
-  background: rgba(7, 11, 20, 0.82);
+  background: rgba(7, 11, 20, 0.94);
   backdrop-filter: blur(14px);
   border-bottom: 1px solid var(--border);
+  box-shadow: 0 8px 24px rgba(3, 6, 12, 0.28);
 }
 
 .topbar {
@@ -76,9 +81,22 @@
   width: 124px;
 }
 .topbar-save-btn {
-  /* Фиксированная ширина по самому длинному варианту («Сохранение…» / «Сохранить»). */
+  /* Фиксированная ширина по самому длинному варианту («Сохранение…» / «Сохранено ✓»). */
   flex: 0 0 auto;
   width: 136px;
+}
+.topbar-save-btn.is-saved,
+.topbar-save-btn.is-saved:disabled {
+  background: linear-gradient(135deg, #35d39a, #1f9f78);
+  color: var(--white);
+  opacity: 1;
+  cursor: default;
+  box-shadow: 0 8px 22px rgba(53, 211, 154, 0.24);
+}
+.topbar-save-btn.is-dirty:disabled {
+  /* Идёт сохранение: оставляем синий цвет читаемым. */
+  opacity: 0.72;
+  cursor: wait;
 }
 .topbar-chrome {
   display: flex;
@@ -110,10 +128,4 @@
   overflow: hidden;
   text-overflow: ellipsis;
   max-width: 52vw;
-}
-.unsaved {
-  font-size: 12.5px;
-  font-weight: 600;
-  color: var(--warn);
-  white-space: nowrap;
 }

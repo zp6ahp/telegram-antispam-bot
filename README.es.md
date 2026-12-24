@@ -394,9 +394,10 @@ se abren como segunda fila de botones; ambos menús usan una cuadrícula común 
   enviados como el bot, programación, botón, fijar, autoeliminación, «Enviar ahora».
   El bloque **«⏰ Cron»** con la URL para cron-job.org está en «⚙️ Básicos → Bot y acceso».
 
-Los cambios sin guardar se resaltan en la cabecera; «Guardar» envía al servidor
-tanto los ajustes del chat como los del sistema (si cambiaron), «Restablecer» devuelve
-los últimos valores guardados.
+Si hay cambios sin guardar, el botón «Guardar» de la cabecera fija se vuelve azul y se activa;
+cuando todo está guardado, es verde y muestra «Guardado ✓». «Guardar» envía al servidor tanto los ajustes
+del chat como los del sistema (si cambiaron); «Restablecer» devuelve los últimos valores guardados.
+La cabecera permanece en la parte superior de la pantalla en escritorio y en móvil/PWA.
 
 ## Publicaciones publicitarias programadas
 

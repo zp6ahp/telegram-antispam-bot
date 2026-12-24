@@ -63,7 +63,6 @@ export default function Topbar({
             {t('topbar.removeInactive')}
           </button>
         )}
-        {dirty && <span className="unsaved">{t('topbar.unsaved')}</span>}
         {showChatChrome && (
           <div className="topbar-chrome">
             <button
@@ -76,11 +75,12 @@ export default function Topbar({
             </button>
             <button
               type="button"
-              className="btn btn-primary topbar-save-btn"
+              className={`btn btn-primary topbar-save-btn ${dirty ? 'is-dirty' : 'is-saved'}`}
               onClick={onSave}
               disabled={!dirty || saving}
+              aria-live="polite"
             >
-              {saving ? t('topbar.saving') : t('topbar.save')}
+              {saving ? t('topbar.saving') : dirty ? t('topbar.save') : t('topbar.saved')}
             </button>
           </div>
         )}

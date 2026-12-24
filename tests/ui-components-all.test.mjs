@@ -98,12 +98,32 @@ test('all main UI components SSR', async () => {
   });
   check('Sidebar renders chat/user', html.includes('AntiSpam Bot') && html.includes('Chat'));
 
-  html = render(Topbar, {
+  const topbarProps = {
     activeTab: 'overview', onSystemTab: false, chatData, noChats: false, user: { global: true },
     dirty: false, saving: false, showChatChrome: true, renderTabs: true,
     onOpenSidebar: noop, onRemoveInactive: noop, onReset: noop, onSave: noop, onOverview: noop,
-  });
-  check('Topbar renders title/actions', html.includes('Chat') && html.includes('Сохранить'));
+  };
+  html = render(Topbar, topbarProps);
+  check(
+    'Topbar saved state: green Saved button, no extra unsaved label',
+    html.includes('Chat') &&
+      html.includes('Сохранено ✓') &&
+      html.includes('topbar-save-btn is-saved') &&
+      html.includes('disabled=""') &&
+      !html.includes('не сохранено') &&
+      !html.includes('class="unsaved"')
+  );
+  html = render(Topbar, { ...topbarProps, dirty: true });
+  check(
+    'Topbar dirty state: active Save button with dirty class',
+    html.includes('Сохранить') &&
+      html.includes('topbar-save-btn is-dirty') &&
+      !html.includes('Сохранено ✓') &&
+      !html.includes('не сохранено') &&
+      !/topbar-save-btn[^>]*disabled/.test(html)
+  );
+  html = render(Topbar, { ...topbarProps, dirty: true, saving: true });
+  check('Topbar saving state: Saving… disabled', html.includes('Сохранение…') && /topbar-save-btn[^>]*disabled/.test(html));
 
   html = render(GroupNav, { groups: [{ id: 'main', icon: '⚙️', label: 'Основные' }], activeGroup: 'main', onOpen: noop });
   check('GroupNav renders', html.includes('Основные') && html.includes('class="group-nav"') && html.includes('group-btn active'));

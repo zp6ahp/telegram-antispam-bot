@@ -395,8 +395,10 @@ with identical button sizes on desktop and mobile.
   sent as the bot, schedule, button, pinning, auto-deletion, "Send now".
   The **"⏰ Cron"** block with the URL for cron-job.org is in **⚙️ Basic → Bot & Access**.
 
-Unsaved changes are highlighted in the header; "Save" sends both chat settings and system settings
-(if they were changed) to the server; "Reset" restores the last saved values.
+When there are unsaved changes, the "Save" button in the pinned header turns blue and becomes active;
+when everything is saved, it is green and shows "Saved ✓". "Save" sends both chat settings and system
+settings (if they were changed) to the server; "Reset" restores the last saved values. The header stays
+at the top of the screen on desktop and mobile/PWA.
 
 ## Scheduled ad posts
 

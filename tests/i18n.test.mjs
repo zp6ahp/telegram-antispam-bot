@@ -131,6 +131,7 @@ test('i18n dictionaries, locale resolution, settings, bot and API messages', asy
     t('en', 'common.save') === 'Save' && t('ru', 'common.save') === 'Сохранить' && t('es', 'common.save') === 'Guardar'
   );
   check('t: interpolates variables', t('en', 'logs.filter', { name: 'Links' }) === 'Filter: Links' && t('es', 'logs.filter', { name: 'Enlaces' }) === 'Filtro: Enlaces');
+  check('t: saved button labels en/ru/es', t('en', 'topbar.saved') === 'Saved ✓' && t('ru', 'topbar.saved') === 'Сохранено ✓' && t('es', 'topbar.saved') === 'Guardado ✓' && !hasMessage('topbar.unsaved'));
   check('t: unknown key falls back to key', t('en', 'unknown.key') === 'unknown.key');
   check('normalizeLocale: variants', normalizeLocale('ru-RU') === 'ru' && normalizeLocale('es_MX') === 'es' && normalizeLocale('EN-us') === 'en' && normalizeLocale('de') === '');
   check('resolveLocale: known and fallback', resolveLocale('es') === 'es' && resolveLocale('de') === DEFAULT_LOCALE && resolveLocale('') === DEFAULT_LOCALE);
