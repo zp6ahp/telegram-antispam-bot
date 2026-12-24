@@ -152,6 +152,17 @@ test('all main UI components SSR', async () => {
       /\.group-btn,\s*\.section-btn\s*\{[^}]*min-height:\s*46px[^}]*font-size:\s*12px/s.test(respCss)
   );
 
+  const topbarCss = readFileSync(new URL('../app/styles/topbar.css', import.meta.url), 'utf8');
+  check(
+    'sticky header and mobile input zoom safeguards',
+    /position:\s*sticky/.test(topbarCss) &&
+      /scroll-padding-top/.test(topbarCss) &&
+      /scroll-margin-top/.test(topbarCss) &&
+      /\.head-wrap\s*\{[^}]*z-index:\s*30/s.test(topbarCss) &&
+      /font-size:\s*16px/.test(respCss) &&
+      /interactiveWidget:\s*'resizes-content'/.test(layoutSrc)
+  );
+
   const schedBase = makeDraft(null);
   html = render(ScheduleFields, { draft: { ...schedBase, schedType: 'once' }, setDraftField: noop });
   check('ScheduleFields: once renders date field', html.includes('Дата и время отправки') && html.includes('datetime-local'));

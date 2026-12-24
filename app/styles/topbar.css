@@ -10,6 +10,7 @@ html {
   scroll-padding-top: calc(86px + env(safe-area-inset-top));
 }
 .head-wrap {
+  position: -webkit-sticky;
   position: sticky;
   top: 0;
   z-index: 30;
@@ -97,6 +98,12 @@ html {
   /* Идёт сохранение: оставляем синий цвет читаемым. */
   opacity: 0.72;
   cursor: wait;
+}
+.input,
+.textarea,
+.select {
+  /* Запас при прокрутке к сфокусированному полю, чтобы его не закрыла шапка. */
+  scroll-margin-top: calc(96px + env(safe-area-inset-top));
 }
 .topbar-chrome {
   display: flex;

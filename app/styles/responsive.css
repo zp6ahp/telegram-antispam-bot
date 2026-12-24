@@ -1,5 +1,19 @@
 /* ---------- responsive ---------- */
 
+/* iOS Safari / PWA автоматически зумит страницу при фокусе на поле с font-size < 16px.
+   Из-за этого «отлипает» закреплённая шапка и ломается прокрутка — держим 16px на узких и сенсорных экранах. */
+@media (max-width: 900px), (hover: none) and (pointer: coarse) {
+  .input,
+  .input.mono,
+  .select,
+  .select.input,
+  input,
+  textarea,
+  select {
+    font-size: 16px;
+  }
+}
+
 @media (max-width: 1180px) {
   .stats-grid {
     grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -78,6 +92,11 @@
 @media (max-width: 640px) {
   html {
     scroll-padding-top: calc(170px + env(safe-area-inset-top));
+  }
+  .input,
+  .textarea,
+  .select {
+    scroll-margin-top: calc(180px + env(safe-area-inset-top));
   }
   .topbar {
     display: grid;
