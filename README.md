@@ -122,7 +122,7 @@ public/
 lib/
   config.js                   facade: lib/config/{env,validation,crypto,password} (env, AES-256-GCM, scrypt, validation)
   runtime-config.js           facade: lib/runtime-config/{doc,effective,public-info,init,update} (+ setup.js as re-export)
-  i18n/                       index.js, server.js, messages/{common,panel,bot,api}.js — en/ru/es dictionaries and locale resolution
+  i18n/                       index.js, server.js, messages/{common,bot,api}.js + messages/panel/{app,auth,shell,overview,settings,system,ads}.js — en/ru/es dictionaries and locale resolution
   http.js                     NO_STORE and safe JSON body parsing
   api-auth.js                 shared API guards
   api/chat-access.js          resolveChat: session + chat ID + access for /api/admin/chats/:id
@@ -161,7 +161,7 @@ scripts/
   ads-inflight.mjs            inspect/reset stuck inFlight/manualInFlight markers (npm run ads:inflight)
   load-env.mjs                load .env.local/.env for CLI scripts
   check-scope.cjs             static check of imports/variables (npm run lint)
-tests/                        node --test autotests (npm test; JSX components via tests/jsx-loader.mjs)
+tests/                        node --test autotests (npm test; JSX components via tests/jsx-loader.mjs; interactive UI tests split into tests/ui-interactive-{admin,ads,setup,i18n}.test.mjs)
 ```
 
 ## Quick start: GitHub → Vercel
