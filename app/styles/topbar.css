@@ -70,6 +70,11 @@
   color: var(--white);
   box-shadow: 0 6px 18px rgba(79, 140, 255, 0.2);
 }
+.topbar-reset-btn {
+  /* Фиксированная ширина по самому длинному варианту («Restablecer»). */
+  flex: 0 0 auto;
+  width: 124px;
+}
 .topbar-save-btn {
   /* Фиксированная ширина по самому длинному варианту («Сохранение…» / «Сохранить»). */
   flex: 0 0 auto;

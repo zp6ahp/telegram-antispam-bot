@@ -68,7 +68,7 @@ export default function Topbar({
           <>
             <button
               type="button"
-              className="btn btn-ghost"
+              className="btn btn-ghost topbar-reset-btn"
               onClick={onReset}
               disabled={!dirty || saving}
             >
