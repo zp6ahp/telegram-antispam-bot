@@ -368,8 +368,10 @@ grupos, por lo que es más fiable responder a un mensaje o indicar el ID.
 Limitaciones de Telegram: el bot puede eliminar mensajes de no más de 48 horas; captcha y mute
 requieren el derecho de administrador «Restringir miembros»; el captcha no se aplica a bots
 ni a administradores del chat. Al convertir un grupo en supergrupo, los ajustes, estadísticas y registro
-se trasladan automáticamente al nuevo ID y el registro antiguo se elimina. Si en la lista de chats
-queda un registro inactivo con la marca «el bot no está en el chat» (por ejemplo, de un ID antiguo), se puede
+se trasladan automáticamente al nuevo ID y el registro antiguo se elimina. En la lista de chats y en la cabecera, el ID del chat
+se muestra enmarcado en verde cuando el bot está en el chat y en rojo cuando no lo está; la cabecera muestra siempre
+el nombre del chat y solo el ID enmarcado, mientras que el username del bot aparece en la descripción del chat en la lista.
+Si en la lista de chats queda un registro inactivo con el ID enmarcado en rojo (por ejemplo, de un ID antiguo), se puede
 eliminar con el botón «Eliminar de la lista» en la cabecera (para admins globales).
 
 ## Secciones del panel

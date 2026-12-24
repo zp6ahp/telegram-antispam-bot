@@ -5,7 +5,6 @@ import { useI18n } from '../i18n/I18nProvider';
 
 export default function Topbar({
   activeTab,
-  onSystemTab,
   chatData,
   noChats,
   user,
@@ -31,18 +30,20 @@ export default function Topbar({
         >
           ☰
         </button>
-        {onSystemTab ? (
-          <div className="page-heading">
-            <h1 className="page-title">{t('topbar.systemTitle')}</h1>
-            <div className="page-sub">{t('topbar.systemSubtitle')}</div>
-          </div>
-        ) : chatData && !noChats ? (
+        {chatData && !noChats ? (
           <div className="page-heading">
             <h1 className="page-title">{chatData.info.title}</h1>
             <div className="page-sub">
-              ID: <code>{chatData.info.id}</code>
-              {chatData.info.username ? ` · @${chatData.info.username}` : ''} ·{' '}
-              {chatData.info.active ? t('topbar.botInChat') : t('topbar.botNotInChat')}
+              <span
+                className={`chat-id-badge ${chatData.info.active !== false ? 'is-in' : 'is-out'}`}
+                title={`ID: ${chatData.info.id} · ${
+                  chatData.info.active !== false
+                    ? t('topbar.botInChat')
+                    : t('topbar.botNotInChat')
+                }`}
+              >
+                <code>{chatData.info.id}</code>
+              </span>
             </div>
           </div>
         ) : (

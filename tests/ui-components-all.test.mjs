@@ -97,6 +97,23 @@ test('all main UI components SSR', async () => {
     activeChatId: -1, onSelectChat: noop, user: { name: 'Admin', via: 'password', global: true }, onLogout: noop, open: false,
   });
   check('Sidebar renders chat/user', html.includes('AntiSpam Bot') && html.includes('Chat'));
+  html = render(Sidebar, {
+    chats: [
+      { id: -1, title: 'Active chat', username: 'active_chat', active: true, type: 'supergroup' },
+      { id: -2, title: 'Inactive chat', username: 'inactive_chat', active: false, type: 'supergroup' },
+    ],
+    activeChatId: -1, onSelectChat: noop, user: { name: 'Admin', via: 'password', global: true }, onLogout: noop, open: false,
+  });
+  check(
+    'Sidebar chat description: colored ID badge, username, no extra off badge',
+    html.includes('chat-id-badge chat-id-badge-sm is-in') &&
+      html.includes('chat-id-badge chat-id-badge-sm is-out') &&
+      html.includes('@active_chat') &&
+      html.includes('@inactive_chat') &&
+      !html.includes('badge-off') &&
+      html.includes('ID -1') &&
+      html.includes('ID -2')
+  );
 
   const topbarProps = {
     activeTab: 'overview', onSystemTab: false, chatData, noChats: false, user: { global: true },
@@ -113,6 +130,18 @@ test('all main UI components SSR', async () => {
       !html.includes('не сохранено') &&
       !html.includes('class="unsaved"')
   );
+  html = render(Topbar, { ...topbarProps, onSystemTab: true, chatData: { ...chatData, info: { ...chatData.info, username: 'chat_user', active: true } } });
+  check(
+    'Topbar always shows chat name and only colored ID badge in subtitle',
+    html.includes('Chat') &&
+      !html.includes('Настройки бота') &&
+      html.includes('chat-id-badge is-in') &&
+      html.includes('<code>-1</code>') &&
+      !html.includes('@chat_user') &&
+      !html.includes('page-sub">ID: <code>-1</code> ·')
+  );
+  html = render(Topbar, { ...topbarProps, chatData: { ...chatData, info: { ...chatData.info, active: false } } });
+  check('Topbar inactive chat uses red ID badge', html.includes('chat-id-badge is-out') && html.includes('<code>-1</code>'));
   html = render(Topbar, { ...topbarProps, dirty: true });
   check(
     'Topbar dirty state: active Save button with dirty class',

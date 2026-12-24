@@ -47,7 +47,6 @@ export default function AdminMain({
     <main className="main">
       <AdminHeader
         activeTab={activeTab}
-        onSystemTab={activeTab === 'system' && Boolean(user?.global)}
         chatData={chatData}
         noChats={noChats}
         user={user}

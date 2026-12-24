@@ -19,21 +19,35 @@ export default function Sidebar({ chats, activeChatId, onSelectChat, user, onLog
       </div>
       <div className="chat-list">
         {!chats.length && <div className="side-empty">{t('sidebar.empty')}</div>}
-        {chats.map((c) => (
-          <button
-            key={c.id}
-            type="button"
-            className={`chat-item ${String(c.id) === String(activeChatId) ? 'active' : ''}`}
-            onClick={() => onSelectChat(c.id)}
-          >
-            <span className="chat-avatar">{c.type === 'channel' ? '📢' : '👥'}</span>
-            <span className="chat-meta">
-              <span className="chat-title">{c.title}</span>
-              <span className="chat-sub">{c.active ? `ID ${c.id}` : t('sidebar.botNotInChat')}</span>
-            </span>
-            {!c.active && <span className="badge-off">off</span>}
-          </button>
-        ))}
+        {chats.map((c) => {
+          const active = c.active !== false;
+          const statusLabel = active ? t('topbar.botInChat') : t('topbar.botNotInChat');
+          return (
+            <button
+              key={c.id}
+              type="button"
+              className={`chat-item ${String(c.id) === String(activeChatId) ? 'active' : ''}`}
+              onClick={() => onSelectChat(c.id)}
+              title={`${c.title} · ID ${c.id}${c.username ? ` · @${c.username}` : ''} · ${statusLabel}`}
+            >
+              <span className="chat-avatar">{c.type === 'channel' ? '📢' : '👥'}</span>
+              <span className="chat-meta">
+                <span className="chat-title">{c.title}</span>
+                <span className="chat-sub">
+                  <span
+                    className={`chat-id-badge chat-id-badge-sm ${active ? 'is-in' : 'is-out'}`}
+                    title={statusLabel}
+                  >
+                    ID {c.id}
+                  </span>
+                  {c.username ? (
+                    <span className="chat-username">@{c.username}</span>
+                  ) : null}
+                </span>
+              </span>
+            </button>
+          );
+        })}
       </div>
 
       <div className="sidebar-foot">

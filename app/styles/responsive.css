@@ -167,6 +167,10 @@
 }
 
 @media (max-width: 380px) {
+  .page-sub .chat-id-badge {
+    padding: 1px 4px;
+    font-size: 10px;
+  }
   .group-btn,
   .section-btn {
     padding: 8px 3px;

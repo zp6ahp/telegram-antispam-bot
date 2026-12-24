@@ -368,8 +368,10 @@ groups, so replying to a message or specifying an ID is more reliable.
 Telegram limitations: the bot can delete messages no older than 48 hours; captcha and mute
 require the "Restrict members" admin right; captcha is not applied to bots
 or chat administrators. When a group is upgraded to a supergroup, settings, statistics, and the log
-are automatically migrated to the new ID, and the old record is removed. If the chat list
-still contains an inactive record marked "bot is not in the chat" (for example, from an old ID), it can be
+are automatically migrated to the new ID, and the old record is removed. In the chat list and header, a chat's ID is
+framed in green when the bot is in the chat and in red when it is not; the header always shows the chat name and
+only the framed ID, while the bot username is shown in the chat list description. If the chat list
+still contains an inactive record with a red-framed ID (for example, from an old ID), it can be
 removed with the "Remove from list" button in the header (for global admins).
 
 ## Admin panel sections
