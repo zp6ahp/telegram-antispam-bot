@@ -5,7 +5,7 @@ import { getConfig } from '@/lib/runtime-config';
 import { storageConfigured } from '@/lib/config';
 import { NO_STORE } from '@/lib/http';
 import { resolveRequestLocale, t } from '@/lib/i18n';
-import { localizeError } from '@/lib/errors';
+import { apiError } from '@/lib/api-response';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -13,10 +13,7 @@ export const dynamic = 'force-dynamic';
 async function runSetup(req, dropPendingUpdates) {
   const locale = resolveRequestLocale(req);
   if (!(await checkSharedSecret(getRequestSecret(req)))) {
-    return NextResponse.json(
-      { ok: false, error: t(locale, 'api.setup.secretInvalid') },
-      { status: 403, headers: NO_STORE }
-    );
+    return apiError(locale, 'api.setup.secretInvalid', undefined, 403);
   }
   try {
     const config = await getConfig();
@@ -35,8 +32,9 @@ async function runSetup(req, dropPendingUpdates) {
       { headers: NO_STORE }
     );
   } catch (error) {
+    if (error?.code) return apiError(locale, error.code, error.params, 500);
     return NextResponse.json(
-      { ok: false, error: error?.code ? localizeError(locale, error) : sanitizeTelegramError(error) },
+      { ok: false, error: sanitizeTelegramError(error) },
       { status: 500, headers: NO_STORE }
     );
   }
@@ -60,17 +58,15 @@ export async function POST(req) {
 export async function DELETE(req) {
   const locale = resolveRequestLocale(req);
   if (!(await checkSharedSecret(getRequestSecret(req)))) {
-    return NextResponse.json(
-      { ok: false, error: t(locale, 'api.setup.secretWrong') },
-      { status: 403, headers: NO_STORE }
-    );
+    return apiError(locale, 'api.setup.secretWrong', undefined, 403);
   }
   try {
     await removeWebhook();
     return NextResponse.json({ ok: true, webhook: 'removed' }, { headers: NO_STORE });
   } catch (error) {
+    if (error?.code) return apiError(locale, error.code, error.params, 500);
     return NextResponse.json(
-      { ok: false, error: error?.code ? localizeError(locale, error) : sanitizeTelegramError(error) },
+      { ok: false, error: sanitizeTelegramError(error) },
       { status: 500, headers: NO_STORE }
     );
   }

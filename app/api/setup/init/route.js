@@ -7,6 +7,7 @@ import { validateSetupInput } from '@/lib/setup/validation';
 import { completeSetup } from '@/lib/setup/complete';
 import { resolveRequestLocale, t } from '@/lib/i18n';
 import { localizeWebhookResult } from '@/lib/webhook-setup';
+import { apiError } from '@/lib/api-response';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -23,28 +24,19 @@ export async function POST(req) {
   const locale = resolveRequestLocale(req);
   const config = await getConfig();
   if (!isSetupRequired(config)) {
-    return NextResponse.json(
-      { ok: false, error: t(locale, 'api.setup.alreadyDone') },
-      { status: 409, headers: NO_STORE }
-    );
+    return apiError(locale, 'api.setup.alreadyDone', undefined, 409);
   }
 
   const rateKey = `setuprate:${getClientIp(req)}`;
   const attempts = await hitRateLimit(rateKey, WINDOW_SEC);
   if (attempts > MAX_ATTEMPTS) {
-    return NextResponse.json(
-      { ok: false, error: t(locale, 'api.setup.tooMany') },
-      { status: 429, headers: NO_STORE }
-    );
+    return apiError(locale, 'api.setup.tooMany', undefined, 429);
   }
 
   const body = await readJsonBody(req);
   const validated = await validateSetupInput(body);
   if (!validated.ok) {
-    return NextResponse.json(
-      { ok: false, error: t(locale, validated.code, validated.params) },
-      { status: validated.status, headers: NO_STORE }
-    );
+    return apiError(locale, validated.code, validated.params, validated.status);
   }
 
   const completed = await completeSetup(validated.data, {
@@ -52,10 +44,7 @@ export async function POST(req) {
   });
   if (!completed.ok) {
     if (completed.cause) console.error('[setup/init] error:', completed.cause?.message || completed.cause);
-    return NextResponse.json(
-      { ok: false, error: t(locale, completed.code, completed.params) },
-      { status: completed.status, headers: NO_STORE }
-    );
+    return apiError(locale, completed.code, completed.params, completed.status);
   }
 
   const { freshConfig } = completed;

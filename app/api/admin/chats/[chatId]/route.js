@@ -3,7 +3,8 @@ import { requireSession, parseChatId, NO_STORE } from '@/lib/api-auth';
 import { resolveChat } from '@/lib/api/chat-access';
 import { getChatInfo, getSettings, saveSettings, getStats, getLogs, removeChat } from '@/lib/chatdata';
 import { readJsonBody } from '@/lib/http';
-import { resolveRequestLocale, t } from '@/lib/i18n';
+import { resolveRequestLocale } from '@/lib/i18n';
+import { apiError } from '@/lib/api-response';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -19,7 +20,7 @@ export async function GET(req, { params }) {
 
   const info = await getChatInfo(chatId);
   if (!info) {
-    return NextResponse.json({ ok: false, error: t(locale, 'api.chatNotFound') }, { status: 404, headers: NO_STORE });
+    return apiError(locale, 'api.chatNotFound', undefined, 404);
   }
   const [settings, stats, logs] = await Promise.all([
     getSettings(chatId),
@@ -43,15 +44,12 @@ export async function PUT(req, { params }) {
 
   const info = await getChatInfo(chatId);
   if (!info) {
-    return NextResponse.json({ ok: false, error: t(locale, 'api.chatNotFound') }, { status: 404, headers: NO_STORE });
+    return apiError(locale, 'api.chatNotFound', undefined, 404);
   }
 
   const body = await readJsonBody(req);
   if (!body || typeof body !== 'object') {
-    return NextResponse.json(
-      { ok: false, error: t(locale, 'api.expectedSettingsJson') },
-      { status: 400, headers: NO_STORE }
-    );
+    return apiError(locale, 'api.expectedSettingsJson', undefined, 400);
   }
 
   const patch = body.settings && typeof body.settings === 'object' ? body.settings : body;
@@ -59,10 +57,7 @@ export async function PUT(req, { params }) {
     const settings = await saveSettings(chatId, patch);
     return NextResponse.json({ ok: true, settings }, { headers: NO_STORE });
   } catch (err) {
-    return NextResponse.json(
-      { ok: false, error: t(locale, 'api.saveChatSettingsFailed', { error: err?.message || err }) },
-      { status: 500, headers: NO_STORE }
-    );
+    return apiError(locale, 'api.saveChatSettingsFailed', { error: err?.message || err }, 500);
   }
 }
 
@@ -72,30 +67,21 @@ export async function DELETE(req, { params }) {
   const { session, error } = await requireSession(req);
   if (error) return error;
   if (!session.global) {
-    return NextResponse.json(
-      { ok: false, error: t(locale, 'api.deleteChatForbidden') },
-      { status: 403, headers: NO_STORE }
-    );
+    return apiError(locale, 'api.deleteChatForbidden', undefined, 403);
   }
   const { chatId: raw } = await params;
   const chatId = parseChatId(raw);
   if (!chatId) {
-    return NextResponse.json(
-      { ok: false, error: t(locale, 'api.invalidChatId') },
-      { status: 400, headers: NO_STORE }
-    );
+    return apiError(locale, 'api.invalidChatId', undefined, 400);
   }
   const info = await getChatInfo(chatId);
   if (!info) {
-    return NextResponse.json({ ok: false, error: t(locale, 'api.chatNotFound') }, { status: 404, headers: NO_STORE });
+    return apiError(locale, 'api.chatNotFound', undefined, 404);
   }
   try {
     await removeChat(chatId);
     return NextResponse.json({ ok: true, removed: Number(chatId) }, { headers: NO_STORE });
   } catch (err) {
-    return NextResponse.json(
-      { ok: false, error: t(locale, 'api.deleteChatFailed', { error: err?.message || err }) },
-      { status: 500, headers: NO_STORE }
-    );
+    return apiError(locale, 'api.deleteChatFailed', { error: err?.message || err }, 500);
   }
 }

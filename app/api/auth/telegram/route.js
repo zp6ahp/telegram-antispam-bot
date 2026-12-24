@@ -7,7 +7,8 @@ import {
 } from '@/lib/auth';
 import { getConfig } from '@/lib/runtime-config';
 import { NO_STORE, readJsonBody } from '@/lib/http';
-import { resolveRequestLocale, t } from '@/lib/i18n';
+import { resolveRequestLocale } from '@/lib/i18n';
+import { apiError } from '@/lib/api-response';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -21,26 +22,17 @@ export async function POST(req) {
   const body = (await readJsonBody(req)) || {};
 
   if (!body?.initData) {
-    return NextResponse.json(
-      { ok: false, error: t(locale, 'api.auth.telegramInitDataRequired') },
-      { status: 400, headers: NO_STORE }
-    );
+    return apiError(locale, 'api.auth.telegramInitDataRequired', undefined, 400);
   }
 
   const config = await getConfig();
   if (!config.botToken) {
-    return NextResponse.json(
-      { ok: false, error: t(locale, 'api.auth.tokenNotConfigured') },
-      { status: 503, headers: NO_STORE }
-    );
+    return apiError(locale, 'api.auth.tokenNotConfigured', undefined, 503);
   }
 
   const user = await validateInitData(String(body.initData));
   if (!user) {
-    return NextResponse.json(
-      { ok: false, error: t(locale, 'api.auth.telegramValidationFailed') },
-      { status: 401, headers: NO_STORE }
-    );
+    return apiError(locale, 'api.auth.telegramValidationFailed', undefined, 401);
   }
 
   const session = sessionFromTelegramUser(user, config);

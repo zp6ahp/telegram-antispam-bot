@@ -7,6 +7,7 @@ import { getCronHeartbeat } from '@/lib/ads';
 import { getWebhookStatus, localizeWebhookResult, localizeWebhookStatus } from '@/lib/webhook-setup';
 import { readJsonBody } from '@/lib/http';
 import { resolveRequestLocale, t } from '@/lib/i18n';
+import { apiError } from '@/lib/api-response';
 
 /** Метаданные системы для панели (без секретов). */
 export async function handleSystemGet(req) {
@@ -23,33 +24,24 @@ export async function handleSystemGet(req) {
     );
   } catch (err) {
     console.error('[system] GET error:', err?.message || err);
-    return NextResponse.json(
-      { ok: false, error: t(locale, 'api.system.readFailed') },
-      { status: 500, headers: NO_STORE }
-    );
+    return apiError(locale, 'api.system.readFailed', undefined, 500);
   }
 }
 
 /** Обновление системных настроек (секреты только принимаются, не возвращаются). */
 export async function handleSystemPut(req) {
   const locale = resolveRequestLocale(req);
-  const { error, session } = await requireGlobalAdmin(req, undefined, { fresh: true });
+  const { error, session } = await requireGlobalAdmin(req, 'api.globalOnly', { fresh: true });
   if (error) return error;
 
   const body = await readJsonBody(req);
   if (!body || typeof body !== 'object') {
-    return NextResponse.json(
-      { ok: false, error: t(locale, 'api.expectedJson') },
-      { status: 400, headers: NO_STORE }
-    );
+    return apiError(locale, 'api.expectedJson', undefined, 400);
   }
 
   const validated = await buildSystemPatch(body);
   if (!validated.ok) {
-    return NextResponse.json(
-      { ok: false, error: t(locale, validated.code, validated.params) },
-      { status: 400, headers: NO_STORE }
-    );
+    return apiError(locale, validated.code, validated.params, 400);
   }
 
   let result;
@@ -59,27 +51,17 @@ export async function handleSystemPut(req) {
     });
   } catch (err) {
     console.error('[system] save error:', err?.message || err);
-    return NextResponse.json(
-      { ok: false, error: t(locale, 'api.system.saveFailed') },
-      { status: 500, headers: NO_STORE }
-    );
+    return apiError(locale, 'api.system.saveFailed', undefined, 500);
   }
   if (!result.ok) {
-    const message = result.code ? t(locale, result.code, result.params) : result.error || t(locale, 'api.system.saveError');
-    return NextResponse.json(
-      { ok: false, error: message },
-      { status: 400, headers: NO_STORE }
-    );
+    return apiError(locale, result.code || 'api.system.saveError', result.params, 400);
   }
 
   let freshConfig;
   try {
     freshConfig = await getConfig();
   } catch {
-    return NextResponse.json(
-      { ok: false, error: t(locale, 'api.setup.savedRereadFailed') },
-      { status: 500, headers: NO_STORE }
-    );
+    return apiError(locale, 'api.setup.savedRereadFailed', undefined, 500);
   }
 
   const synced = await syncWebhookAfterSave(freshConfig, {

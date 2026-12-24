@@ -3,7 +3,8 @@ import { getSession, getAccessibleChats, publicUser } from '@/lib/auth';
 import { getConfig, isSetupRequired } from '@/lib/runtime-config';
 import { NO_STORE } from '@/lib/http';
 import { isFirstRunCodeAvailable } from '@/lib/config';
-import { resolveRequestLocale, t } from '@/lib/i18n';
+import { resolveRequestLocale } from '@/lib/i18n';
+import { apiError } from '@/lib/api-response';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -14,17 +15,18 @@ export async function GET(req) {
   if (!session) {
     const config = await getConfig();
     const setupRequired = isSetupRequired(config);
-    return NextResponse.json(
+    return apiError(
+      locale,
+      setupRequired ? 'api.me.setupRequired' : 'api.unauthorized',
+      undefined,
+      401,
       {
-        ok: false,
-        error: setupRequired ? t(locale, 'api.me.setupRequired') : t(locale, 'api.unauthorized'),
         setupRequired,
         // Мастер первого запуска всегда запрашивает код первого входа (по умолчанию 2468)
         setupCodeRequired: setupRequired,
         setupCodeConfigured: isFirstRunCodeAvailable(),
         passwordConfigured: Boolean(config.adminPasswordSet || config.envAdminPasswordSet),
-      },
-      { status: 401, headers: NO_STORE }
+      }
     );
   }
   const chats = await getAccessibleChats(session);

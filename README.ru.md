@@ -123,6 +123,7 @@ lib/
   i18n/                       core.js (определение локали + фабрика t), client.js (только UI: common+panel), index.js (полный серверный: common+panel+bot+api), server.js; messages/{common,bot,api}.js + messages/panel/{app,auth,shell,overview,settings,system,ads}.js + messages/panel/settings/{stop,newbies,rules}.js — словари en/ru/es
   errors.js                   AppError, errorCode, localizeError — серверные ошибки кодами с переводом на границе API
   http.js                     NO_STORE и безопасное чтение JSON-тела запросов
+  api-response.js             apiError(locale, code, params, status, extra) — единый ответ ошибки API с переводом кода (code + error, no-store)
   api-auth.js                 общие проверки API
   api/chat-access.js          resolveChat: сессия + ID чата + доступ для /api/admin/chats/:id
   system-service.js           фасад: lib/system-service/{patch,webhook}

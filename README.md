@@ -125,6 +125,7 @@ lib/
   i18n/                       core.js (locale resolution + t factory), client.js (UI only: common+panel), index.js (full server: common+panel+bot+api), server.js; messages/{common,bot,api}.js + messages/panel/{app,auth,shell,overview,settings,system,ads}.js + messages/panel/settings/{stop,newbies,rules}.js — en/ru/es dictionaries
   errors.js                   AppError, errorCode, localizeError — coded server errors translated at the API boundary
   http.js                     NO_STORE and safe JSON body parsing
+  api-response.js             apiError(locale, code, params, status, extra) — single localized API error response helper (code + error, no-store)
   api-auth.js                 shared API guards
   api/chat-access.js          resolveChat: session + chat ID + access for /api/admin/chats/:id
   system-service.js           facade: lib/system-service/{patch,webhook}

@@ -4,6 +4,7 @@ import { getConfig } from '@/lib/runtime-config';
 import { NO_STORE, readJsonBody } from '@/lib/http';
 import { getClientIp, getRateLimit, hitRateLimit, clearRateLimit } from '@/lib/rate-limit';
 import { resolveRequestLocale, t } from '@/lib/i18n';
+import { apiError } from '@/lib/api-response';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -17,33 +18,22 @@ export async function POST(req) {
   const passwordConfigured = config.adminPasswordSet || config.envAdminPasswordSet;
   if (!passwordConfigured) {
     const viaTelegram = Boolean(config.botToken && config.adminIds.length);
-    return NextResponse.json(
-      {
-        ok: false,
-        error: viaTelegram
-          ? t(locale, 'api.auth.passwordLoginNotConfiguredTelegram')
-          : t(locale, 'api.auth.passwordLoginNotConfiguredSetup'),
-      },
-      { status: 503, headers: NO_STORE }
-    );
+    const code = viaTelegram
+      ? 'api.auth.passwordLoginNotConfiguredTelegram'
+      : 'api.auth.passwordLoginNotConfiguredSetup';
+    return apiError(locale, code, undefined, 503);
   }
 
   const failKey = `loginfail:${getClientIp(req)}`;
   if ((await getRateLimit(failKey)) >= MAX_FAILS) {
-    return NextResponse.json(
-      { ok: false, error: t(locale, 'api.auth.tooManyFails') },
-      { status: 429, headers: NO_STORE }
-    );
+    return apiError(locale, 'api.auth.tooManyFails', undefined, 429);
   }
 
   const body = (await readJsonBody(req)) || {};
 
   if (!(await checkPassword(body?.password || ''))) {
     await hitRateLimit(failKey, FAIL_WINDOW_SEC);
-    return NextResponse.json(
-      { ok: false, error: t(locale, 'api.auth.wrongPassword') },
-      { status: 401, headers: NO_STORE }
-    );
+    return apiError(locale, 'api.auth.wrongPassword', undefined, 401);
   }
 
   await clearRateLimit(failKey);
