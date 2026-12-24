@@ -67,12 +67,12 @@ lo devuelve al panel, a la API ni a los registros.
   modo a pantalla completa, tema oscuro, diseño seguro para el notch); en Android/Chrome aparece el botón
   «Instalar aplicación», en iPhone — «Compartir → Añadir a pantalla de inicio».
 - **Tres idiomas de interfaz** — English (por defecto), Русский, Español. El panel de
-  administración tiene un selector de idioma (preferencia del navegador, inglés por defecto),
-  y cada chat tiene su propio idioma de interfaz para los mensajes del bot, las notificaciones,
-  la página pública de reglas y las plantillas predeterminadas de reglas/bienvenida. Los chats
-  nuevos usan inglés por defecto; los existentes conservan el ruso. Las palabras prohibidas
-  siguen siendo una única lista compartida y no cambian con el idioma de la interfaz; las
-  reglas/bienvenida personalizadas nunca se sobrescriben.
+  administración tiene un desplegable compacto `EN / ES / RU` en la cabecera y en las pantallas de
+  acceso/configuración (preferencia del navegador, inglés por defecto), y cada chat tiene su propio
+  idioma de interfaz para los mensajes del bot, las notificaciones, la página pública de reglas y las
+  plantillas predeterminadas de reglas/bienvenida. Los chats nuevos usan inglés por defecto; los
+  existentes conservan el ruso. Las palabras prohibidas siguen siendo una única lista compartida y no
+  cambian con el idioma de la interfaz; las reglas/bienvenida personalizadas nunca se sobrescriben.
 
 ## Stack tecnológico
 
@@ -106,6 +106,7 @@ app/
 app/styles/                   módulos CSS (base, layout, buttons, forms, toggles, login, pwa, sidebar, topbar, navigation, ads, format-toolbar, settings, system, cards, logs, feedback, rules, responsive)
 components/
   AdminApp.js                 contenedor del panel (lógica extraída a admin/useAdmin*.js)
+  i18n/                       I18nProvider, LanguageSwitcher (desplegable compacto EN/ES/RU)
   admin/                      Sidebar, Topbar, Navigation, AdminMain, AdminContent, AdminAlerts, AdminFallback, AdminHeader, AdminToast, AdminShell, useAdminApp, useAdminShellState, useAdminActions, useSystemSettings, useSystemActions, systemDraft, systemApi, useAdminAuth, useAdminSessionActions, useAdminInit, useAdminChats, useChatActions, useAdminSave, useAdminNavigation
   settings/                   tarjetas y pestañas de ajustes del chat (STOP, Nuevos, Reglas, Advertencias)
   setup/                      SetupForm, PasswordFields, AdminIdsField, BotTokenField, SetupCodeField, setupValidation
@@ -121,6 +122,7 @@ public/
 lib/
   config.js                   fachada: lib/config/{env,validation,crypto,password} (env, AES-256-GCM, scrypt, validación)
   runtime-config.js           fachada: lib/runtime-config/{doc,effective,public-info,init,update} (+ setup.js como re-export)
+  i18n/                       index.js, server.js, messages/{common,panel,bot,api}.js — diccionarios en/ru/es y resolución de idioma
   http.js                     NO_STORE y lectura segura del cuerpo JSON
   api-auth.js                 comprobaciones comunes de la API
   api/chat-access.js          resolveChat: sesión + ID de chat + acceso para /api/admin/chats/:id
@@ -148,6 +150,7 @@ lib/
   chatdata.js                 fachada: lib/chatdata/{info,remove,migrate,migration-marker,migration-snapshot,migration-steps,migration-rollback,migration-recover,chat-keys,ad-deletions,stats,logs,warns}
   settings.js                 fachada: lib/settings/{constants,sanitize}
   settings/sanitize.js        fachada: primitives, normalize, sanitize-settings, merge
+  settings/templates.js       plantillas predeterminadas de reglas/bienvenida, detección y cambio al cambiar el idioma del chat
   stats.js                    estadísticas del chat y contadores diarios
 docs/
   redis-cas-check.md          instrucciones y estado de la comprobación Lua EVAL/CAS en Redis real (en / ru / es: redis-cas-check.md, .ru.md, .es.md)
@@ -382,7 +385,7 @@ en la fila con el nombre del chat. La sección y subsección activas están resa
 se abren como segunda fila de botones; ambos menús usan una cuadrícula común de 3 columnas con el mismo tamaño de botones en escritorio y móvil.
 
 - **📊 Resumen** — contadores (mensajes, infracciones, advertencias, castigos, captcha),
-  gráfico de 7 días, interruptores principales, canal de registros y usuarios de confianza.
+  gráfico de 7 días, interruptores principales, selector de **idioma del chat**, canal de registros y usuarios de confianza.
 - **⚙️ Básicos**:
   - **Bot y acceso** (admins globales) — token del bot, secretos del webhook/configuración,
     CAS API key, `APP_URL`, `ADMIN_IDS`, cambio de contraseña, estado del webhook;
@@ -396,10 +399,100 @@ se abren como segunda fila de botones; ambos menús usan una cuadrícula común 
   enviados como el bot, programación, botón, fijar, autoeliminación, «Enviar ahora».
   El bloque **«⏰ Cron»** con la URL para cron-job.org está en «⚙️ Básicos → Bot y acceso».
 
+La cabecera fija muestra siempre el nombre del chat seleccionado y solo su ID en un marco de color:
+verde si el bot está en el chat, rojo si no está. La lista de chats de la barra lateral muestra el mismo
+marco con el ID y el `@username` del bot al lado. El desplegable compacto de idiomas `EN / ES / RU`
+está en la cabecera y en las pantallas de acceso/configuración inicial.
+
 Si hay cambios sin guardar, el botón «Guardar» de la cabecera fija se vuelve azul y se activa;
 cuando todo está guardado, es verde y muestra «Guardado ✓». «Guardar» envía al servidor tanto los ajustes
 del chat como los del sistema (si cambiaron); «Restablecer» devuelve los últimos valores guardados.
 La cabecera permanece en la parte superior de la pantalla en escritorio y en móvil/PWA.
+
+## Guía de uso del panel
+
+Esta sección explica dónde rellenar cada ajuste y cómo usar el panel día a día.
+
+### 1. Acceso y roles
+
+- **Administradores globales** (`ADMIN_IDS` o acceso por contraseña) ven todos los chats, pueden abrir **Básicos → Bot y acceso** («Основные → Бот и доступ»), gestionar la publicidad y eliminar chats de la lista.
+  - En Telegram: envía `/admin` al bot en un chat privado → pulsa **Abrir panel** (la Mini App inicia sesión automáticamente).
+  - En el navegador: abre `https://<tu-dominio>/admin` e introduce la contraseña del administrador.
+- **Administradores del chat**: tras enviar `/settings` en el grupo reciben un botón. Abren el panel solo mediante Telegram y ven únicamente los chats donde son administradores; **Bot y acceso** y los ajustes del sistema no están disponibles para ellos.
+- **Salir:** botón **Salir** («Выйти») al final de la barra lateral.
+- **Primer acceso:** si el panel aún no está configurado, `/admin` abre el asistente **Primer inicio** («Первый запуск»). Introduce el código de primer acceso (`FIRST_RUN_PASSWORD` o `SETUP_SECRET`; en local dev/test por defecto `2468`), crea una contraseña (mínimo 8 caracteres), opcionalmente indica tu Telegram ID y el token del bot y completa la configuración. El asistente solo se puede completar una vez; una segunda llamada a `/api/setup/init` devuelve `409`.
+
+### 2. Cabecera, lista de chats e idiomas
+
+- La **cabecera permanece fija** arriba en escritorio, móvil y PWA. Siempre muestra el nombre del chat seleccionado (en todas las pestañas, incluida Bot y acceso) y una sola línea con el ID del chat en un marco de color:
+  - **verde** — el bot está en el chat;
+  - **rojo** — el bot no está en el chat.
+  Al pasar el ratón por el marco se ven el ID completo y el estado. Si no hay chat seleccionado, la cabecera muestra el título del panel y una sugerencia para elegir un chat.
+- La **lista de chats de la barra lateral** muestra el título del chat, el mismo marco de color con el ID y el `@username` del bot (los nombres largos se recortan con puntos suspensivos). Al pasar el ratón por un chat, la ayuda contextual muestra título, ID, username y estado.
+- El **selector de idioma de la interfaz** es un desplegable compacto `EN / ES / RU` en la cabecera y en las pantallas de acceso/primer inicio. Se abre debajo del botón y tiene exactamente su misma anchura. La elección afecta solo a la interfaz del panel, se guarda en el navegador (`localStorage` + cookie) y por defecto es inglés.
+- El **idioma del chat** se define por separado en **Resumen → Idioma del chat** («Обзор → Язык чата»): `English`, `Русский`, `Español`. Controla las respuestas del bot, las notificaciones, los mensajes al canal de registros, la página pública `/rules/<chat_id>` y las plantillas predeterminadas de reglas/bienvenida. Los chats nuevos usan inglés por defecto; los existentes conservan el ruso. Las palabras prohibidas son una lista compartida y no cambian con el idioma. Al cambiar el idioma del chat, las plantillas predeterminadas de reglas/bienvenida se traducen automáticamente; las reglas/bienvenida personalizadas se mantienen tal como se escribieron.
+- **Navegación:** el menú principal tiene **Básicos** («Основные»), **Antispam** («Антиспам») y **Publicidad** («Реклама»); las subsecciones se abren en la segunda fila. **Resumen** («Обзор») es el botón de la esquina superior derecha. En móvil, el botón **☰** abre la lista de chats.
+
+### 3. «Guardar» y «Restablecer»
+
+Los botones de la cabecera funcionan tanto con los ajustes del chat como con los del sistema:
+
+| Botón | Significado |
+| --- | --- |
+| Azul **Guardar** (activo) | Hay cambios sin guardar. Pulsa para guardarlos. |
+| Azul **Guardando…** (desactivado) | Se está guardando. |
+| Verde **Guardado ✓** (desactivado) | No hay cambios sin guardar; los ajustes coinciden con el servidor. |
+| **Restablecer** | Devuelve los borradores del chat y del sistema a los últimos valores guardados. Activo solo si hay algo que restablecer; no modifica los datos del servidor. |
+
+- **Guardar** guarda primero los ajustes del sistema modificados (`PUT /api/admin/system`) y después los ajustes del chat modificados (`PUT /api/admin/chats/:id`). Los campos de nueva contraseña se validan antes de enviar. El webhook se vuelve a aplicar automáticamente tras guardar el token del bot o cambios del webhook.
+- Si falla el guardado del sistema, el panel cambia a **Bot y acceso** para poder corregir el error.
+- **Publicidad → Publicaciones y programación** tiene su propio editor con **Guardar publicación / Crear publicación** y **Cancelar**; el botón Guardar de la cabecera no guarda una publicación que se esté editando.
+
+### 4. Dónde rellenar cada cosa
+
+| Ajuste | Dónde obtenerlo | Dónde introducirlo | Notas |
+| --- | --- | --- | --- |
+| URL y token de Redis | [Upstash Console](https://console.upstash.com) → Redis → **REST API**, o Vercel **Storage / Marketplace** | Variables de entorno de Vercel (o `.env.local`) | `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` o `KV_REST_API_URL` / `KV_REST_API_TOKEN`. En env solo son obligatorias las claves de almacenamiento; sin Redis los datos viven en la memoria del proceso. |
+| Código de primer acceso | Variable de entorno | Asistente de primer inicio en `/admin` | En producción define `FIRST_RUN_PASSWORD` (o `SETUP_SECRET` / `CRON_SECRET`); en local dev/test por defecto `2468`. Prioridad: `FIRST_RUN_PASSWORD` → `SETUP_SECRET` → `2468`. |
+| Contraseña del administrador | Invéntala tú | Asistente de primer inicio o **Básicos → Bot y acceso → Acceso al panel** («Доступ к панели») | Mínimo 8 caracteres; se guarda como hash scrypt. Al cambiarla se cierran las demás sesiones y se conserva la actual. |
+| Token del bot | [@BotFather](https://t.me/BotFather) → `/newbot` | Asistente de primer inicio o **Básicos → Bot y acceso → Bot de Telegram** («Telegram-бот») | Solo escritura: se verifica con `getMe`, se cifra con AES-256-GCM y nunca se devuelve por la API. Deja el campo vacío para conservar el token actual. |
+| IDs de administradores globales | [@userinfobot](https://t.me/userinfobot) o `/id` en el bot | Asistente de primer inicio o **Básicos → Bot y acceso → Acceso al panel** | IDs numéricos de Telegram separados por comas o saltos de línea. La lista del panel sustituye a la variable de entorno `ADMIN_IDS`. |
+| URL pública de la aplicación | Tu dominio HTTPS o el dominio de Vercel | **Básicos → Bot y acceso → Webhook y URL de la aplicación** («Вебхук и адрес приложения») | Déjalo vacío para usar automáticamente el dominio de Vercel. Los webhooks de Telegram requieren `https://`. Se usa para el webhook y los enlaces en mensajes/reglas. |
+| Secreto del webhook de Telegram | Se genera automáticamente o con **Generar** | **Básicos → Bot y acceso → Secretos** («Секреты») | 8–256 caracteres: letras latinas, dígitos, `_`, `-`. Obligatorio para `/api/webhook`. Tras cambiarlo, pulsa Guardar (el webhook se vuelve a aplicar). Después de guardar queda oculto. |
+| Secreto de configuración y cron (`SETUP_SECRET`) | Genéralo o define el tuyo | **Básicos → Bot y acceso → Secretos** | Se usa para `/api/setup`, `/api/cron`, `/api/cron/ads` mediante `?secret=…` o `Authorization: Bearer …`. Si está vacío, se usa el secreto del webhook. |
+| CAS API key (Combot Anti-Spam) | [combot.org](https://combot.org) mediante Telegram → **Settings → API key** | **Básicos → Bot y acceso → Secretos → CAS API key** | Opcional; solo se necesita para la comprobación CAS. LOLS funciona sin clave. Se guarda cifrada y es de solo escritura. |
+| Canal de registros | ID del canal de Telegram (`-100…`) o `@channel_username` | **Resumen → Registros y usuarios de confianza → ID del canal de registros** («Логи и доверенные пользователи») | El bot debe ser administrador del canal. Allí llegan todos los castigos, denuncias y eventos de captcha. |
+| Usuarios de confianza | IDs de Telegram | **Resumen → Registros y usuarios de confianza → Usuarios de confianza** | IDs separados por comas o saltos de línea; estos usuarios nunca se moderan. |
+| Idioma del chat | Elige de la lista | **Resumen → Idioma del chat** | `EN` / `RU` / `ES` (English, Русский, Español). Afecta a los mensajes del bot, la página pública de reglas y las plantillas predeterminadas; las palabras prohibidas son comunes. |
+| Filtros y límites | Tu política de moderación | **Antispam → STOP** («СТОП») | Enlaces/dominios, palabras prohibidas (normales o regex), MAYÚSCULAS, emojis, reenvíos de canales/mensajes como canales, flood, duplicados: activar/desactivar, umbral, acción (eliminar/avisar/silenciar/expulsar/banear), duración del silencio. |
+| Comprobaciones de nuevos usuarios | Tu política de moderación | **Antispam → Nuevos** («Новички») | Modo/tiempo/acción del captcha, comprobaciones CAS/LOLS y caché, reglas del sandbox (mensajes para confianza, longitud máxima, enlaces de Telegram, menciones, medios, bio, reenvíos). |
+| Reglas y bienvenida | Escribe las tuyas o usa las predeterminadas | **Básicos → Reglas y bienvenida** («Правила и приветствие») | Las reglas se muestran con `/rules` y en `/rules/<chat_id>`. La bienvenida admite `{name}`, `{chat}`, `{rules_url}`, `{rules}` y HTML de Telegram. Las plantillas predeterminadas siguen el idioma del chat. |
+| Advertencias | Tu política de moderación | **Antispam → Advertencias** («Предупреждения») | Máximo de advertencias, castigo al alcanzar el límite, duración del silencio, días de vigencia. |
+| Publicaciones publicitarias | Tu contenido publicitario | **Publicidad → Publicaciones y programación** («Посты и расписание») | Crea una publicación, elige programación (una vez/diaria/por días/cada N horas), zona horaria, botón, fijar, autoeliminación; guarda dentro del editor. |
+| Cron de publicidad | Cópialo del panel | **Básicos → Bot y acceso → Cron** → pégalo en [cron-job.org](https://cron-job.org) | URL `https://<dominio>/api/cron/ads?secret=<SETUP_SECRET>`; intervalo 1 minuto, método GET. Obligatorio para publicaciones programadas y autoeliminación. |
+| Permisos del bot en Telegram | Ajustes de administradores del grupo | Grupo → Administradores → permisos del bot | Activa **Eliminar mensajes**, **Banear usuarios**, **Restringir miembros** (captcha/silencio), **Fijar mensajes** (opcional para `/pin`). También desactiva el modo privacidad en @BotFather o haz al bot administrador. |
+
+### 5. Lista de comprobación de la primera configuración
+
+1. Despliega el proyecto de GitHub en Vercel y añade las variables de Redis y `FIRST_RUN_PASSWORD` (o `SETUP_SECRET`).
+2. Abre `https://<dominio>/admin` y completa el asistente **Primer inicio** (código, contraseña, ID de administrador, token del bot opcional).
+3. En **Básicos → Bot y acceso**, comprueba que el token esté definido, el webhook conectado y `APP_URL` sea HTTPS; añade la CAS API key si hace falta.
+4. Añade el bot al grupo y concédeles derechos de administrador; el chat aparecerá en la barra lateral.
+5. Selecciona el chat y establece el **idioma del chat** en **Resumen**.
+6. Configura **Antispam → STOP**, **Nuevos** y **Advertencias**; pulsa el botón azul **Guardar** y espera al verde **Guardado ✓**.
+7. Configura **Reglas y bienvenida** y guarda. Comprueba `/rules` en el grupo y abre la página pública de reglas.
+8. Prueba el bot desde una cuenta que no sea administrador: envía un enlace/palabra prohibida, comprueba el captcha, ejecuta `/id`, `/warns`, `/report`; revisa **Resumen** y **Registro**.
+9. Opcional: en **Publicidad** crea una publicación, prueba **Enviar ahora**, configura la programación y añade la URL del cron en cron-job.org; revisa el heartbeat en la tarjeta **Cron**.
+10. Opcional: instala el panel como PWA en el móvil y comprueba la cabecera fija y el botón Guardar.
+
+### 6. Uso diario
+
+- Abre **Resumen** para ver los contadores y el gráfico de 7 días; **Registro** muestra los últimos 100 eventos.
+- Cambia ajustes, espera a que el botón Guardar se vuelva azul y pulsa **Guardar**; el verde **Guardado ✓** confirma que el servidor aceptó los cambios. **Restablecer** descarta solo los cambios locales.
+- En **Básicos → Bot y acceso**, revisa el estado del webhook y el heartbeat de **Cron**; aplica el webhook manualmente si cambiaste el secreto o el dominio.
+- En **Publicidad**, pausa/reanuda publicaciones, edita una publicación para corregir errores y usa **Enviar ahora** para una prueba inmediata; si un envío manual queda atascado, usa **Restablecer envío atascado**.
+- Usa los comandos de Telegram (`/warn`, `/ban`, `/mute`, `/purge`, `/report`, etc.) para moderar rápidamente; todas las acciones aparecen en el registro.
+- Cierra la sesión con **Salir** si usas el panel en un dispositivo compartido.
 
 ## Publicaciones publicitarias programadas
 

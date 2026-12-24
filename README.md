@@ -68,11 +68,11 @@ returned to the panel, API, or logs.
   "Install app" button, on iPhone use "Share → Add to Home Screen".
 - **One bot — many chats** — each chat has its own settings, statistics, and log.
 - **Three interface languages** — English (default), Русский, Español. The admin panel has a
-  language switcher (browser preference, English by default), and each chat has its own
-  interface language for bot messages, notifications, the public rules page, and default
-  rules/welcome templates. New chats default to English; existing chats keep Russian.
-  Stop words remain one shared list and do not change with the interface language; custom
-  rules/welcome text is never overwritten.
+  compact `EN / ES / RU` dropdown in the header and on the sign-in/setup screens (browser
+  preference, English by default), and each chat has its own interface language for bot
+  messages, notifications, the public rules page, and default rules/welcome templates. New
+  chats default to English; existing chats keep Russian. Stop words remain one shared list
+  and do not change with the interface language; custom rules/welcome text is never overwritten.
 
 ## Stack
 
@@ -106,6 +106,7 @@ app/
 app/styles/                   CSS modules (base, layout, buttons, forms, toggles, login, pwa, sidebar, topbar, navigation, ads, format-toolbar, settings, system, cards, logs, feedback, rules, responsive)
 components/
   AdminApp.js                 admin panel shell (logic extracted into admin/useAdmin*.js)
+  i18n/                       I18nProvider, LanguageSwitcher (compact EN/ES/RU dropdown)
   admin/                      Sidebar, Topbar, Navigation, AdminMain, AdminContent, AdminAlerts, AdminFallback, AdminHeader, AdminToast, AdminShell, useAdminApp, useAdminShellState, useAdminActions, useSystemSettings, useSystemActions, systemDraft, systemApi, useAdminAuth, useAdminSessionActions, useAdminInit, useAdminChats, useChatActions, useAdminSave, useAdminNavigation
   settings/                   chat settings cards and tabs (STOP, Newbies, Rules, Warnings)
   setup/                      SetupForm, PasswordFields, AdminIdsField, BotTokenField, SetupCodeField, setupValidation
@@ -121,6 +122,7 @@ public/
 lib/
   config.js                   facade: lib/config/{env,validation,crypto,password} (env, AES-256-GCM, scrypt, validation)
   runtime-config.js           facade: lib/runtime-config/{doc,effective,public-info,init,update} (+ setup.js as re-export)
+  i18n/                       index.js, server.js, messages/{common,panel,bot,api}.js — en/ru/es dictionaries and locale resolution
   http.js                     NO_STORE and safe JSON body parsing
   api-auth.js                 shared API guards
   api/chat-access.js          resolveChat: session + chat ID + access for /api/admin/chats/:id
@@ -148,6 +150,7 @@ lib/
   chatdata.js                 facade: lib/chatdata/{info,remove,migrate,migration-marker,migration-snapshot,migration-steps,migration-rollback,migration-recover,chat-keys,ad-deletions,stats,logs,warns}
   settings.js                 facade: lib/settings/{constants,sanitize}
   settings/sanitize.js        facade: primitives, normalize, sanitize-settings, merge
+  settings/templates.js       default rules/welcome templates, detection and swap on chat language change
   stats.js                    chat statistics and daily counters
 docs/
   redis-cas-check.md          Lua EVAL/CAS check instructions and status on real Redis (en / ru / es: redis-cas-check.md, .ru.md, .es.md)
@@ -383,7 +386,7 @@ highlighted; subsections open as a second row of buttons; both menus use a unifi
 with identical button sizes on desktop and mobile.
 
 - **📊 Overview** — counters (messages, violations, warnings, punishments, captcha),
-  7-day chart, main toggles, log channel, and trusted users.
+  7-day chart, main toggles, **Chat language** selector, log channel, and trusted users.
 - **⚙️ Basic**:
   - **Bot & Access** (global admins) — bot token, webhook/setup secrets,
     CAS API key, `APP_URL`, `ADMIN_IDS`, password change, webhook status;
@@ -397,10 +400,100 @@ with identical button sizes on desktop and mobile.
   sent as the bot, schedule, button, pinning, auto-deletion, "Send now".
   The **"⏰ Cron"** block with the URL for cron-job.org is in **⚙️ Basic → Bot & Access**.
 
+The pinned header always shows the selected chat name and only its ID in a colored frame: green when the
+bot is in the chat, red when it is not. The chat list in the sidebar shows the same ID frame and the bot
+`@username` next to it. The compact `EN / ES / RU` language dropdown is in the header and on the
+sign-in/setup screens.
+
 When there are unsaved changes, the "Save" button in the pinned header turns blue and becomes active;
 when everything is saved, it is green and shows "Saved ✓". "Save" sends both chat settings and system
 settings (if they were changed) to the server; "Reset" restores the last saved values. The header stays
 at the top of the screen on desktop and mobile/PWA.
+
+## Usage guide
+
+This section explains where to fill in each setting and how to use the panel every day.
+
+### 1. Signing in and roles
+
+- **Global administrators** (`ADMIN_IDS` or password login) see all chats, can open **Basic → Bot & Access**, manage ads, and remove chats from the list.
+  - In Telegram: send `/admin` to the bot in a private chat → tap **Open panel** (the Mini App signs you in automatically).
+  - In a browser: open `https://<your-domain>/admin` and enter the administrator password.
+- **Chat administrators** get a button after sending `/settings` in the group. They open the panel through Telegram only and see only the chats where they are administrators; **Bot & Access** and system settings are hidden from them.
+- **Sign out:** use **Sign out** at the bottom of the sidebar.
+- **First visit:** if the panel is not configured, `/admin` opens the **First run** wizard. Enter the first-run code (`FIRST_RUN_PASSWORD` or `SETUP_SECRET`; in local dev/test the default is `2468`), create a password (at least 8 characters), optionally add your Telegram ID and bot token, and finish. The wizard can be completed only once; a second `/api/setup/init` returns `409`.
+
+### 2. Header, chat list and languages
+
+- The **header is pinned** at the top on desktop, mobile, and PWA. It always shows the selected chat name (on every tab, including Bot & Access) and a single line with the chat ID in a colored frame:
+  - **green** — the bot is in the chat;
+  - **red** — the bot is not in the chat.
+  Hovering the frame shows the full ID and status. If no chat is selected, the header shows the panel title and a hint to choose a chat.
+- The **chat list in the sidebar** shows the chat title, the same colored ID frame, and the bot `@username` (long names are truncated with an ellipsis). Hovering a chat shows title, ID, username, and status in a tooltip.
+- The **interface language selector** is a compact `EN / ES / RU` dropdown in the header and on the sign-in/first-run screens. It opens under the button and has the same width as the button. The choice applies to the panel interface only, is saved in the browser (`localStorage` + cookie), and defaults to English.
+- The **chat language** is set separately in **Overview → Chat language** (`English`, `Русский`, `Español`). It controls bot replies, notifications, log-channel messages, the public `/rules/<chat_id>` page, and default rules/welcome templates. New chats default to English; existing chats keep Russian. Stop words are a shared list and never change with language. When the chat language changes, default rules/welcome templates are translated automatically; custom rules/welcome text is kept as written.
+- **Navigation:** the main menu has **Basic**, **Antispam**, and **Ads**; subsections open in the second row. **Overview** is the button at the top right. On mobile the **☰** button opens the chat sidebar.
+
+### 3. Save and Reset
+
+The header buttons work with both chat settings and system settings:
+
+| Button | Meaning |
+| --- | --- |
+| Blue **Save** (active) | There are unsaved changes. Click to save them. |
+| Blue **Saving…** (disabled) | Saving is in progress. |
+| Green **Saved ✓** (disabled) | There are no unsaved changes; settings match the server. |
+| **Reset** | Restores the chat and system drafts to the last saved values. Active only when there is something to reset; does not change server data. |
+
+- **Save** first saves modified system settings (`PUT /api/admin/system`) and then modified chat settings (`PUT /api/admin/chats/:id`). New password fields are validated before sending. The webhook is re-applied automatically after saving a bot token or webhook changes.
+- If a system save fails, the panel switches to **Bot & Access** so the error can be fixed.
+- **Ads → Posts & Schedule** has its own editor with **Save post / Create post** and **Cancel**; the header Save button does not save an ad being edited.
+
+### 4. Where to fill in what
+
+| Setting | Where to get it | Where to enter it | Notes |
+| --- | --- | --- | --- |
+| Redis URL and token | [Upstash Console](https://console.upstash.com) → Redis → **REST API**, or Vercel **Storage / Marketplace** | Vercel **Environment Variables** (or `.env.local`) | `UPSTASH_REDIS_REST_URL` / `UPSTASH_REDIS_REST_TOKEN` or `KV_REST_API_URL` / `KV_REST_API_TOKEN`. Only storage keys are required in env; without Redis, data is stored in process memory. |
+| First-run code | Environment variable | First-run wizard on `/admin` | Set `FIRST_RUN_PASSWORD` (or `SETUP_SECRET` / `CRON_SECRET`) in production; local dev/test default is `2468`. Priority: `FIRST_RUN_PASSWORD` → `SETUP_SECRET` → `2468`. |
+| Administrator password | Invent it yourself | First-run wizard or **Basic → Bot & Access → Panel access** | At least 8 characters; stored as a scrypt hash. Changing it ends all other sessions while keeping the current one. |
+| Bot token | [@BotFather](https://t.me/BotFather) → `/newbot` | First-run wizard or **Basic → Bot & Access → Telegram bot** | Write-only: verified via `getMe`, encrypted with AES-256-GCM, never returned by API. Leave the field empty to keep the current token. |
+| Global administrator IDs | [@userinfobot](https://t.me/userinfobot) or `/id` in the bot | First-run wizard or **Basic → Bot & Access → Panel access** | Numeric Telegram IDs separated by commas or new lines. The panel list overrides the `ADMIN_IDS` env variable. |
+| Public application URL | Your HTTPS domain or the Vercel domain | **Basic → Bot & Access → Webhook and application URL** | Leave empty to use the automatic Vercel domain. Telegram webhooks require `https://`. Used for the webhook and links in messages/rules. |
+| Telegram webhook secret | Generated automatically or with **Generate** | **Basic → Bot & Access → Secrets** | 8–256 characters: Latin letters, digits, `_`, `-`. Required for `/api/webhook`. After changing, click Save (the webhook is re-applied). Hidden after saving. |
+| Setup and cron secret (`SETUP_SECRET`) | Generate or set your own | **Basic → Bot & Access → Secrets** | Used for `/api/setup`, `/api/cron`, `/api/cron/ads` via `?secret=…` or `Authorization: Bearer …`. If empty, the webhook secret is used. |
+| CAS API key (Combot Anti-Spam) | [combot.org](https://combot.org) via Telegram → **Settings → API key** | **Basic → Bot & Access → Secrets → CAS API key** | Optional; required only for CAS checks. LOLS works without a key. Stored encrypted and write-only. |
+| Log channel | Telegram channel ID (`-100…`) or `@channel_username` | **Overview → Logs and trusted users → Log channel ID** | The bot must be an administrator of the channel. All punishments, reports, and captcha events are sent there. |
+| Trusted users | Telegram IDs | **Overview → Logs and trusted users → Trusted users** | IDs separated by commas or new lines; these users are never moderated. |
+| Chat language | Choose from the list | **Overview → Chat language** | `EN` / `RU` / `ES` (English, Русский, Español). Affects bot messages, the public rules page, and default templates; stop words stay shared. |
+| Filters and limits | Your moderation policy | **Antispam → STOP** | Links/domains, stop words (plain or regex), CAPS, emoji, channel forwards/channel senders, flood, duplicates: enable/disable, threshold, action (delete/warn/mute/kick/ban), mute duration. |
+| Newbie checks | Your moderation policy | **Antispam → Newbies** | Captcha mode/timeout/fail action, CAS/LOLS checks and cache, sandbox rules (messages to trust, max length, Telegram links, mentions, media, bio, forwards). |
+| Rules and welcome | Write your own or use defaults | **Basic → Rules & Welcome** | Rules are shown by `/rules` and at `/rules/<chat_id>`. Welcome supports `{name}`, `{chat}`, `{rules_url}`, `{rules}` and Telegram HTML. Default templates follow the chat language. |
+| Warnings | Your moderation policy | **Antispam → Warnings** | Maximum warnings, punishment at limit, mute duration, expiration days. |
+| Scheduled ads | Your ad content | **Ads → Posts & Schedule** | Create a post, choose schedule (once/daily/weekly/every N hours), timezone, button, pin, auto-delete; save inside the editor. |
+| Ad cron | Copy from the panel | **Basic → Bot & Access → Cron** → paste into [cron-job.org](https://cron-job.org) | URL `https://<domain>/api/cron/ads?secret=<SETUP_SECRET>`; interval 1 minute, method GET. Required for scheduled posts and auto-deletion. |
+| Telegram bot rights | Group administrator settings | Group → Administrators → bot permissions | Enable **Delete messages**, **Ban users**, **Restrict members** (captcha/mute), **Pin messages** (optional for `/pin`). Also disable privacy mode in @BotFather or make the bot an admin. |
+
+### 5. First setup checklist
+
+1. Deploy from GitHub to Vercel and add Redis environment variables plus `FIRST_RUN_PASSWORD` (or `SETUP_SECRET`).
+2. Open `https://<domain>/admin`, complete the **First run** wizard (code, password, admin ID, optional bot token).
+3. In **Basic → Bot & Access**, verify the token is set, the webhook is connected, and `APP_URL` is HTTPS; add the CAS API key if needed.
+4. Add the bot to the group and grant administrator rights; the chat appears in the sidebar.
+5. Select the chat, set the **chat language** in **Overview**.
+6. Configure **Antispam → STOP**, **Newbies**, and **Warnings**; click the blue **Save** and wait for green **Saved ✓**.
+7. Configure **Rules & Welcome** and save. Check `/rules` in the group and open the public rules page.
+8. Test the bot from a non-administrator account: send a link/stop word, check the captcha flow, run `/id`, `/warns`, `/report`; inspect **Overview** and **Log**.
+9. Optional: in **Ads**, create a post, test **Send now**, configure the schedule and add the cron URL to cron-job.org; check the **Cron** card heartbeat.
+10. Optional: install the panel as a PWA on your phone and verify the pinned header and the Save button.
+
+### 6. Daily use
+
+- Open **Overview** to check counters and the 7-day chart; open **Log** to see the last 100 events.
+- Change settings, watch the Save button turn blue, then click **Save**; the green **Saved ✓** state confirms the server accepted the changes. **Reset** discards local edits only.
+- In **Basic → Bot & Access**, check webhook status and the **Cron** heartbeat; apply the webhook manually if you changed the secret or domain.
+- In **Ads**, pause/resume posts, edit a post to fix errors, use **Send now** for an immediate test; if a manual send is stuck, use **Reset stuck send**.
+- Use Telegram commands (`/warn`, `/ban`, `/mute`, `/purge`, `/report`, etc.) for quick moderation; all actions appear in the log.
+- Sign out after using the panel on a shared device.
 
 ## Scheduled ad posts
 
