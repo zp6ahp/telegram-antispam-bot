@@ -76,7 +76,7 @@ export default function Topbar({
             </button>
             <button
               type="button"
-              className="btn btn-primary"
+              className="btn btn-primary topbar-save-btn"
               onClick={onSave}
               disabled={!dirty || saving}
             >

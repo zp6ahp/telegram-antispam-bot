@@ -93,6 +93,7 @@
   .topbar-actions {
     grid-area: actions;
     width: 100%;
+    flex-wrap: wrap;
     justify-content: flex-end;
     margin-left: 0;
     gap: 8px;
