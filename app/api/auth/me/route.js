@@ -3,11 +3,13 @@ import { getSession, getAccessibleChats, publicUser } from '@/lib/auth';
 import { getConfig, isSetupRequired } from '@/lib/runtime-config';
 import { NO_STORE } from '@/lib/http';
 import { isFirstRunCodeAvailable } from '@/lib/config';
+import { resolveRequestLocale, t } from '@/lib/i18n';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 export async function GET(req) {
+  const locale = resolveRequestLocale(req);
   const session = await getSession(req);
   if (!session) {
     const config = await getConfig();
@@ -15,7 +17,7 @@ export async function GET(req) {
     return NextResponse.json(
       {
         ok: false,
-        error: setupRequired ? 'Требуется первичная настройка панели.' : 'Не авторизован.',
+        error: setupRequired ? t(locale, 'api.me.setupRequired') : t(locale, 'api.unauthorized'),
         setupRequired,
         // Мастер первого запуска всегда запрашивает код первого входа (по умолчанию 2468)
         setupCodeRequired: setupRequired,

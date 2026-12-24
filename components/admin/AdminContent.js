@@ -7,6 +7,7 @@ import SystemTab from '../SystemTab';
 import AdsTab from '../AdsTab';
 import NoChatsBlock from './NoChatsBlock';
 import { SETTINGS_TABS } from './constants';
+import { useI18n } from '../i18n/I18nProvider';
 
 /** Содержимое активной вкладки/подвкладки админки. */
 export default function AdminContent({
@@ -27,6 +28,7 @@ export default function AdminContent({
   onTab,
   onRefreshChat,
 }) {
+  const { t } = useI18n();
   const openSystem = () => onTab('system');
 
   return (
@@ -45,14 +47,11 @@ export default function AdminContent({
         ) : (
           <div className="empty-block">
             <div className="empty-icon">⚠️</div>
-            <h2>Не удалось загрузить настройки бота</h2>
-            <p>
-              Проверьте подключение хранилища (Redis) и доступность приложения, затем попробуйте ещё
-              раз.
-            </p>
+            <h2>{t('content.systemLoadError')}</h2>
+            <p>{t('content.systemLoadErrorHint')}</p>
             <div className="btn-row" style={{ justifyContent: 'center', marginTop: 14 }}>
               <button type="button" className="btn btn-ghost" onClick={onRefreshSystem}>
-                Повторить
+                {t('content.retry')}
               </button>
             </div>
           </div>
@@ -79,7 +78,7 @@ export default function AdminContent({
           ) : chatLoading ? (
             <div className="loading-block">
               <div className="spinner" />
-              <span>Загрузка чата…</span>
+              <span>{t('content.loadingChat')}</span>
             </div>
           ) : (
             <NoChatsBlock onOpenSystem={openSystem} />

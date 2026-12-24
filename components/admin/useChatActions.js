@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useI18n } from '../i18n/I18nProvider';
 
 /** Действия с выбранным чатом: переключение, удаление неактивного, обновление. */
 export default function useChatActions({
@@ -16,12 +17,13 @@ export default function useChatActions({
   setTab,
   setSidebarOpen,
 }) {
+  const { t } = useI18n();
   const [refreshing, setRefreshing] = useState(false);
 
   const selectChat = (id) => {
     setSidebarOpen(false);
     if (String(id) === String(activeChatId)) return;
-    if (dirty && !window.confirm('Есть несохранённые изменения. Переключить чат без сохранения?')) {
+    if (dirty && !window.confirm(t('toast.unsavedSwitchConfirm'))) {
       return;
     }
     setChatData(null);
@@ -36,29 +38,25 @@ export default function useChatActions({
 
   const removeInactiveChat = async () => {
     if (!chatData || !activeChatId) return;
-    const title = chatData.info.title || 'Без названия';
+    const title = chatData.info.title || t('common.unnamed');
     const id = chatData.info.id;
-    if (
-      !window.confirm(
-        `Удалить чат «${title}» (ID ${id}) из списка? Его настройки, статистика и журнал будут удалены без возможности восстановления.`
-      )
-    ) {
+    if (!window.confirm(t('toast.chatDeleteConfirm', { title, id }))) {
       return;
     }
     try {
       const res = await fetch(`/api/admin/chats/${activeChatId}`, { method: 'DELETE' });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.ok) {
-        showToast(data.error || 'Не удалось удалить чат', 'error');
+        showToast(data.error || t('toast.chatDeleteFailed'), 'error');
         return;
       }
       setChatData(null);
       setDraft(null);
       setActiveChatId(null);
-      showToast('Чат удалён из списка');
+      showToast(t('toast.chatDeleted'));
       await loadMe();
     } catch {
-      showToast('Ошибка сети при удалении чата', 'error');
+      showToast(t('toast.chatDeleteNetworkError'), 'error');
     }
   };
 
@@ -69,13 +67,13 @@ export default function useChatActions({
       const res = await fetch(`/api/admin/chats/${activeChatId}`, { cache: 'no-store' });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.ok) {
-        showToast(data.error || 'Не удалось обновить данные', 'error');
+        showToast(data.error || t('toast.chatRefreshFailed'), 'error');
         return;
       }
       if (!chatDirty) setDraft(data.chat.settings);
       setChatData(data.chat);
     } catch {
-      showToast('Ошибка сети при обновлении', 'error');
+      showToast(t('toast.chatRefreshNetworkError'), 'error');
     } finally {
       setRefreshing(false);
     }

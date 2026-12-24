@@ -4,8 +4,10 @@ import { useCallback, useEffect, useState } from 'react';
 import { makeDraft } from './adsSerialize';
 import { fetchAds } from './adsApi';
 import useAdActions from './useAdActions';
+import { useI18n } from '../i18n/I18nProvider';
 
 export default function useAds(chatId) {
+  const { t } = useI18n();
   const [ads, setAds] = useState([]);
   const [loading, setLoading] = useState(false);
   const [draft, setDraft] = useState(null);
@@ -19,15 +21,15 @@ export default function useAds(chatId) {
       setNotice({
         kind: 'error',
         text: result.network
-          ? 'Ошибка сети при загрузке рекламных постов.'
-          : result.data.error || 'Не удалось загрузить рекламные посты.',
+          ? t('ads.error.loadNetwork')
+          : result.data.error || t('ads.error.loadFailed'),
       });
       setAds([]);
     } else {
       setAds(Array.isArray(result.data.ads) ? result.data.ads : []);
     }
     setLoading(false);
-  }, [chatId]);
+  }, [chatId, t]);
 
   useEffect(() => {
     setDraft(null);

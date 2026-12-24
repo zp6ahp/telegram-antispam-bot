@@ -2,14 +2,16 @@
 
 import { Card, Field, TextInput } from '../ui';
 import WebhookStatus from './WebhookStatus';
+import { useI18n } from '../i18n/I18nProvider';
 
 export default function WebhookCard({ system, sysDraft, setSysField, onApplyWebhook, onRefresh, webhookBusy }) {
+  const { t } = useI18n();
   const bot = system.bot || {};
   const ws = system.webhookSecret || {};
   return (
     <Card
-      title="🌐 Вебхук и адрес приложения"
-      subtitle="Telegram присылает обновления на https://<адрес>/api/webhook."
+      title={t('system.webhook.title')}
+      subtitle={t('system.webhook.subtitle')}
       actions={
         <div className="btn-row">
           <button
@@ -18,23 +20,20 @@ export default function WebhookCard({ system, sysDraft, setSysField, onApplyWebh
             onClick={onApplyWebhook}
             disabled={webhookBusy || !bot.botTokenSet || !ws.set}
           >
-            {webhookBusy ? 'Применение…' : 'Применить вебхук'}
+            {webhookBusy ? t('system.webhook.applying') : t('system.webhook.apply')}
           </button>
           <button type="button" className="btn btn-ghost btn-sm" onClick={onRefresh} disabled={webhookBusy}>
-            Обновить статус
+            {t('system.webhook.refreshStatus')}
           </button>
         </div>
       }
     >
       <WebhookStatus webhook={system.webhook} bot={bot} />
-      <div className="field-hint">
-        Кнопка использует уже сохранённые токен и секрет вебхука. Если вы изменили поля на этой
-        странице — сначала нажмите «Сохранить»: вебхук применится автоматически.
-      </div>
+      <div className="field-hint">{t('system.webhook.buttonHint')}</div>
 
       <Field
-        label="Публичный адрес приложения (APP_URL)"
-        hint="По умолчанию определяется автоматически (домен Vercel). Укажите свой домен, если используете кастомный. Должен начинаться с https://. Пустое поле — автоопределение."
+        label={t('system.webhook.appUrl.label')}
+        hint={t('system.webhook.appUrl.hint')}
       >
         <TextInput
           value={sysDraft.appUrl}
@@ -45,14 +44,14 @@ export default function WebhookCard({ system, sysDraft, setSysField, onApplyWebh
       </Field>
       <div className="status-line">
         <span className="status-note">
-          Сейчас используется: <code>{system.appUrl || 'не задан'}</code>
+          {t('system.webhook.nowUsed')} <code>{system.appUrl || t('system.webhook.notSet')}</code>
         </span>
         <span className={`pill pill-${system.appUrlSource === 'panel' ? 'info' : 'muted'}`}>
           {system.appUrlSource === 'panel'
-            ? 'адрес из панели'
+            ? t('system.webhook.sourcePanel')
             : system.appUrlSource === 'env'
-              ? 'переменная окружения / Vercel'
-              : 'не задан'}
+              ? t('system.webhook.sourceEnv')
+              : t('system.webhook.notSet')}
         </span>
       </div>
     </Card>

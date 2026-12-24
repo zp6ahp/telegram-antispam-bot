@@ -1,42 +1,35 @@
 'use client';
 
 import { Card, Toggle, Field, TextArea } from '../ui';
+import { useI18n } from '../i18n/I18nProvider';
 
 export default function RulesTab({ draft, setField }) {
+  const { t } = useI18n();
   return (
     <div className="stack">
-      <Card
-        title="📜 Правила чата"
-        subtitle="Показываются по команде /rules, на странице правил и доступны в приветствии через {rules} и {rules_url}."
-      >
-        <Field label="Текст правил">
+      <Card title={t('settings.rules.title')} subtitle={t('settings.rules.subtitle')}>
+        <Field label={t('settings.rules.text.label')}>
           <TextArea
             rows={8}
             value={draft.rules.text}
             onChange={(v) => setField('rules.text', v)}
-            placeholder={'1. Без спама и рекламы.\n2. Без оскорблений.\n3. Только по теме чата.'}
+            placeholder={t('settings.rules.text.placeholder')}
           />
         </Field>
       </Card>
 
-      <Card
-        title="👋 Приветствие новых участников"
-        subtitle="Сообщение, которое получает каждый вступивший в чат."
-      >
+      <Card title={t('settings.welcome.title')} subtitle={t('settings.welcome.subtitle')}>
         <Toggle
-          label="Отправлять приветствие"
+          label={t('settings.welcome.enabled')}
           checked={draft.welcome.enabled}
           onChange={(v) => setField('welcome.enabled', v)}
         />
-        <Field
-          label="Текст приветствия"
-          hint="Доступны HTML-теги Telegram: <b>, <i>, <a href=…>, <code>. Подстановки: {name} — имя участника со ссылкой, {chat} — название чата, {rules_url} — ссылка на страницу правил, {rules} — текст правил."
-        >
+        <Field label={t('settings.welcome.text.label')} hint={t('settings.welcome.text.hint')}>
           <TextArea
             rows={5}
             value={draft.welcome.text}
             onChange={(v) => setField('welcome.text', v)}
-            placeholder={'👋 Добро пожаловать, {name}!\nПожалуйста, ознакомьтесь с <a href="{rules_url}">правилами</a> чата.'}
+            placeholder={t('settings.welcome.text.placeholder')}
           />
         </Field>
       </Card>

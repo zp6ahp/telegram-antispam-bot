@@ -1,5 +1,7 @@
 'use client';
 
+import { useI18n } from './i18n/I18nProvider';
+
 export function Card({ title, subtitle, children, actions, className = '' }) {
   const hasHead = Boolean(title || actions);
   return (
@@ -121,11 +123,14 @@ export function Select({ value, onChange, options }) {
   );
 }
 
+const INTL = { en: 'en-US', ru: 'ru-RU', es: 'es-ES' };
+
 export function StatCard({ icon, label, value, tone = 'default' }) {
+  const { locale } = useI18n();
   return (
     <div className={`stat-card tone-${tone}`}>
       <div className="stat-icon">{icon}</div>
-      <div className="stat-value">{Number(value || 0).toLocaleString('ru-RU')}</div>
+      <div className="stat-value">{Number(value || 0).toLocaleString(INTL[locale] || INTL.en)}</div>
       <div className="stat-label">{label}</div>
     </div>
   );

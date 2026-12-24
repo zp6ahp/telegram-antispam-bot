@@ -3,19 +3,21 @@
 import { Field, TextInput, NumberInput, Toggle } from '../ui';
 import ScheduleFields, { ScheduleDaysField } from './ScheduleFields';
 import FormattedTextEditor from './FormattedTextEditor';
+import { useI18n } from '../i18n/I18nProvider';
 
 export default function AdEditor({ draft, setDraftField, saving, onSave, onCancel, onError }) {
+  const { t } = useI18n();
   return (
     <div className="ad-editor">
       <div className="ad-editor-head">
-        <h3>{draft.id ? 'Редактирование поста' : 'Новый рекламный пост'}</h3>
+        <h3>{draft.id ? t('ads.editor.edit') : t('ads.editor.new')}</h3>
       </div>
       <div className="form-grid">
-        <Field label="Название (для панели)">
+        <Field label={t('ads.name.label')}>
           <TextInput
             value={draft.name}
             onChange={(v) => setDraftField('name', v)}
-            placeholder="Например: Анонс вебинара"
+            placeholder={t('ads.name.placeholder')}
           />
         </Field>
         <ScheduleFields draft={draft} setDraftField={setDraftField} />
@@ -26,7 +28,7 @@ export default function AdEditor({ draft, setDraftField, saving, onSave, onCance
       <FormattedTextEditor value={draft.text} onChange={(v) => setDraftField('text', v)} onError={onError} />
 
       <div className="form-grid">
-        <Field label="Ссылка на фото (URL, необязательно)" hint="Прямая ссылка на картинку https://…">
+        <Field label={t('ads.photo.label')} hint={t('ads.photo.hint')}>
           <TextInput
             value={draft.photoUrl}
             onChange={(v) => setDraftField('photoUrl', v)}
@@ -34,23 +36,23 @@ export default function AdEditor({ draft, setDraftField, saving, onSave, onCance
             mono
           />
         </Field>
-        <Field label="Автоудаление через" hint="0 — не удалять; минимум 1 минута">
+        <Field label={t('ads.deleteAfter.label')} hint={t('ads.deleteAfter.hint')}>
           <NumberInput
             value={draft.deleteAfterMinutes}
             min={0}
             max={10080}
-            suffix="мин"
+            suffix={t('unit.min')}
             onChange={(v) => setDraftField('deleteAfterMinutes', v)}
           />
         </Field>
-        <Field label="Текст кнопки (необязательно)" hint="Нужен вместе со ссылкой; до 64 символов">
+        <Field label={t('ads.buttonText.label')} hint={t('ads.buttonText.hint')}>
           <TextInput
             value={draft.buttonText}
             onChange={(v) => setDraftField('buttonText', v)}
-            placeholder="Открыть сайт"
+            placeholder={t('ads.buttonText.placeholder')}
           />
         </Field>
-        <Field label="Ссылка кнопки (URL)">
+        <Field label={t('ads.buttonUrl.label')}>
           <TextInput
             value={draft.buttonUrl}
             onChange={(v) => setDraftField('buttonUrl', v)}
@@ -62,20 +64,20 @@ export default function AdEditor({ draft, setDraftField, saving, onSave, onCance
 
       <div className="stack-sm">
         <Toggle
-          label="Закрепить сообщение"
-          hint="После отправки пост будет закреплён в чате (боту нужно право «Закреплять сообщения»)"
+          label={t('ads.pin.label')}
+          hint={t('ads.pin.hint')}
           checked={draft.pin}
           onChange={(v) => setDraftField('pin', v)}
         />
         <Toggle
-          label="Отправить без звука"
-          hint="Участники не получат звуковое уведомление"
+          label={t('ads.silent.label')}
+          hint={t('ads.silent.hint')}
           checked={draft.disableNotification}
           onChange={(v) => setDraftField('disableNotification', v)}
         />
         <Toggle
-          label="Расписание активно"
-          hint="Выключите, чтобы сохранить пост на паузе"
+          label={t('ads.scheduleActive.label')}
+          hint={t('ads.scheduleActive.hint')}
           checked={draft.enabled}
           onChange={(v) => setDraftField('enabled', v)}
         />
@@ -83,15 +85,10 @@ export default function AdEditor({ draft, setDraftField, saving, onSave, onCance
 
       <div className="btn-row">
         <button type="button" className="btn btn-primary" onClick={onSave} disabled={saving}>
-          {saving ? 'Сохранение…' : draft.id ? 'Сохранить пост' : 'Создать пост'}
+          {saving ? t('common.saving') : draft.id ? t('ads.savePost') : t('ads.createPost')}
         </button>
-        <button
-          type="button"
-          className="btn btn-ghost"
-          onClick={onCancel}
-          disabled={saving}
-        >
-          Отмена
+        <button type="button" className="btn btn-ghost" onClick={onCancel} disabled={saving}>
+          {t('common.cancel')}
         </button>
       </div>
     </div>

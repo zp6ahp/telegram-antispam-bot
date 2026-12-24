@@ -6,8 +6,10 @@ import AdminIdsField from './AdminIdsField';
 import BotTokenField from './BotTokenField';
 import SetupCodeField from './SetupCodeField';
 import { validateSetupForm, buildSetupPayload } from './setupValidation';
+import { useI18n } from '../i18n/I18nProvider';
 
 export default function SetupForm({ setupCodeConfigured = true, onDone }) {
+  const { t, locale } = useI18n();
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
   const [adminIds, setAdminIds] = useState('');
@@ -19,7 +21,7 @@ export default function SetupForm({ setupCodeConfigured = true, onDone }) {
   const submit = async (e) => {
     e.preventDefault();
     setError('');
-    const validated = validateSetupForm({ password, confirm, setupCode, setupCodeConfigured });
+    const validated = validateSetupForm({ password, confirm, setupCode, setupCodeConfigured, locale });
     if (!validated.ok) {
       setError(validated.error);
       return;
@@ -33,12 +35,12 @@ export default function SetupForm({ setupCodeConfigured = true, onDone }) {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.ok) {
-        setError(data.error || 'Не удалось завершить настройку.');
+        setError(data.error || t('setup.form.failed'));
         return;
       }
       onDone?.(data);
     } catch {
-      setError('Ошибка сети. Попробуйте ещё раз.');
+      setError(t('common.networkError'));
     } finally {
       setBusy(false);
     }
@@ -63,7 +65,7 @@ export default function SetupForm({ setupCodeConfigured = true, onDone }) {
         type="submit"
         disabled={busy || !password || !confirm || !setupCodeConfigured}
       >
-        {busy ? 'Настройка…' : 'Завершить настройку'}
+        {busy ? t('setup.form.submitting') : t('setup.form.submit')}
       </button>
     </form>
   );

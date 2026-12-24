@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import { useI18n } from '../i18n/I18nProvider';
 
 /**
  * Сохранение изменений: системные настройки (если изменены) и настройки активного чата.
@@ -17,6 +18,7 @@ export default function useAdminSave({
   showToast,
   setTab,
 }) {
+  const { t } = useI18n();
   const [saving, setSaving] = useState(false);
 
   const save = async () => {
@@ -24,12 +26,12 @@ export default function useAdminSave({
     if (sysDirty && sysDraft) {
       if (sysDraft.newPassword || sysDraft.newPasswordConfirm) {
         if (sysDraft.newPassword.length < 8) {
-          showToast('Пароль должен быть не короче 8 символов', 'error');
+          showToast(t('toast.passwordShort'), 'error');
           setTab('system');
           return;
         }
         if (sysDraft.newPassword !== sysDraft.newPasswordConfirm) {
-          showToast('Пароли не совпадают', 'error');
+          showToast(t('toast.passwordMismatch'), 'error');
           setTab('system');
           return;
         }
@@ -56,7 +58,7 @@ export default function useAdminSave({
         });
         const data = await res.json().catch(() => ({}));
         if (!res.ok || !data.ok) {
-          showToast(data.error || 'Не удалось сохранить настройки чата', 'error');
+          showToast(data.error || t('toast.chatSaveFailed'), 'error');
           return;
         }
         setDraft(data.settings);
@@ -66,17 +68,17 @@ export default function useAdminSave({
       if (savedSystem) {
         const wr = savedSystem.webhookResult;
         if (wr && wr.ok) {
-          showToast('Настройки сохранены, вебхук применён');
+          showToast(t('toast.savedWebhookApplied'));
         } else if (wr && !wr.skipped && wr.message) {
-          showToast(`Настройки сохранены, но вебхук не применён: ${wr.message}`, 'error');
+          showToast(t('toast.savedWebhookFailed', { message: wr.message }), 'error');
         } else {
-          showToast('Настройки бота сохранены');
+          showToast(t('toast.systemSaved'));
         }
       } else {
-        showToast('Настройки сохранены');
+        showToast(t('toast.saved'));
       }
     } catch {
-      showToast('Ошибка сети при сохранении', 'error');
+      showToast(t('toast.saveNetworkError'), 'error');
     } finally {
       setSaving(false);
     }

@@ -1,8 +1,10 @@
 'use client';
 
 import { useState } from 'react';
+import { useI18n } from '../i18n/I18nProvider';
 
 function SecretInput({ name, value, onChange, placeholder }) {
+  const { t } = useI18n();
   const [show, setShow] = useState(false);
   const [copied, setCopied] = useState(false);
   const copy = async () => {
@@ -32,8 +34,8 @@ function SecretInput({ name, value, onChange, placeholder }) {
         className="btn btn-ghost btn-sm"
         onClick={() => setShow((v) => !v)}
         disabled={!value}
-        title={show ? 'Скрыть' : 'Показать'}
-        aria-label={show ? 'Скрыть' : 'Показать'}
+        title={show ? t('common.hide') : t('common.show')}
+        aria-label={show ? t('common.hide') : t('common.show')}
       >
         {show ? '🙈' : '👁'}
       </button>
@@ -43,7 +45,7 @@ function SecretInput({ name, value, onChange, placeholder }) {
         onClick={copy}
         disabled={!value}
       >
-        {copied ? 'Скопировано ✓' : 'Копировать'}
+        {copied ? t('common.copied') : t('common.copy')}
       </button>
     </>
   );

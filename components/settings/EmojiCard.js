@@ -2,29 +2,28 @@
 
 import { Card, Toggle, Field, NumberInput } from '../ui';
 import { ActionSelect } from './shared';
+import { useI18n } from '../i18n/I18nProvider';
 
 export default function EmojiCard({ draft, setField }) {
+  const { t } = useI18n();
   return (
-    <Card
-      title="😀 Эмодзи"
-      subtitle="Наказание за сообщения с большим количеством эмодзи подряд."
-    >
+    <Card title={t('settings.emoji.title')} subtitle={t('settings.emoji.subtitle')}>
       <Toggle
-        label="Фильтр эмодзи включён"
+        label={t('settings.emoji.enabled')}
         checked={draft.emoji.enabled}
         onChange={(v) => setField('emoji.enabled', v)}
       />
       <div className="form-grid">
-        <Field label="Максимум эмодзи в сообщении" hint="Если эмодзи больше — срабатывает фильтр">
+        <Field label={t('settings.emoji.max.label')} hint={t('settings.emoji.max.hint')}>
           <NumberInput
             value={draft.emoji.maxCount}
             min={1}
             max={200}
-            suffix="шт."
+            suffix={t('unit.pieces')}
             onChange={(v) => setField('emoji.maxCount', v)}
           />
         </Field>
-        <Field label="Действие при нарушении">
+        <Field label={t('settings.action.label')}>
           <ActionSelect value={draft.emoji.action} onChange={(v) => setField('emoji.action', v)} />
         </Field>
       </div>

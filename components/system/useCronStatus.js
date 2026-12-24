@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { useI18n } from '../i18n/I18nProvider';
 
 const POLL_INTERVAL_MS = 15000;
 const MAX_POLL_INTERVAL_MS = 60000;
@@ -8,6 +9,7 @@ const TICK_INTERVAL_MS = 5000;
 
 /** Состояние cron-статуса: загрузка, polling с backoff при ошибках и тик времени. */
 export default function useCronStatus({ initialCron, serverNow }) {
+  const { t } = useI18n();
   const [cronInfo, setCronInfo] = useState(initialCron || null);
   const [cronBusy, setCronBusy] = useState(false);
   const [cronError, setCronError] = useState('');
@@ -31,15 +33,15 @@ export default function useCronStatus({ initialCron, serverNow }) {
         setNowTick(Date.now());
         return true;
       }
-      setCronError(data.error || `Не удалось обновить статус cron (HTTP ${res.status}).`);
+      setCronError(data.error || t('cron.error.http', { status: res.status }));
       return false;
     } catch {
-      setCronError('Ошибка сети при обновлении статуса cron.');
+      setCronError(t('cron.error.network'));
       return false;
     } finally {
       setCronBusy(false);
     }
-  }, []);
+  }, [t]);
 
   useEffect(() => {
     let cancelled = false;

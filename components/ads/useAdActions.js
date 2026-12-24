@@ -2,24 +2,26 @@
 
 import { useState } from 'react';
 import { saveAdRequest, toggleAdRequest, sendAdRequest, deleteAdRequest } from './adsApi';
+import { useI18n } from '../i18n/I18nProvider';
 
 /** CRUD-действия с рекламными постами (сохранение, пауза, отправка, удаление). */
 export default function useAdActions({ chatId, draft, setDraft, setNotice, load }) {
+  const { t } = useI18n();
   const [saving, setSaving] = useState(false);
   const [busyId, setBusyId] = useState('');
 
   const save = async () => {
     if (!draft || saving) return;
     if (!draft.text.trim()) {
-      setNotice({ kind: 'error', text: 'Введите текст сообщения.' });
+      setNotice({ kind: 'error', text: t('ads.error.textRequired') });
       return;
     }
     if (draft.schedType === 'once' && !draft.schedRunAtLocal) {
-      setNotice({ kind: 'error', text: 'Укажите дату и время отправки.' });
+      setNotice({ kind: 'error', text: t('ads.error.dateRequired') });
       return;
     }
     if (draft.schedType === 'weekly' && !draft.schedDays.length) {
-      setNotice({ kind: 'error', text: 'Выберите хотя бы один день недели.' });
+      setNotice({ kind: 'error', text: t('ads.error.dayRequired') });
       return;
     }
     setSaving(true);
@@ -29,13 +31,13 @@ export default function useAdActions({ chatId, draft, setDraft, setNotice, load 
         setNotice({
           kind: 'error',
           text: result.network
-            ? 'Ошибка сети при сохранении.'
-            : result.data.error || 'Не удалось сохранить пост.',
+            ? t('ads.error.saveNetwork')
+            : result.data.error || t('ads.error.saveFailed'),
         });
         return;
       }
       setDraft(null);
-      setNotice({ kind: 'ok', text: draft.id ? 'Пост обновлён.' : 'Пост создан.' });
+      setNotice({ kind: 'ok', text: draft.id ? t('ads.toast.updated') : t('ads.toast.created') });
       await load();
     } finally {
       setSaving(false);
@@ -51,8 +53,8 @@ export default function useAdActions({ chatId, draft, setDraft, setNotice, load 
         setNotice({
           kind: 'error',
           text: result.network
-            ? 'Ошибка сети.'
-            : result.data.error || 'Не удалось изменить статус поста.',
+            ? t('ads.error.statusNetwork')
+            : result.data.error || t('ads.error.statusFailed'),
         });
         return;
       }
@@ -71,13 +73,16 @@ export default function useAdActions({ chatId, draft, setDraft, setNotice, load 
         setNotice({
           kind: 'error',
           text: result.network
-            ? 'Ошибка сети при отправке.'
-            : result.data.error || 'Не удалось отправить пост.',
+            ? t('ads.error.sendNetwork')
+            : result.data.error || t('ads.error.sendFailed'),
         });
         await load();
         return;
       }
-      setNotice({ kind: 'ok', text: `Пост «${ad.name || 'Без названия'}» отправлен в чат.` });
+      setNotice({
+        kind: 'ok',
+        text: t('ads.toast.sent', { name: ad.name || t('common.unnamed') }),
+      });
       await load();
     } finally {
       setBusyId('');
@@ -86,7 +91,7 @@ export default function useAdActions({ chatId, draft, setDraft, setNotice, load 
 
   const remove = async (ad) => {
     if (busyId) return;
-    if (!window.confirm(`Удалить рекламный пост «${ad.name || 'Без названия'}»?`)) return;
+    if (!window.confirm(t('ads.confirm.delete', { name: ad.name || t('common.unnamed') }))) return;
     setBusyId(ad.id);
     try {
       const result = await deleteAdRequest(chatId, ad.id);
@@ -94,12 +99,12 @@ export default function useAdActions({ chatId, draft, setDraft, setNotice, load 
         setNotice({
           kind: 'error',
           text: result.network
-            ? 'Ошибка сети при удалении.'
-            : result.data.error || 'Не удалось удалить пост.',
+            ? t('ads.error.deleteNetwork')
+            : result.data.error || t('ads.error.deleteFailed'),
         });
         return;
       }
-      setNotice({ kind: 'ok', text: 'Пост удалён.' });
+      setNotice({ kind: 'ok', text: t('ads.toast.deleted') });
       await load();
     } finally {
       setBusyId('');

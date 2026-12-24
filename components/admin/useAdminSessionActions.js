@@ -1,5 +1,7 @@
 'use client';
 
+import { useI18n } from '../i18n/I18nProvider';
+
 /** Действия сессии админки: загрузка /me, выход, вход и завершение первичной настройки. */
 export default function useAdminSessionActions({
   setUser,
@@ -16,6 +18,8 @@ export default function useAdminSessionActions({
   showToast,
   onNoChatsGlobal,
 }) {
+  const { t } = useI18n();
+
   async function loadMe(preferredChatId = null) {
     try {
       const res = await fetch('/api/auth/me', { cache: 'no-store' });
@@ -31,14 +35,14 @@ export default function useAdminSessionActions({
         setAccessWarning(false);
         setPhase('login');
         if (!data.setupRequired) {
-          setNotices((prev) => (prev.length ? prev : [data.error || 'Не авторизован.']));
+          setNotices((prev) => (prev.length ? prev : [data.error || t('toast.authNotAuthorized')]));
         }
         return;
       }
       if (!res.ok || !data.ok) {
         setUser(null);
         setPhase('login');
-        setNotices((prev) => [...prev, data.error || 'Не удалось получить данные сессии.']);
+        setNotices((prev) => [...prev, data.error || t('toast.sessionFailed')]);
         return;
       }
       const list = data.chats || [];
@@ -67,7 +71,7 @@ export default function useAdminSessionActions({
     } catch {
       setUser(null);
       setPhase('login');
-      setNotices((prev) => [...prev, 'Ошибка сети при проверке авторизации.']);
+      setNotices((prev) => [...prev, t('toast.authNetwork')]);
     }
   }
 
@@ -97,11 +101,11 @@ export default function useAdminSessionActions({
     setPhase('checking');
     await loadMe();
     if (result?.webhookResult?.ok) {
-      showToast('Настройка завершена, вебхук применён');
+      showToast(t('toast.setupDoneWebhook'));
     } else if (result?.webhookResult && !result.webhookResult.skipped && result.webhookResult.message) {
-      showToast(`Панель настроена. Вебхук: ${result.webhookResult.message}`, 'error');
+      showToast(t('toast.setupDoneWebhookFailed', { message: result.webhookResult.message }), 'error');
     } else {
-      showToast('Панель настроена');
+      showToast(t('toast.setupDone'));
     }
   };
 

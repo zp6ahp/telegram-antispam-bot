@@ -3,34 +3,30 @@
 import { Card, Field } from '../ui';
 import SecretInput from './SecretInput';
 import { sourceLabel } from './shared';
+import { useI18n } from '../i18n/I18nProvider';
 
 export default function SecretsCard({ system, sysDraft, setSysField, onGenerateSecret }) {
+  const { t, locale } = useI18n();
   const ws = system.webhookSecret || {};
   const ss = system.setupSecret || {};
   const cas = system.cas || {};
   return (
-    <Card
-      title="🔐 Секреты"
-      subtitle="Секрет вебхука проверяет, что запросы приходят от Telegram. Секрет настройки защищает /api/setup, /api/cron и /api/cron/ads. Сгенерированный секрет можно показать/скопировать кнопками до нажатия «Сохранить» — после сохранения он больше не показывается."
-    >
+    <Card title={t('system.secrets.title')} subtitle={t('system.secrets.subtitle')}>
       <Field
-        label="Секрет вебхука Telegram"
+        label={t('system.secrets.webhook.label')}
         hint={
           <>
-            <span className="hint-lead">
-              Проверяет, что запросы приходят от Telegram, а не от чужих. Менять не нужно.
-            </span>{' '}
-            8–256 символов: латиница, цифры, «_» и «-». Генерируется автоматически при первичной
-            настройке. После изменения сохраните настройки — вебхук будет применён заново.
+            <span className="hint-lead">{t('system.secrets.webhook.lead')}</span>{' '}
+            {t('system.secrets.webhook.rest')}
           </>
         }
       >
         <div className="status-line">
           <span className={`pill pill-${ws.set ? 'ok' : 'warn'}`}>
-            {ws.set ? 'Секрет задан' : 'Секрет не задан'}
+            {ws.set ? t('system.secrets.set') : t('system.secrets.notSet')}
           </span>
           <span className={`pill pill-${ws.source === 'panel' ? 'info' : 'muted'}`}>
-            {sourceLabel(ws.source)}
+            {sourceLabel(ws.source, locale)}
           </span>
         </div>
         <div className="input-row">
@@ -38,36 +34,33 @@ export default function SecretsCard({ system, sysDraft, setSysField, onGenerateS
             name="webhook-secret"
             value={sysDraft.webhookSecret}
             onChange={(v) => setSysField('webhookSecret', v)}
-            placeholder={ws.set ? 'Скрыт — введите новый, чтобы заменить' : 'Сгенерируйте секрет'}
+            placeholder={ws.set ? t('system.secrets.placeholderHidden') : t('system.secrets.placeholderGenerate')}
           />
           <button
             type="button"
             className="btn btn-ghost"
             onClick={() => onGenerateSecret('webhookSecret')}
           >
-            Сгенерировать
+            {t('common.generate')}
           </button>
         </div>
       </Field>
 
       <Field
-        label="Секрет настройки и cron (SETUP_SECRET)"
+        label={t('system.secrets.setup.label')}
         hint={
           <>
-            <span className="hint-lead">
-              Пароль для cron-ссылок (реклама по расписанию). Если пусто — берётся секрет вебхука.
-            </span>{' '}
-            Технически: /api/setup?secret=…, /api/cron?secret=…, /api/cron/ads?secret=… (также
-            подходит заголовок Authorization: Bearer).
+            <span className="hint-lead">{t('system.secrets.setup.lead')}</span>{' '}
+            {t('system.secrets.setup.rest')}
           </>
         }
       >
         <div className="status-line">
           <span className={`pill pill-${ss.set ? 'ok' : 'warn'}`}>
-            {ss.set ? 'Секрет задан' : 'Секрет не задан'}
+            {ss.set ? t('system.secrets.set') : t('system.secrets.notSet')}
           </span>
           <span className={`pill pill-${ss.source === 'panel' ? 'info' : 'muted'}`}>
-            {sourceLabel(ss.source)}
+            {sourceLabel(ss.source, locale)}
           </span>
         </div>
         <div className="input-row">
@@ -75,27 +68,24 @@ export default function SecretsCard({ system, sysDraft, setSysField, onGenerateS
             name="setup-secret"
             value={sysDraft.setupSecret}
             onChange={(v) => setSysField('setupSecret', v)}
-            placeholder={ss.set ? 'Скрыт — введите новый, чтобы заменить' : 'Необязательно'}
+            placeholder={ss.set ? t('system.secrets.placeholderHidden') : t('common.optical')}
           />
           <button
             type="button"
             className="btn btn-ghost"
             onClick={() => onGenerateSecret('setupSecret')}
           >
-            Сгенерировать
+            {t('common.generate')}
           </button>
         </div>
       </Field>
-      <Field
-        label="CAS API key (Combot Anti-Spam)"
-        hint="Бесплатный ключ из личного кабинета combot.org: войдите через Telegram → Settings → API key (если ключа нет — Reset API key). Нужен для проверки новых участников по мировой базе CAS; LOLS работает без ключа. Ключ хранится только в зашифрованном виде."
-      >
+      <Field label={t('system.secrets.cas.label')} hint={t('system.secrets.cas.hint')}>
         <div className="status-line">
           <span className={`pill pill-${cas.keySet ? 'ok' : 'warn'}`}>
-            {cas.keySet ? 'Ключ задан' : 'Ключ не задан'}
+            {cas.keySet ? t('system.secrets.cas.set') : t('system.secrets.cas.notSet')}
           </span>
           <span className={`pill pill-${cas.source === 'panel' ? 'info' : 'muted'}`}>
-            {sourceLabel(cas.source)}
+            {sourceLabel(cas.source, locale)}
           </span>
         </div>
         <div className="input-row">
@@ -103,7 +93,7 @@ export default function SecretsCard({ system, sysDraft, setSysField, onGenerateS
             name="cas-api-key"
             value={sysDraft.casApiKey}
             onChange={(v) => setSysField('casApiKey', v)}
-            placeholder={cas.keySet ? 'Скрыт — введите новый, чтобы заменить' : 'Ключ Combot API (необязательно)'}
+            placeholder={cas.keySet ? t('system.secrets.placeholderHidden') : t('system.secrets.cas.placeholder')}
           />
         </div>
       </Field>

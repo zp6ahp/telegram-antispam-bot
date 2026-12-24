@@ -1,15 +1,18 @@
 'use client';
 
 import { GROUPS, TABS } from './constants';
+import { useI18n } from '../i18n/I18nProvider';
 
 /** Вычисляет доступные разделы/подразделы и переключение групп. */
 export default function useAdminNavigation({ tab, user }) {
-  const visibleTabs = TABS.filter((t) => !t.globalOnly || user?.global);
-  const visibleGroups = GROUPS.filter((g) => !g.globalOnly || user?.global);
-  const activeTab = tab === 'overview' || visibleTabs.some((t) => t.id === tab) ? tab : 'overview';
+  const { t } = useI18n();
+  const localize = (item) => ({ ...item, label: t(item.labelKey) });
+  const visibleTabs = TABS.filter((tabItem) => !tabItem.globalOnly || user?.global).map(localize);
+  const visibleGroups = GROUPS.filter((g) => !g.globalOnly || user?.global).map(localize);
+  const activeTab = tab === 'overview' || visibleTabs.some((tItem) => tItem.id === tab) ? tab : 'overview';
   const activeGroup =
-    activeTab === 'overview' ? null : visibleTabs.find((t) => t.id === activeTab)?.group || null;
-  const groupTabs = activeGroup ? visibleTabs.filter((t) => t.group === activeGroup) : [];
+    activeTab === 'overview' ? null : visibleTabs.find((tItem) => tItem.id === activeTab)?.group || null;
+  const groupTabs = activeGroup ? visibleTabs.filter((tItem) => tItem.group === activeGroup) : [];
 
   return {
     visibleGroups,
@@ -17,9 +20,9 @@ export default function useAdminNavigation({ tab, user }) {
     activeGroup,
     groupTabs,
     openGroup: (groupId, setTab) => {
-      const tabs = visibleTabs.filter((t) => t.group === groupId);
+      const tabs = visibleTabs.filter((tItem) => tItem.group === groupId);
       if (!tabs.length) return;
-      if (activeGroup === groupId && tabs.some((t) => t.id === activeTab)) return;
+      if (activeGroup === groupId && tabs.some((tItem) => tItem.id === activeTab)) return;
       setTab(tabs[0].id);
     },
   };

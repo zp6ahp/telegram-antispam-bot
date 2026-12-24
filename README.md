@@ -67,6 +67,12 @@ returned to the panel, API, or logs.
   standalone mode, dark theme, notch-safe layout); Android/Chrome shows an
   "Install app" button, on iPhone use "Share → Add to Home Screen".
 - **One bot — many chats** — each chat has its own settings, statistics, and log.
+- **Three interface languages** — English (default), Русский, Español. The admin panel has a
+  language switcher (browser preference, English by default), and each chat has its own
+  interface language for bot messages, notifications, the public rules page, and default
+  rules/welcome templates. New chats default to English; existing chats keep Russian.
+  Stop words remain one shared list and do not change with the interface language; custom
+  rules/welcome text is never overwritten.
 
 ## Stack
 

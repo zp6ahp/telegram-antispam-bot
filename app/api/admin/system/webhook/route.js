@@ -2,24 +2,26 @@ import { NextResponse } from 'next/server';
 import { requireGlobalAdmin, NO_STORE } from '@/lib/api-auth';
 import { getConfig, publicSystemInfo } from '@/lib/runtime-config';
 import { applyWebhook, getWebhookStatus, sanitizeTelegramError } from '@/lib/webhook-setup';
+import { resolveRequestLocale } from '@/lib/i18n';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 /** Применить вебхук с текущими сохранёнными настройками (токен + секрет вебхука). */
 export async function POST(req) {
-  const { error } = await requireGlobalAdmin(req, 'Действие доступно только администраторам бота.', { fresh: true });
+  const locale = resolveRequestLocale(req);
+  const { error } = await requireGlobalAdmin(req, '', { fresh: true });
   if (error) return error;
 
   const config = await getConfig();
   let webhookResult;
   try {
-    const r = await applyWebhook();
+    const r = await applyWebhook({ locale });
     webhookResult = { ok: true, webhookUrl: r.webhookUrl, webhook: r.webhook };
   } catch (err) {
-    webhookResult = { ok: false, message: sanitizeTelegramError(err, config?.botToken) };
+    webhookResult = { ok: false, message: sanitizeTelegramError(err, config?.botToken, locale) };
   }
-  const webhook = await getWebhookStatus();
+  const webhook = await getWebhookStatus(locale);
   const freshConfig = await getConfig();
 
   return NextResponse.json(

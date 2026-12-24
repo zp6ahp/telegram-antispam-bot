@@ -2,50 +2,49 @@
 
 import { Card, Toggle, Field, NumberInput } from '../ui';
 import { ActionSelect } from './shared';
+import { useI18n } from '../i18n/I18nProvider';
 
 export default function DuplicatesCard({ draft, setField }) {
+  const { t } = useI18n();
   return (
-    <Card
-      title="🔁 Дубли"
-      subtitle="Наказание за многократный повтор одного и того же текста."
-    >
+    <Card title={t('settings.duplicates.title')} subtitle={t('settings.duplicates.subtitle')}>
       <Toggle
-        label="Фильтр дублей включён"
+        label={t('settings.duplicates.enabled')}
         checked={draft.duplicates.enabled}
         onChange={(v) => setField('duplicates.enabled', v)}
       />
       <div className="form-grid">
-        <Field label="Сколько повторов" hint="Одинаковых сообщений за окно">
+        <Field label={t('settings.duplicates.count.label')} hint={t('settings.duplicates.count.hint')}>
           <NumberInput
             value={draft.duplicates.count}
             min={2}
             max={50}
-            suffix="раз"
+            suffix={t('unit.times')}
             onChange={(v) => setField('duplicates.count', v)}
           />
         </Field>
-        <Field label="Окно времени">
+        <Field label={t('settings.duplicates.window.label')}>
           <NumberInput
             value={draft.duplicates.windowSec}
             min={5}
             max={3600}
-            suffix="сек"
+            suffix={t('unit.sec')}
             onChange={(v) => setField('duplicates.windowSec', v)}
           />
         </Field>
-        <Field label="Действие при нарушении">
+        <Field label={t('settings.action.label')}>
           <ActionSelect
             value={draft.duplicates.action}
             onChange={(v) => setField('duplicates.action', v)}
           />
         </Field>
         {draft.duplicates.action === 'mute' && (
-          <Field label="Длительность мута" hint="В минутах">
+          <Field label={t('settings.muteDuration.label')} hint={t('settings.muteDuration.hint')}>
             <NumberInput
               value={draft.duplicates.muteMinutes}
               min={1}
               max={525600}
-              suffix="мин"
+              suffix={t('unit.min')}
               onChange={(v) => setField('duplicates.muteMinutes', v)}
             />
           </Field>

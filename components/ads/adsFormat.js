@@ -1,49 +1,64 @@
 import { formatDateTime as formatDateTimeBase } from '../../lib/format.js';
+import { t, DEFAULT_LOCALE} from '../../lib/i18n/index.js';
 
 export { localTimezone, toLocalDateTimeInput, makeDraft, adToPayload, draftToPayload } from './adsSerialize.js';
 
-export const WEEKDAYS = [
-  { v: 1, l: 'Пн' },
-  { v: 2, l: 'Вт' },
-  { v: 3, l: 'Ср' },
-  { v: 4, l: 'Чт' },
-  { v: 5, l: 'Пт' },
-  { v: 6, l: 'Сб' },
-  { v: 7, l: 'Вс' },
-];
+const DAY_KEYS = ['days.mon', 'days.tue', 'days.wed', 'days.thu', 'days.fri', 'days.sat', 'days.sun'];
 
-export const SCHEDULE_OPTIONS = [
-  { value: 'once', label: 'Разово (дата и время)' },
-  { value: 'daily', label: 'Ежедневно' },
-  { value: 'weekly', label: 'По дням недели' },
-  { value: 'interval', label: 'Каждые N часов' },
-];
-
-export function formatDateTime(ts) {
-  if (!ts) return '—';
-  return formatDateTimeBase(ts, { year: true, fallback: '—' });
+export function getWeekdays(locale = DEFAULT_LOCALE) {
+  return DAY_KEYS.map((key, i) => ({ v: i + 1, l: t(locale, key) }));
 }
 
-export function describeSchedule(schedule) {
-  if (!schedule) return 'Расписание не задано';
-  if (schedule.type === 'once') return `Разово: ${formatDateTime(schedule.runAt)}`;
-  if (schedule.type === 'daily') return `Ежедневно в ${schedule.time} (${schedule.timezone})`;
+export const WEEKDAYS = getWeekdays(DEFAULT_LOCALE);
+
+export function getScheduleOptions(locale = DEFAULT_LOCALE) {
+  return [
+    { value: 'once', label: t(locale, 'ads.schedule.once') },
+    { value: 'daily', label: t(locale, 'ads.schedule.daily') },
+    { value: 'weekly', label: t(locale, 'ads.schedule.weekly') },
+    { value: 'interval', label: t(locale, 'ads.schedule.interval') },
+  ];
+}
+
+export const SCHEDULE_OPTIONS = getScheduleOptions(DEFAULT_LOCALE);
+
+export function formatDateTime(ts, locale = DEFAULT_LOCALE) {
+  if (!ts) return '—';
+  return formatDateTimeBase(ts, { year: true, fallback: '—', locale });
+}
+
+export function describeSchedule(schedule, locale = DEFAULT_LOCALE) {
+  if (!schedule) return t(locale, 'ads.description.none');
+  if (schedule.type === 'once') {
+    return t(locale, 'ads.description.once', { time: formatDateTime(schedule.runAt, locale) });
+  }
+  if (schedule.type === 'daily') {
+    return t(locale, 'ads.description.daily', { time: schedule.time, tz: schedule.timezone });
+  }
   if (schedule.type === 'weekly') {
     const days = (schedule.days || [])
-      .map((d) => WEEKDAYS.find((w) => w.v === Number(d))?.l)
+      .map((d) => getWeekdays(locale).find((w) => w.v === Number(d))?.l)
       .filter(Boolean)
       .join(', ');
-    return `По дням: ${days || '—'} в ${schedule.time} (${schedule.timezone})`;
+    return t(locale, 'ads.description.weekly', {
+      days: days || '—',
+      time: schedule.time,
+      tz: schedule.timezone,
+    });
   }
-  if (schedule.type === 'interval') return `Каждые ${schedule.intervalHours} ч.`;
-  return 'Расписание не задано';
+  if (schedule.type === 'interval') {
+    return t(locale, 'ads.description.interval', { hours: schedule.intervalHours });
+  }
+  return t(locale, 'ads.description.none');
 }
 
-export function adStatus(ad) {
-  if (ad.lastError) return { label: 'Ошибка', tone: 'danger' };
+export function adStatus(ad, locale = DEFAULT_LOCALE) {
+  if (ad.lastError) return { label: t(locale, 'ads.status.error'), tone: 'danger' };
   if (!ad.enabled) {
-    if (ad.schedule?.type === 'once' && Number(ad.sentCount) > 0) return { label: 'Отправлен', tone: 'ok' };
-    return { label: 'Пауза', tone: 'muted' };
+    if (ad.schedule?.type === 'once' && Number(ad.sentCount) > 0) {
+      return { label: t(locale, 'ads.status.sent'), tone: 'ok' };
+    }
+    return { label: t(locale, 'ads.status.paused'), tone: 'muted' };
   }
-  return { label: 'Активен', tone: 'ok' };
+  return { label: t(locale, 'ads.status.active'), tone: 'ok' };
 }

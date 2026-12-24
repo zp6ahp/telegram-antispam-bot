@@ -6,6 +6,7 @@ import CronCard from './CronCard';
 import WebhookCard from './WebhookCard';
 import AccessCard from './AccessCard';
 import SecurityCard from './SecurityCard';
+import { useI18n } from '../i18n/I18nProvider';
 
 export default function SystemTab({
   system,
@@ -16,23 +17,19 @@ export default function SystemTab({
   onRefresh,
   webhookBusy,
 }) {
+  const { t } = useI18n();
   return (
     <div className="stack">
       {system.storage && !system.storage.configured && (
         <div className="alert alert-error">
-          ⚠️ Redis не настроен — на Vercel настройки и статистика не будут сохраняться между
-          запросами. Подключите Upstash Redis / Vercel KV и задайте переменные{' '}
-          <code>UPSTASH_REDIS_REST_URL</code> / <code>UPSTASH_REDIS_REST_TOKEN</code> (или{' '}
-          <code>KV_REST_API_URL</code> / <code>KV_REST_API_TOKEN</code>). Эти ключи хранятся только
-          в переменных окружения — без них негде безопасно хранить конфигурацию.
+          {t('system.storageWarning.1')} <code>UPSTASH_REDIS_REST_URL</code> /{' '}
+          <code>UPSTASH_REDIS_REST_TOKEN</code> ({t('system.storageWarning.or')}{' '}
+          <code>KV_REST_API_URL</code> / <code>KV_REST_API_TOKEN</code>){t('system.storageWarning.2')}
         </div>
       )}
 
       {system.secretsUnreadable && (
-        <div className="alert alert-warn">
-          Не удалось расшифровать сохранённые секреты (изменился ключ шифрования или токен Redis).
-          Введите токен бота, секреты и новый пароль заново.
-        </div>
+        <div className="alert alert-warn">{t('system.secretsUnreadable')}</div>
       )}
 
       <BotCard system={system} sysDraft={sysDraft} setSysField={setSysField} />

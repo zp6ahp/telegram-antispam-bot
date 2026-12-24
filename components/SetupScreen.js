@@ -1,28 +1,29 @@
 'use client';
 
 import SetupForm from './setup/SetupForm';
+import LanguageSwitcher from './i18n/LanguageSwitcher';
+import { useI18n } from './i18n/I18nProvider';
 
 export default function SetupScreen({ onDone, onSwitchToLogin, setupCodeConfigured = true }) {
+  const { t } = useI18n();
   return (
     <main className="login-page">
       <div className="login-card login-card-wide">
+        <LanguageSwitcher className="login-lang" />
         <div className="login-logo">🚀</div>
-        <h1 className="login-title">Первый запуск</h1>
-        <p className="login-sub">
-          Создайте администратора бота. Это можно сделать только один раз — пока панель не настроена.
-        </p>
+        <h1 className="login-title">{t('setup.title')}</h1>
+        <p className="login-sub">{t('setup.subtitle')}</p>
 
         <div className="alert alert-warn">
           {setupCodeConfigured ? (
             <>
-              ⚠️ В production код по умолчанию отключён — задайте <code>FIRST_RUN_PASSWORD</code> (или{' '}
-              <code>SETUP_SECRET</code>) в переменных окружения. Локально по умолчанию используется{' '}
-              <code>2468</code>.
+              {t('setup.warnProd.1')} <code>FIRST_RUN_PASSWORD</code> ({t('setup.warnProd.or')}{' '}
+              <code>SETUP_SECRET</code>) {t('setup.warnProd.2')} <code>2468</code>.
             </>
           ) : (
             <>
-              ⛔ Код первого входа не задан в окружении. Мастер настройки отключён — задайте{' '}
-              <code>FIRST_RUN_PASSWORD</code> или <code>SETUP_SECRET</code> и перезапустите приложение.
+              {t('setup.disabled.1')} <code>FIRST_RUN_PASSWORD</code> {t('setup.warnProd.or')}{' '}
+              <code>SETUP_SECRET</code> {t('setup.disabled.2')}
             </>
           )}
         </div>
@@ -30,16 +31,13 @@ export default function SetupScreen({ onDone, onSwitchToLogin, setupCodeConfigur
         <SetupForm setupCodeConfigured={setupCodeConfigured} onDone={onDone} />
 
         <div className="login-tip">
-          Уже настроено?{' '}
+          {t('setup.already')}{' '}
           <button type="button" className="link-btn" onClick={onSwitchToLogin}>
-            Войти с паролем
+            {t('setup.loginWithPassword')}
           </button>
         </div>
 
-        <div className="mobile-hint">
-          📱 На смартфоне панель можно установить как приложение: в Chrome — меню ⋮ →
-          «Установить приложение», в Safari на iPhone — «Поделиться» → «На экран „Домой“».
-        </div>
+        <div className="mobile-hint">{t('mobile.hint')}</div>
       </div>
     </main>
   );

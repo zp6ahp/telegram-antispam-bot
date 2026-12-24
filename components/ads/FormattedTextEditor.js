@@ -2,9 +2,12 @@
 
 import { useRef, useState } from 'react';
 import { Field, TextArea } from '../ui';
-import { FORMATS, getFormatState, applyFormatToValue, applyLinkToValue } from './formatText';
+import { getFormats, getFormatState, applyFormatToValue, applyLinkToValue } from './formatText';
+import { useI18n } from '../i18n/I18nProvider';
 
-export default function FormattedTextEditor({ value, onChange, onError, rows = 6, placeholder = '🔥 <b>Анонс!</b>\nСегодня в 20:00 встреча…' }) {
+export default function FormattedTextEditor({ value, onChange, onError, rows = 6, placeholder }) {
+  const { t, locale } = useI18n();
+  const formats = getFormats(locale);
   const textRef = useRef(null);
   const [fmtState, setFmtState] = useState({});
 
@@ -52,27 +55,28 @@ export default function FormattedTextEditor({ value, onChange, onError, rows = 6
     const aroundLink = /<a\s+href="[^"]*">$/i.test(sel.value.slice(0, sel.start)) && sel.value.slice(sel.end).startsWith('</a>');
     let url = '';
     if (!isExisting && !aroundLink) {
-      url = window.prompt('Введите ссылку (начинается с https://):', 'https://');
+      url = window.prompt(t('ads.editor.linkPrompt'), 'https://');
       if (url === null) return;
       const clean = url.trim();
       if (!/^https?:\/\//i.test(clean)) {
-        onError?.('Ссылка должна начинаться с http:// или https://');
+        onError?.(t('ads.editor.linkInvalid'));
         return;
       }
       url = clean;
     }
-    const { nextValue, selStart, selEnd } = applyLinkToValue({ ...sel, url });
+    const { nextValue, selStart, selEnd } = applyLinkToValue({
+      ...sel,
+      url,
+      placeholder: t('ads.format.linkPlaceholder'),
+    });
     onChange(nextValue);
     selectRange(selStart, selEnd);
   };
 
   return (
-    <Field
-      label="Текст сообщения"
-      hint="Выделите текст и нажмите кнопку форматирования — HTML-теги подставятся сами (повторное нажатие убирает формат). Можно по-прежнему вставлять и свой HTML: <b>, <i>, <u>, <s>, <a href=…>, <code>, <pre>, <blockquote>. Для поста с фото это подпись — до 1024 символов."
-    >
-      <div className="fmt-toolbar" role="toolbar" aria-label="Форматирование текста">
-        {FORMATS.map((f) => (
+    <Field label={t('ads.editor.text.label')} hint={t('ads.editor.text.hint')}>
+      <div className="fmt-toolbar" role="toolbar" aria-label={t('ads.editor.toolbar.aria')}>
+        {formats.map((f) => (
           <button
             key={f.id}
             type="button"
@@ -89,8 +93,8 @@ export default function FormattedTextEditor({ value, onChange, onError, rows = 6
         <button
           type="button"
           className={`fmt-btn ${fmtState.link ? 'active' : ''}`}
-          title="Вставить ссылку (если выделен текст — он станет текстом ссылки)"
-          aria-label="Вставить ссылку"
+          title={t('ads.editor.link.title')}
+          aria-label={t('ads.editor.link.aria')}
           aria-pressed={Boolean(fmtState.link)}
           onMouseDown={(e) => e.preventDefault()}
           onClick={applyLink}
@@ -106,7 +110,7 @@ export default function FormattedTextEditor({ value, onChange, onError, rows = 6
         onSelect={updateFmtState}
         onKeyUp={updateFmtState}
         onClick={updateFmtState}
-        placeholder={placeholder}
+        placeholder={placeholder ?? t('ads.editor.placeholder')}
       />
     </Field>
   );

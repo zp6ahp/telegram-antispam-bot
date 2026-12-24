@@ -4,8 +4,10 @@ import { Card } from '../ui';
 import useAds from './useAds';
 import AdEditor from './AdEditor';
 import AdCard from './AdCard';
+import { useI18n } from '../i18n/I18nProvider';
 
 export default function AdsTab({ chatId, chatTitle }) {
+  const { t } = useI18n();
   const {
     ads,
     loading,
@@ -39,8 +41,8 @@ export default function AdsTab({ chatId, chatTitle }) {
       )}
 
       <Card
-        title="📣 Рекламные посты"
-        subtitle={`Посты от имени бота в чате «${chatTitle || 'выбранный чат'}». Расписание, кнопка, закрепление и автоудаление — в каждом посте. Автозапуск по расписанию настраивается в «Основные → Бот и доступ → Cron».`}
+        title={t('ads.title')}
+        subtitle={t('ads.subtitle', { chat: chatTitle || t('ads.selectedChat') })}
         actions={
           <button
             type="button"
@@ -48,7 +50,7 @@ export default function AdsTab({ chatId, chatTitle }) {
             onClick={() => openEditor(null)}
             disabled={!chatId || Boolean(draft)}
           >
-            + Новый пост
+            {t('ads.new')}
           </button>
         }
       >
@@ -64,11 +66,9 @@ export default function AdsTab({ chatId, chatTitle }) {
         )}
 
         {loading && !ads.length && !draft ? (
-          <div className="empty">Загрузка рекламных постов…</div>
+          <div className="empty">{t('ads.loading')}</div>
         ) : !ads.length && !draft ? (
-          <div className="empty">
-            Рекламных постов пока нет. Нажмите «+ Новый пост», чтобы создать первый.
-          </div>
+          <div className="empty">{t('ads.empty')}</div>
         ) : (
           <div className="ad-list">
             {ads.map((ad) => (

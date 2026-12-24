@@ -2,6 +2,8 @@
 
 import { useEffect, useState } from 'react';
 import useChatActions from './useChatActions';
+import { useI18n } from '../i18n/I18nProvider';
+import { swapDefaultTemplates } from '@/lib/settings/templates.js';
 
 /**
  * Данные выбранного чата: загрузка, черновик настроек, сохранение изменений
@@ -17,6 +19,7 @@ export default function useAdminChats({
   setTab,
   setSidebarOpen,
 }) {
+  const { t } = useI18n();
   const [chatData, setChatData] = useState(null);
   const [chatLoading, setChatLoading] = useState(false);
   const [draft, setDraft] = useState(null);
@@ -41,7 +44,7 @@ export default function useAdminChats({
         const data = await res.json().catch(() => ({}));
         if (cancelled) return;
         if (!res.ok || !data.ok) {
-          showToast(data.error || 'Не удалось загрузить чат', 'error');
+          showToast(data.error || t('toast.chatLoadFailed'), 'error');
           setChatData(null);
           setDraft(null);
           return;
@@ -49,7 +52,7 @@ export default function useAdminChats({
         setChatData(data.chat);
         setDraft(data.chat.settings);
       } catch {
-        if (!cancelled) showToast('Ошибка сети при загрузке чата', 'error');
+        if (!cancelled) showToast(t('toast.chatLoadNetworkError'), 'error');
       } finally {
         if (!cancelled) setChatLoading(false);
       }
@@ -63,11 +66,14 @@ export default function useAdminChats({
   const setField = (path, value) => {
     setDraft((prev) => {
       if (!prev) return prev;
-      const next = structuredClone(prev);
+      let next = structuredClone(prev);
       const keys = path.split('.');
       let cur = next;
       for (let i = 0; i < keys.length - 1; i++) cur = cur[keys[i]];
       cur[keys[keys.length - 1]] = value;
+      if (path === 'language') {
+        next = swapDefaultTemplates(next, value);
+      }
       return next;
     });
   };

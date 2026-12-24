@@ -2,32 +2,31 @@
 
 import { Card, Toggle, Field, NumberInput, TextArea } from '../ui';
 import { ActionSelect, listText } from './shared';
+import { useI18n } from '../i18n/I18nProvider';
 
 export default function StopWordsCard({ draft, setField }) {
+  const { t } = useI18n();
   return (
-    <Card
-      title="🚫 Стоп-слова"
-      subtitle="Слова и фразы, за которые бот удаляет сообщение и/или наказывает автора."
-    >
+    <Card title={t('settings.stopWords.title')} subtitle={t('settings.stopWords.subtitle')}>
       <Toggle
-        label="Фильтр стоп-слов включён"
+        label={t('settings.stopWords.enabled')}
         checked={draft.stopWords.enabled}
         onChange={(v) => setField('stopWords.enabled', v)}
       />
       <div className="form-grid">
-        <Field label="Действие при нарушении">
+        <Field label={t('settings.action.label')}>
           <ActionSelect
             value={draft.stopWords.action}
             onChange={(v) => setField('stopWords.action', v)}
           />
         </Field>
         {draft.stopWords.action === 'mute' && (
-          <Field label="Длительность мута" hint="В минутах">
+          <Field label={t('settings.muteDuration.label')} hint={t('settings.muteDuration.hint')}>
             <NumberInput
               value={draft.stopWords.muteMinutes}
               min={1}
               max={525600}
-              suffix="мин"
+              suffix={t('unit.min')}
               onChange={(v) => setField('stopWords.muteMinutes', v)}
             />
           </Field>
@@ -35,14 +34,14 @@ export default function StopWordsCard({ draft, setField }) {
       </div>
       <div className="stack-sm">
         <Toggle
-          label="Искать подстроку"
-          hint="Ловит словоформы: «казино» сработает на «казиношки». Выключите для точного совпадения по слову."
+          label={t('settings.stopWords.matchSubstring.label')}
+          hint={t('settings.stopWords.matchSubstring.hint')}
           checked={draft.stopWords.matchSubstring}
           onChange={(v) => setField('stopWords.matchSubstring', v)}
         />
         <Toggle
-          label="Режим регулярных выражений"
-          hint="Каждая строка — отдельное регулярное выражение (JavaScript RegExp, флаги i и u)."
+          label={t('settings.stopWords.useRegex.label')}
+          hint={t('settings.stopWords.useRegex.hint')}
           checked={draft.stopWords.useRegex}
           onChange={(v) => setField('stopWords.useRegex', v)}
         />
@@ -50,17 +49,17 @@ export default function StopWordsCard({ draft, setField }) {
       <Field
         label={
           draft.stopWords.useRegex
-            ? 'Регулярные выражения (по одному на строке)'
-            : 'Слова и фразы (по одному на строке)'
+            ? t('settings.stopWords.regex.label')
+            : t('settings.stopWords.words.label')
         }
-        hint="Регистр не важен. Латинские двойники (a, e, o, p, c…) и символы нулевой ширины нормализуются автоматически."
+        hint={t('settings.stopWords.list.hint')}
       >
         <TextArea
           mono
           rows={10}
           value={listText(draft.stopWords.words)}
           onChange={(v) => setField('stopWords.words', v)}
-          placeholder={'казино\nпромокод\nпереходите по ссылке'}
+          placeholder={t('settings.stopWords.placeholder')}
         />
       </Field>
     </Card>

@@ -4,8 +4,10 @@ import { useState } from 'react';
 import { Card } from '../ui';
 import { formatAgo, formatDateTime } from './shared';
 import useCronStatus from './useCronStatus';
+import { useI18n } from '../i18n/I18nProvider';
 
 export default function CronCard({ initialCron, serverNow, appUrl }) {
+  const { t, locale } = useI18n();
   const [copiedCron, setCopiedCron] = useState(false);
   const { cronInfo, cronBusy, cronError, currentServerNow, refreshCron } = useCronStatus({
     initialCron,
@@ -15,12 +17,12 @@ export default function CronCard({ initialCron, serverNow, appUrl }) {
   const cronStale = cronElapsed !== null && cronElapsed > 150000;
   const cronTone = !cronInfo?.at ? 'warn' : cronInfo.ok === false || cronStale ? 'danger' : 'ok';
   const cronLabel = !cronInfo?.at
-    ? 'Крон ещё не запускался'
+    ? t('system.cron.never')
     : cronStale
-      ? 'Крон не отвечает'
+      ? t('system.cron.notResponding')
       : cronInfo.ok === false
-        ? 'Ошибка последнего запуска'
-        : 'Крон работает';
+        ? t('system.cron.lastError')
+        : t('system.cron.working');
 
   const baseUrl = (
     appUrl || (typeof window !== 'undefined' ? window.location.origin : '')
@@ -38,11 +40,11 @@ export default function CronCard({ initialCron, serverNow, appUrl }) {
 
   return (
     <Card
-      title="⏰ Cron"
-      subtitle="Автозапуск рекламных постов по расписанию и их автоудаления через внешний cron (cron-job.org). Без него расписание не отправляется, а кнопка «Отправить сейчас» в разделе «Реклама» работает всегда."
+      title={t('system.cron.title')}
+      subtitle={t('system.cron.subtitle')}
       actions={
         <button type="button" className="btn btn-ghost btn-sm" onClick={refreshCron} disabled={cronBusy}>
-          {cronBusy ? 'Обновление…' : '↻ Обновить'}
+          {cronBusy ? t('common.refreshing') : t('common.refresh')}
         </button>
       }
     >
@@ -51,50 +53,58 @@ export default function CronCard({ initialCron, serverNow, appUrl }) {
           <span className={`pill pill-${cronTone}`}>{cronLabel}</span>
           {cronInfo?.at ? (
             <span className="status-note">
-              Последний отстук: <b>{formatDateTime(cronInfo.at)}</b> ·{' '}
-              <b>{formatAgo(cronElapsed)}</b>
+              {t('system.cron.lastBeat')} <b>{formatDateTime(cronInfo.at, locale)}</b> ·{' '}
+              <b>{formatAgo(cronElapsed, locale)}</b>
             </span>
           ) : (
-            <span className="status-note">
-              После первого запуска задания в cron-job.org здесь появится время последнего отстука.
-            </span>
+            <span className="status-note">{t('system.cron.firstRunHint')}</span>
           )}
         </div>
         {cronInfo?.at ? (
           <div className="field-hint">
-            Запусков: {Number(cronInfo.runs) || 0} · отправлено постов:{' '}
-            {Number(cronInfo.sent) || 0} · ошибок: {Number(cronInfo.failed) || 0} · удалено по
-            автоудалению: {Number(cronInfo.deleted) || 0}
-            {cronInfo.locked ? ' · один запуск пересекался с другим (пропущен)' : ''}
-            {Number(cronInfo.skipped) > 0 ? ` · пропущено дублей: ${Number(cronInfo.skipped)}` : ''}
-            {Number(cronInfo.recovered) > 0 ? ` · восстановлено результатов: ${Number(cronInfo.recovered)}` : ''}
-            {Number(cronInfo.recoveredTotal) > 0 ? ` · всего восстановлено: ${Number(cronInfo.recoveredTotal)}` : ''}
-            {Number(cronInfo.skippedTotal) > 0 ? ` · всего пропущено дублей: ${Number(cronInfo.skippedTotal)}` : ''}
+            {t('system.cron.stats.runs', { n: Number(cronInfo.runs) || 0 })} ·{' '}
+            {t('system.cron.stats.sent', { n: Number(cronInfo.sent) || 0 })} ·{' '}
+            {t('system.cron.stats.failed', { n: Number(cronInfo.failed) || 0 })} ·{' '}
+            {t('system.cron.stats.deleted', { n: Number(cronInfo.deleted) || 0 })}
+            {cronInfo.locked ? ` · ${t('system.cron.locked')}` : ''}
+            {Number(cronInfo.skipped) > 0
+              ? ` · ${t('system.cron.skipped', { n: Number(cronInfo.skipped) })}`
+              : ''}
+            {Number(cronInfo.recovered) > 0
+              ? ` · ${t('system.cron.recovered', { n: Number(cronInfo.recovered) })}`
+              : ''}
+            {Number(cronInfo.recoveredTotal) > 0
+              ? ` · ${t('system.cron.recoveredTotal', { n: Number(cronInfo.recoveredTotal) })}`
+              : ''}
+            {Number(cronInfo.skippedTotal) > 0
+              ? ` · ${t('system.cron.skippedTotal', { n: Number(cronInfo.skippedTotal) })}`
+              : ''}
           </div>
         ) : null}
-        {cronInfo?.error ? <div className="ad-error">Ошибка: {cronInfo.error}</div> : null}
-        {cronInfo?.alert ? <div className="alert alert-warn">{cronInfo.alert}</div> : null}
-        {cronError ? <div className="alert alert-warn">{cronError}</div> : null}
-        {cronStale ? (
+        {cronInfo?.error ? (
+          <div className="ad-error">{t('system.cron.error', { error: cronInfo.error })}</div>
+        ) : null}
+        {cronInfo?.alert ? (
           <div className="alert alert-warn">
-            Крон не отстучался дольше 2,5 минут. Проверьте, что задание в cron-job.org включено,
-            интервал — 1 минута, а секрет в URL совпадает с сохранённым в панели.
+            {Number(cronInfo.consecutiveSkipped) > 0
+              ? t('api.ads.duplicateSkippedAlert', { n: Number(cronInfo.consecutiveSkipped) })
+              : cronInfo.alert}
           </div>
         ) : null}
+        {cronError ? <div className="alert alert-warn">{cronError}</div> : null}
+        {cronStale ? <div className="alert alert-warn">{t('system.cron.stale')}</div> : null}
       </div>
       <div className="field">
-        <div className="field-label">URL для cron (cron-job.org, каждую минуту)</div>
+        <div className="field-label">{t('system.cron.urlLabel')}</div>
         <div className="code-row">
-          <code>{cronUrl}?secret=ВАШ_СЕКРЕТ</code>
+          <code>{cronUrl}?secret={t('system.cron.secretPlaceholder')}</code>
           <button type="button" className="btn btn-ghost btn-sm" onClick={copyCronUrl}>
-            {copiedCron ? 'Скопировано ✓' : 'Копировать URL'}
+            {copiedCron ? t('common.copied') : t('system.cron.copyUrl')}
           </button>
         </div>
         <div className="field-hint">
-          Вместо <code>ВАШ_СЕКРЕТ</code> подставьте значение поля «Секрет настройки и cron» выше
-          (если оно не задано — используется секрет вебхука). В cron-job.org создайте задание: URL
-          выше, интервал «каждую минуту», метод GET. Эндпоинт вернёт JSON вида{' '}
-          <code>{'{'}"ok":true,"sent":0,"deleted":0{'}'}</code>.
+          {t('system.cron.urlHint.1')} <code>{t('system.cron.secretPlaceholder')}</code>{' '}
+          {t('system.cron.urlHint.2')} <code>{'{"ok":true,"sent":0,"deleted":0}'}</code>.
         </div>
       </div>
     </Card>

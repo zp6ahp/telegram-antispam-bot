@@ -1,8 +1,11 @@
 'use client';
 
 import { useState } from 'react';
+import LanguageSwitcher from './i18n/LanguageSwitcher';
+import { useI18n } from './i18n/I18nProvider';
 
 export default function LoginScreen({ onLoggedIn, notice }) {
+  const { t } = useI18n();
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
@@ -19,12 +22,12 @@ export default function LoginScreen({ onLoggedIn, notice }) {
       });
       const data = await res.json().catch(() => ({}));
       if (!res.ok || !data.ok) {
-        setError(data.error || 'Не удалось войти.');
+        setError(data.error || t('login.failed'));
         return;
       }
       onLoggedIn?.();
     } catch {
-      setError('Ошибка сети. Попробуйте ещё раз.');
+      setError(t('common.networkError'));
     } finally {
       setBusy(false);
     }
@@ -33,15 +36,16 @@ export default function LoginScreen({ onLoggedIn, notice }) {
   return (
     <main className="login-page">
       <div className="login-card">
+        <LanguageSwitcher className="login-lang" />
         <div className="login-logo">🛡️</div>
         <h1 className="login-title">AntiSpam Bot</h1>
-        <p className="login-sub">Панель управления Telegram-ботом-модератором</p>
+        <p className="login-sub">{t('login.subtitle')}</p>
 
         {notice && <div className="alert alert-warn">{notice}</div>}
 
         <form onSubmit={submit} className="login-form">
           <label className="field-label" htmlFor="login-password">
-            Пароль администратора
+            {t('login.passwordLabel')}
           </label>
           <input
             id="login-password"
@@ -55,20 +59,16 @@ export default function LoginScreen({ onLoggedIn, notice }) {
           />
           {error && <div className="alert alert-error">{error}</div>}
           <button className="btn btn-primary btn-block" type="submit" disabled={busy || !password}>
-            {busy ? 'Вход…' : 'Войти'}
+            {busy ? t('login.signingIn') : t('login.signIn')}
           </button>
         </form>
 
         <div className="login-tip">
-          💡 Открыть панель без пароля можно из Telegram: отправьте <code>/admin</code> боту в личном
-          чате и нажмите кнопку «Открыть панель». Администраторы чатов сначала получают доступ через
-          команду <code>/settings</code> в группе.
+          {t('login.tip.1')} <code>/admin</code> {t('login.tip.2')} «{t('login.tip.openPanel')}».{' '}
+          {t('login.tip.3')} <code>/settings</code> {t('login.tip.group')}
         </div>
 
-        <div className="mobile-hint">
-          📱 На смартфоне панель можно установить как приложение: в Chrome — меню ⋮ →
-          «Установить приложение», в Safari на iPhone — «Поделиться» → «На экран „Домой“».
-        </div>
+        <div className="mobile-hint">{t('mobile.hint')}</div>
       </div>
     </main>
   );

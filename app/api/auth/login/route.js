@@ -3,6 +3,7 @@ import { checkPassword, makeSession, serializeSessionCookie, publicUser } from '
 import { getConfig } from '@/lib/runtime-config';
 import { NO_STORE, readJsonBody } from '@/lib/http';
 import { getClientIp, getRateLimit, hitRateLimit, clearRateLimit } from '@/lib/rate-limit';
+import { resolveRequestLocale, t } from '@/lib/i18n';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -11,6 +12,7 @@ const MAX_FAILS = 10;
 const FAIL_WINDOW_SEC = 600;
 
 export async function POST(req) {
+  const locale = resolveRequestLocale(req);
   const config = await getConfig();
   const passwordConfigured = config.adminPasswordSet || config.envAdminPasswordSet;
   if (!passwordConfigured) {
@@ -19,8 +21,8 @@ export async function POST(req) {
       {
         ok: false,
         error: viaTelegram
-          ? 'Вход по паролю не настроен. Откройте панель через Telegram: /admin в личном чате с ботом.'
-          : 'Вход по паролю не настроен. Выполните первичную настройку панели.',
+          ? t(locale, 'api.auth.passwordLoginNotConfiguredTelegram')
+          : t(locale, 'api.auth.passwordLoginNotConfiguredSetup'),
       },
       { status: 503, headers: NO_STORE }
     );
@@ -29,7 +31,7 @@ export async function POST(req) {
   const failKey = `loginfail:${getClientIp(req)}`;
   if ((await getRateLimit(failKey)) >= MAX_FAILS) {
     return NextResponse.json(
-      { ok: false, error: 'Слишком много неудачных попыток входа. Попробуйте через 10 минут.' },
+      { ok: false, error: t(locale, 'api.auth.tooManyFails') },
       { status: 429, headers: NO_STORE }
     );
   }
@@ -38,14 +40,17 @@ export async function POST(req) {
 
   if (!(await checkPassword(body?.password || ''))) {
     await hitRateLimit(failKey, FAIL_WINDOW_SEC);
-    return NextResponse.json({ ok: false, error: 'Неверный пароль.' }, { status: 401, headers: NO_STORE });
+    return NextResponse.json(
+      { ok: false, error: t(locale, 'api.auth.wrongPassword') },
+      { status: 401, headers: NO_STORE }
+    );
   }
 
   await clearRateLimit(failKey);
 
   const session = makeSession({
     uid: 0,
-    name: 'Администратор',
+    name: t(locale, 'api.roleAdmin'),
     via: 'password',
     authVersion: config.authVersion,
   });

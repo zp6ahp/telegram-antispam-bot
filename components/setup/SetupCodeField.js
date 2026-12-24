@@ -1,11 +1,14 @@
 'use client';
 
+import { useI18n } from '../i18n/I18nProvider';
+
 /** Поле кода первого входа. */
 export default function SetupCodeField({ value, onChange }) {
+  const { t } = useI18n();
   return (
     <>
       <label className="field-label" htmlFor="setup-code">
-        Код первого входа
+        {t('setup.code.label')}
       </label>
       <input
         id="setup-code"
@@ -17,9 +20,10 @@ export default function SetupCodeField({ value, onChange }) {
         autoComplete="off"
       />
       <div className="field-hint">
-        Локально по умолчанию — <code>2468</code>; в production требуется{' '}
-        <code>FIRST_RUN_PASSWORD</code> или <code>SETUP_SECRET</code>. Код действует только до
-        завершения первичной настройки.
+        {t('setup.code.hint.1')} <code>2468</code>
+        {t('setup.code.hint.2')} <code>FIRST_RUN_PASSWORD</code> {t('setup.code.hint.or')}{' '}
+        <code>SETUP_SECRET</code>
+        {t('setup.code.hint.3')}
       </div>
     </>
   );

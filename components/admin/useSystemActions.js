@@ -3,9 +3,11 @@
 import { useRef, useState } from 'react';
 import { fetchSystem, putSystem, applyWebhookRequest } from './systemApi';
 import { makeSysDraft, hasSystemDraftEdits, buildSystemPayload } from './systemDraft';
+import { useI18n } from '../i18n/I18nProvider';
 
 /** API-действия системных настроек: загрузка, обновление, сохранение, вебхук. */
 export default function useSystemActions({ system, sysDraft, setSystem, setSysDraft, showToast }) {
+  const { t } = useI18n();
   const [webhookBusy, setWebhookBusy] = useState(false);
   const systemRef = useRef(system);
   systemRef.current = system;
@@ -27,11 +29,11 @@ export default function useSystemActions({ system, sysDraft, setSystem, setSysDr
   async function refreshSystem() {
     const result = await fetchSystem();
     if (!result.ok) {
-      if (result.network) showToast('Ошибка сети при обновлении статуса', 'error');
+      if (result.network) showToast(t('toast.systemRefreshNetwork'), 'error');
       else if (result.status === 401 || result.status === 403) {
-        showToast(result.data.error || 'Доступ к настройкам бота потерян', 'error');
+        showToast(result.data.error || t('toast.systemAccessLost'), 'error');
       } else {
-        showToast(result.data.error || 'Не удалось обновить статус', 'error');
+        showToast(result.data.error || t('toast.systemRefreshFailed'), 'error');
       }
       return;
     }
@@ -53,8 +55,8 @@ export default function useSystemActions({ system, sysDraft, setSystem, setSysDr
       return {
         ok: false,
         error: result.network
-          ? 'Ошибка сети при сохранении настроек бота'
-          : result.data.error || 'Не удалось сохранить настройки бота',
+          ? t('toast.systemSaveNetwork')
+          : result.data.error || t('toast.systemSaveFailed'),
       };
     }
     setSystem((prev) => ({ ...(prev || {}), ...result.data.system }));
@@ -68,9 +70,9 @@ export default function useSystemActions({ system, sysDraft, setSystem, setSysDr
     try {
       const result = await applyWebhookRequest();
       if (result.data.system) setSystem((prev) => ({ ...(prev || {}), ...result.data.system }));
-      if (result.ok) showToast('Вебхук применён');
-      else if (result.network) showToast('Ошибка сети при применении вебхука', 'error');
-      else showToast(result.data.error || 'Не удалось применить вебхук', 'error');
+      if (result.ok) showToast(t('toast.webhookApplied'));
+      else if (result.network) showToast(t('toast.webhookNetwork'), 'error');
+      else showToast(result.data.error || t('toast.webhookFailed'), 'error');
     } finally {
       setWebhookBusy(false);
     }

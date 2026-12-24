@@ -1,5 +1,8 @@
 'use client';
 
+import LanguageSwitcher from '../i18n/LanguageSwitcher';
+import { useI18n } from '../i18n/I18nProvider';
+
 export default function Topbar({
   activeTab,
   onSystemTab,
@@ -16,6 +19,7 @@ export default function Topbar({
   onSave,
   onOverview,
 }) {
+  const { t } = useI18n();
   return (
     <header className="topbar">
       <div className="topbar-left">
@@ -23,14 +27,14 @@ export default function Topbar({
           type="button"
           className="btn btn-ghost icon-btn mobile-menu"
           onClick={onOpenSidebar}
-          aria-label="Открыть список чатов"
+          aria-label={t('topbar.openChats')}
         >
           ☰
         </button>
         {onSystemTab ? (
           <div className="page-heading">
-            <h1 className="page-title">Настройки бота</h1>
-            <div className="page-sub">Токен, секреты, доступ и вебхук</div>
+            <h1 className="page-title">{t('topbar.systemTitle')}</h1>
+            <div className="page-sub">{t('topbar.systemSubtitle')}</div>
           </div>
         ) : chatData && !noChats ? (
           <div className="page-heading">
@@ -38,27 +42,28 @@ export default function Topbar({
             <div className="page-sub">
               ID: <code>{chatData.info.id}</code>
               {chatData.info.username ? ` · @${chatData.info.username}` : ''} ·{' '}
-              {chatData.info.active ? 'бот в чате' : 'бот не в чате'}
+              {chatData.info.active ? t('topbar.botInChat') : t('topbar.botNotInChat')}
             </div>
           </div>
         ) : (
           <div className="page-heading">
-            <h1 className="page-title">Панель управления</h1>
-            <div className="page-sub">Выберите чат в списке слева</div>
+            <h1 className="page-title">{t('topbar.title')}</h1>
+            <div className="page-sub">{t('topbar.subtitle')}</div>
           </div>
         )}
       </div>
       <div className="topbar-actions">
+        <LanguageSwitcher />
         {chatData && chatData.info.active === false && user?.global && (
           <button
             type="button"
             className="btn btn-ghost btn-danger-ghost"
             onClick={onRemoveInactive}
           >
-            Удалить из списка
+            {t('topbar.removeInactive')}
           </button>
         )}
-        {dirty && <span className="unsaved">● не сохранено</span>}
+        {dirty && <span className="unsaved">{t('topbar.unsaved')}</span>}
         {showChatChrome && (
           <>
             <button
@@ -67,7 +72,7 @@ export default function Topbar({
               onClick={onReset}
               disabled={!dirty || saving}
             >
-              Сбросить
+              {t('topbar.reset')}
             </button>
             <button
               type="button"
@@ -75,7 +80,7 @@ export default function Topbar({
               onClick={onSave}
               disabled={!dirty || saving}
             >
-              {saving ? 'Сохранение…' : 'Сохранить'}
+              {saving ? t('topbar.saving') : t('topbar.save')}
             </button>
           </>
         )}
@@ -90,7 +95,7 @@ export default function Topbar({
           <span className="tab-icon" aria-hidden="true">
             📊
           </span>
-          Обзор
+          {t('nav.overview')}
         </button>
       )}
     </header>

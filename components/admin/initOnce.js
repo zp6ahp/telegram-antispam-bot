@@ -1,3 +1,5 @@
+import { DEFAULT_LOCALE, t as translate } from '@/lib/i18n';
+
 let initPromise = null;
 
 /** Сбрасывает кэш инициализации (используется в тестах). */
@@ -5,8 +7,9 @@ export function resetInitOnce() {
   initPromise = null;
 }
 
-export function initOnce() {
+export function initOnce(t) {
   if (initPromise) return initPromise;
+  const tr = typeof t === 'function' ? t : (key) => translate(DEFAULT_LOCALE, key);
   initPromise = (async () => {
     let authError = '';
     let preferredChat = null;
@@ -32,14 +35,14 @@ export function initOnce() {
           });
           if (!res.ok) {
             const data = await res.json().catch(() => ({}));
-            authError = data.error || 'Не удалось войти через Telegram.';
+            authError = data.error || tr('toast.telegramLoginFailed');
           }
         } catch {
-          authError = 'Ошибка сети при входе через Telegram.';
+          authError = tr('toast.telegramLoginNetwork');
         }
       }
     } catch {
-      authError = 'Не удалось инициализировать панель.';
+      authError = tr('toast.initFailed');
     }
     return { authError, preferredChat };
   })();

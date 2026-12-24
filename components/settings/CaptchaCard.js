@@ -1,43 +1,44 @@
 'use client';
 
 import { Card, Toggle, Field, NumberInput, Select } from '../ui';
-import { opts } from './shared';
-import { CAPTCHA_MODES, CAPTCHA_MODES_RU, CAPTCHA_FAIL_ACTIONS, CAPTCHA_FAIL_ACTIONS_RU } from '@/lib/settings';
+import { useOptions } from './shared';
+import { CAPTCHA_MODES, CAPTCHA_FAIL_ACTIONS } from '@/lib/settings';
+import { useI18n } from '../i18n/I18nProvider';
 
 export default function CaptchaCard({ draft, setField }) {
+  const { t } = useI18n();
+  const modeOptions = useOptions(CAPTCHA_MODES, 'captchaMode');
+  const failOptions = useOptions(CAPTCHA_FAIL_ACTIONS, 'captchaFail');
   return (
-    <Card
-      title="🤖 Капча"
-      subtitle="Новичок не сможет писать в чат, пока не подтвердит, что он человек. Если не пройдёт проверку — бот применит выбранное действие."
-    >
+    <Card title={t('settings.captcha.title')} subtitle={t('settings.captcha.subtitle')}>
       <Toggle
-        label="Капча включена"
-        hint="Требуются права администратора: ограничение участников и удаление сообщений"
+        label={t('settings.captcha.enabled')}
+        hint={t('settings.captcha.enabled.hint')}
         checked={draft.captcha.enabled}
         onChange={(v) => setField('captcha.enabled', v)}
       />
       <div className="form-grid">
-        <Field label="Тип проверки">
+        <Field label={t('settings.captcha.mode.label')}>
           <Select
             value={draft.captcha.mode}
             onChange={(v) => setField('captcha.mode', v)}
-            options={opts(CAPTCHA_MODES, CAPTCHA_MODES_RU)}
+            options={modeOptions}
           />
         </Field>
-        <Field label="Время на прохождение" hint="От 35 секунд до 1 часа">
+        <Field label={t('settings.captcha.timeout.label')} hint={t('settings.captcha.timeout.hint')}>
           <NumberInput
             value={draft.captcha.timeoutSec}
             min={35}
             max={3600}
-            suffix="сек"
+            suffix={t('unit.sec')}
             onChange={(v) => setField('captcha.timeoutSec', v)}
           />
         </Field>
-        <Field label="Если капча не пройдена">
+        <Field label={t('settings.captcha.failAction.label')}>
           <Select
             value={draft.captcha.failAction}
             onChange={(v) => setField('captcha.failAction', v)}
-            options={opts(CAPTCHA_FAIL_ACTIONS, CAPTCHA_FAIL_ACTIONS_RU)}
+            options={failOptions}
           />
         </Field>
       </div>

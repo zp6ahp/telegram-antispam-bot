@@ -1,21 +1,27 @@
 'use client';
 
 import { Field, Select, NumberInput } from '../ui';
-import { WEEKDAYS, SCHEDULE_OPTIONS } from './adsFormat';
+import { getWeekdays, getScheduleOptions } from './adsFormat';
+import { useI18n } from '../i18n/I18nProvider';
 
 /** Поля расписания рекламного поста (тип, дата/время, интервал). */
 export default function ScheduleFields({ draft, setDraftField }) {
+  const { t, locale } = useI18n();
+  const scheduleOptions = getScheduleOptions(locale);
   return (
     <>
-      <Field label="Тип расписания">
+      <Field label={t('ads.schedule.type.label')}>
         <Select
           value={draft.schedType}
           onChange={(v) => setDraftField('schedType', v)}
-          options={SCHEDULE_OPTIONS}
+          options={scheduleOptions}
         />
       </Field>
       {draft.schedType === 'once' && (
-        <Field label="Дата и время отправки" hint={`По вашему времени (${draft.timezone})`}>
+        <Field
+          label={t('ads.schedule.dateTime.label')}
+          hint={t('ads.schedule.dateTime.hint', { tz: draft.timezone })}
+        >
           <input
             className="input"
             type="datetime-local"
@@ -25,7 +31,10 @@ export default function ScheduleFields({ draft, setDraftField }) {
         </Field>
       )}
       {(draft.schedType === 'daily' || draft.schedType === 'weekly') && (
-        <Field label="Время отправки" hint={`Часовой пояс: ${draft.timezone}`}>
+        <Field
+          label={t('ads.schedule.time.label')}
+          hint={t('ads.schedule.time.hint', { tz: draft.timezone })}
+        >
           <input
             className="input"
             type="time"
@@ -35,12 +44,12 @@ export default function ScheduleFields({ draft, setDraftField }) {
         </Field>
       )}
       {draft.schedType === 'interval' && (
-        <Field label="Интервал между отправками" hint="От 1 до 168 часов; отсчёт от момента сохранения">
+        <Field label={t('ads.schedule.interval.label')} hint={t('ads.schedule.interval.hint')}>
           <NumberInput
             value={draft.schedInterval}
             min={1}
             max={168}
-            suffix="ч."
+            suffix={t('unit.hour')}
             onChange={(v) => setDraftField('schedInterval', v)}
           />
         </Field>
@@ -51,7 +60,9 @@ export default function ScheduleFields({ draft, setDraftField }) {
 
 /** Выбор дней недели для weekly-расписания. */
 export function ScheduleDaysField({ draft, setDraftField }) {
+  const { t, locale } = useI18n();
   if (draft.schedType !== 'weekly') return null;
+  const weekdays = getWeekdays(locale);
   const toggleDay = (day) => {
     setDraftField(
       'schedDays',
@@ -61,9 +72,9 @@ export function ScheduleDaysField({ draft, setDraftField }) {
     );
   };
   return (
-    <Field label="Дни недели">
+    <Field label={t('ads.schedule.days.label')}>
       <div className="day-picker">
-        {WEEKDAYS.map((d) => (
+        {weekdays.map((d) => (
           <button
             key={d.v}
             type="button"

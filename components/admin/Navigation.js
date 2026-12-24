@@ -1,8 +1,11 @@
 'use client';
 
+import { useI18n } from '../i18n/I18nProvider';
+
 export function GroupNav({ groups, activeGroup, onOpen }) {
+  const { t } = useI18n();
   return (
-    <nav className="group-nav" aria-label="Разделы">
+    <nav className="group-nav" aria-label={t('nav.groups.aria')}>
       {groups.map((g) => (
         <button
           key={g.id}
@@ -22,17 +25,18 @@ export function GroupNav({ groups, activeGroup, onOpen }) {
 }
 
 export function SectionNav({ tabs, activeTab, onSelect }) {
+  const { t } = useI18n();
   return (
-    <nav className="section-nav" aria-label="Подразделы">
-      {tabs.map((t) => (
+    <nav className="section-nav" aria-label={t('nav.sections.aria')}>
+      {tabs.map((tab) => (
         <button
-          key={t.id}
+          key={tab.id}
           type="button"
-          className={`section-btn ${activeTab === t.id ? 'active' : ''}`}
-          onClick={() => onSelect(t.id)}
-          aria-current={activeTab === t.id ? 'page' : undefined}
+          className={`section-btn ${activeTab === tab.id ? 'active' : ''}`}
+          onClick={() => onSelect(tab.id)}
+          aria-current={activeTab === tab.id ? 'page' : undefined}
         >
-          <span>{t.label}</span>
+          <span>{tab.label}</span>
         </button>
       ))}
     </nav>

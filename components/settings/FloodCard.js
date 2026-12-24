@@ -2,47 +2,46 @@
 
 import { Card, Toggle, Field, NumberInput } from '../ui';
 import { ActionSelect } from './shared';
+import { useI18n } from '../i18n/I18nProvider';
 
 export default function FloodCard({ draft, setField }) {
+  const { t } = useI18n();
   return (
-    <Card
-      title="🌊 Флуд"
-      subtitle="Срабатывает, когда пользователь отправляет слишком много сообщений за короткое время."
-    >
+    <Card title={t('settings.flood.title')} subtitle={t('settings.flood.subtitle')}>
       <Toggle
-        label="Фильтр флуда включён"
+        label={t('settings.flood.enabled')}
         checked={draft.flood.enabled}
         onChange={(v) => setField('flood.enabled', v)}
       />
       <div className="form-grid">
-        <Field label="Количество сообщений" hint="Сколько сообщений за окно считаются флудом">
+        <Field label={t('settings.flood.count.label')} hint={t('settings.flood.count.hint')}>
           <NumberInput
             value={draft.flood.count}
             min={2}
             max={100}
-            suffix="шт."
+            suffix={t('unit.pieces')}
             onChange={(v) => setField('flood.count', v)}
           />
         </Field>
-        <Field label="Окно времени" hint="Промежуток, в котором считаются сообщения">
+        <Field label={t('settings.flood.window.label')} hint={t('settings.flood.window.hint')}>
           <NumberInput
             value={draft.flood.windowSec}
             min={1}
             max={300}
-            suffix="сек"
+            suffix={t('unit.sec')}
             onChange={(v) => setField('flood.windowSec', v)}
           />
         </Field>
-        <Field label="Действие при нарушении">
+        <Field label={t('settings.action.label')}>
           <ActionSelect value={draft.flood.action} onChange={(v) => setField('flood.action', v)} />
         </Field>
         {draft.flood.action === 'mute' && (
-          <Field label="Длительность мута" hint="В минутах">
+          <Field label={t('settings.muteDuration.label')} hint={t('settings.muteDuration.hint')}>
             <NumberInput
               value={draft.flood.muteMinutes}
               min={1}
               max={525600}
-              suffix="мин"
+              suffix={t('unit.min')}
               onChange={(v) => setField('flood.muteMinutes', v)}
             />
           </Field>

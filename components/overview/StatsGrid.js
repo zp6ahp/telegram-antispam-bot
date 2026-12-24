@@ -1,6 +1,7 @@
 'use client';
 
 import { Card, StatCard } from '../ui';
+import { useI18n } from '../i18n/I18nProvider';
 
 function lastDays(n) {
   const out = [];
@@ -12,6 +13,7 @@ function lastDays(n) {
 
 /** Карточки статистики и график активности за 7 дней. */
 export default function StatsGrid({ chatData, onTab }) {
+  const { t } = useI18n();
   const stats = chatData.stats || {};
   const daily = stats.daily || {};
   const series = lastDays(7).map((key) => ({
@@ -25,21 +27,21 @@ export default function StatsGrid({ chatData, onTab }) {
   return (
     <>
       <div className="stats-grid">
-        <StatCard icon="📨" label="Сообщений проверено" value={stats.messages} />
-        <StatCard icon="🧹" label="Нарушений / удалено" value={stats.spam} tone="danger" />
-        <StatCard icon="⚠️" label="Предупреждений выдано" value={stats.warns} tone="warn" />
-        <StatCard icon="🔨" label="Наказаний применено" value={stats.punishments} tone="warn" />
-        <StatCard icon="✅" label="Капча пройдена" value={stats.captchaPass} tone="ok" />
-        <StatCard icon="⛔" label="Капча провалена" value={stats.captchaFail} tone="danger" />
+        <StatCard icon="📨" label={t('stats.messages')} value={stats.messages} />
+        <StatCard icon="🧹" label={t('stats.spam')} value={stats.spam} tone="danger" />
+        <StatCard icon="⚠️" label={t('stats.warns')} value={stats.warns} tone="warn" />
+        <StatCard icon="🔨" label={t('stats.punishments')} value={stats.punishments} tone="warn" />
+        <StatCard icon="✅" label={t('stats.captchaPass')} value={stats.captchaPass} tone="ok" />
+        <StatCard icon="⛔" label={t('stats.captchaFail')} value={stats.captchaFail} tone="danger" />
       </div>
 
       <div className="overview-grid">
         <Card
-          title="Активность за 7 дней"
-          subtitle="Синие столбцы — проверенные сообщения, красные — нарушения"
+          title={t('stats.activity.title')}
+          subtitle={t('stats.activity.subtitle')}
           actions={
             <button className="btn btn-ghost btn-sm" onClick={() => onTab('logs')}>
-              Журнал →
+              {t('stats.activity.log')}
             </button>
           }
         >
@@ -52,14 +54,14 @@ export default function StatsGrid({ chatData, onTab }) {
                     style={{
                       height: `${s.messages ? Math.max(6, Math.round((s.messages / max) * 100)) : 2}%`,
                     }}
-                    title={`${s.messages} сообщений`}
+                    title={t('stats.chart.messages', { n: s.messages })}
                   />
                   <div
                     className="chart-bar bar-spam"
                     style={{
                       height: `${s.spam ? Math.max(8, Math.round((s.spam / max) * 100)) : 2}%`,
                     }}
-                    title={`${s.spam} нарушений`}
+                    title={t('stats.chart.spam', { n: s.spam })}
                   />
                 </div>
                 <div className="chart-label">{s.label}</div>

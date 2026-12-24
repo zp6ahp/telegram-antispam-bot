@@ -2,39 +2,41 @@
 
 import { Card, Toggle, Field, NumberInput } from '../ui';
 import { ActionSelect } from './shared';
+import { useI18n } from '../i18n/I18nProvider';
 
 export default function SandboxCard({ draft, setField }) {
+  const { t } = useI18n();
   return (
-    <Card
-      title="🧪 Песочница для новичков"
-      subtitle="Новый участник (после капчи или входа) считается непроверенным, пока не отправит N сообщений, прошедших усиленные проверки. После этого становится доверенным и проверяется только обычными фильтрами."
-    >
+    <Card title={t('settings.sandbox.title')} subtitle={t('settings.sandbox.subtitle')}>
       <Toggle
-        label="Песочница включена"
-        hint="Затрагивает только новых участников, вступивших после включения; старые участники не ограничиваются"
+        label={t('settings.sandbox.enabled')}
+        hint={t('settings.sandbox.enabled.hint')}
         checked={draft.sandbox.enabled}
         onChange={(v) => setField('sandbox.enabled', v)}
       />
       <div className="form-grid">
-        <Field label="Сообщений для включения доверия" hint="Сколько нормальных сообщений переводит новичка в доверенные">
+        <Field
+          label={t('settings.sandbox.messagesToTrust.label')}
+          hint={t('settings.sandbox.messagesToTrust.hint')}
+        >
           <NumberInput
             value={draft.sandbox.messagesToTrust}
             min={1}
             max={50}
-            suffix="шт."
+            suffix={t('unit.pieces')}
             onChange={(v) => setField('sandbox.messagesToTrust', v)}
           />
         </Field>
-        <Field label="Максимальная длина сообщения" hint="Символов текста или подписи к медиа">
+        <Field label={t('settings.sandbox.maxLen.label')} hint={t('settings.sandbox.maxLen.hint')}>
           <NumberInput
             value={draft.sandbox.maxMessageLength}
             min={50}
             max={4000}
-            suffix="симв."
+            suffix={t('unit.chars')}
             onChange={(v) => setField('sandbox.maxMessageLength', v)}
           />
         </Field>
-        <Field label="Действие при нарушении">
+        <Field label={t('settings.action.label')}>
           <ActionSelect
             value={draft.sandbox.action}
             onChange={(v) => setField('sandbox.action', v)}
@@ -43,32 +45,32 @@ export default function SandboxCard({ draft, setField }) {
       </div>
       <div className="stack-sm">
         <Toggle
-          label="Запретить ссылки на другие чаты и каналы"
-          hint="t.me/…, telegram.me/…, telegram.dog/…, tg://… — каналы, чаты, инвайты. Работает отдельно: блокирует такие ссылки, даже если общий запрет ссылок ниже выключен"
+          label={t('settings.sandbox.blockTelegramLinks.label')}
+          hint={t('settings.sandbox.blockTelegramLinks.hint')}
           checked={draft.sandbox.blockTelegramLinks}
           onChange={(v) => setField('sandbox.blockTelegramLinks', v)}
         />
         <Toggle
-          label="Запретить ссылки, @упоминания и премиум-эмодзи"
-          hint="Проверяются entities/caption_entities (url, text_link, mention, custom_emoji) и текст/подпись на ссылки и @username"
+          label={t('settings.sandbox.blockLinksMentions.label')}
+          hint={t('settings.sandbox.blockLinksMentions.hint')}
           checked={draft.sandbox.blockLinksMentions}
           onChange={(v) => setField('sandbox.blockLinksMentions', v)}
         />
         <Toggle
-          label="Запретить пересылки"
-          hint="Любая пересылка (из канала или другого чата) от новичка удаляется"
+          label={t('settings.sandbox.blockForwards.label')}
+          hint={t('settings.sandbox.blockForwards.hint')}
           checked={draft.sandbox.blockForwards}
           onChange={(v) => setField('sandbox.blockForwards', v)}
         />
         <Toggle
-          label="Запретить медиа-вложения"
-          hint="Голосовые, видеокружки, контакты, геолокация, места, опросы"
+          label={t('settings.sandbox.blockMedia.label')}
+          hint={t('settings.sandbox.blockMedia.hint')}
           checked={draft.sandbox.blockMedia}
           onChange={(v) => setField('sandbox.blockMedia', v)}
         />
         <Toggle
-          label="Проверять описание профиля (bio)"
-          hint="На первом сообщении новичка бот пытается получить bio (getChat): ссылка/@username вместе со стоп-словом считается нарушением. Если Telegram не отдал bio — проверка пропускается"
+          label={t('settings.sandbox.checkBio.label')}
+          hint={t('settings.sandbox.checkBio.hint')}
           checked={draft.sandbox.checkBio}
           onChange={(v) => setField('sandbox.checkBio', v)}
         />

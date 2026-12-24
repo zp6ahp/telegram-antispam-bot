@@ -1,5 +1,6 @@
 import Script from 'next/script';
 import PwaRegister from '@/components/PwaRegister';
+import I18nProvider from '@/components/i18n/I18nProvider';
 import './styles/base.css';
 import './styles/layout.css';
 import './styles/buttons.css';
@@ -21,9 +22,9 @@ import './styles/rules.css';
 import './styles/responsive.css';
 
 export const metadata = {
-  title: 'AntiSpam Bot — панель управления',
+  title: 'AntiSpam Bot — control panel',
   description:
-    'Веб-панель Telegram-бота-антиспама: фильтры ссылок и стоп-слов, антифлуд, капча для новичков, предупреждения и журнал действий.',
+    'Web control panel for a Telegram anti-spam bot: link and stop-word filters, anti-flood, newbie captcha, warnings, and action logs.',
   applicationName: 'AntiSpam Bot',
   manifest: '/manifest.webmanifest',
   appleWebApp: {
@@ -51,10 +52,10 @@ export const viewport = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="ru">
+    <html lang="en">
       <body>
         <Script src="https://telegram.org/js/telegram-web-app.js" strategy="beforeInteractive" />
-        {children}
+        <I18nProvider>{children}</I18nProvider>
         <PwaRegister />
       </body>
     </html>

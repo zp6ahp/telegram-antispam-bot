@@ -3,26 +3,31 @@ import { requireGlobalAdmin, parseChatId, NO_STORE } from '@/lib/api-auth';
 import { getApi } from '@/lib/telegram';
 import { sendAdNow } from '@/lib/ads';
 import { readJsonBody } from '@/lib/http';
+import { resolveRequestLocale, t } from '@/lib/i18n';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 /** Ручная отправка рекламного поста прямо сейчас (только глобальные админы). */
 export async function POST(req) {
-  const { error } = await requireGlobalAdmin(req, 'Рекламой могут управлять только глобальные администраторы бота.');
+  const locale = resolveRequestLocale(req);
+  const { error } = await requireGlobalAdmin(req, t(locale, 'api.adsGlobalOnly'));
   if (error) return error;
   const body = await readJsonBody(req);
   const chatId = parseChatId(body?.chatId);
   const id = String(body?.id || '').trim();
   if (!chatId || !id) {
-    return NextResponse.json({ ok: false, error: 'Не указан chatId или id поста.' }, { status: 400, headers: NO_STORE });
+    return NextResponse.json(
+      { ok: false, error: t(locale, 'api.chatOrPostIdRequired') },
+      { status: 400, headers: NO_STORE }
+    );
   }
   try {
     const api = await getApi();
-    const result = await sendAdNow(api, chatId, id, { force: body?.force === true });
+    const result = await sendAdNow(api, chatId, id, { force: body?.force === true, locale });
     if (!result.ok) {
       return NextResponse.json(
-        { ok: false, error: result.error || 'Не удалось отправить пост.', ad: result.ad },
+        { ok: false, error: result.error || t(locale, 'api.sendPostFailed'), ad: result.ad },
         { status: result.busy || result.pending ? 409 : 400, headers: NO_STORE }
       );
     }

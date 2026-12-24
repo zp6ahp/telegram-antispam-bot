@@ -1,17 +1,17 @@
 export const GROUPS = [
-  { id: 'main', icon: '⚙️', label: 'Основные' },
-  { id: 'antispam', icon: '🛡️', label: 'Антиспам' },
-  { id: 'ads', icon: '📣', label: 'Реклама', globalOnly: true },
+  { id: 'main', icon: '⚙️', labelKey: 'nav.group.main' },
+  { id: 'antispam', icon: '🛡️', labelKey: 'nav.group.antispam' },
+  { id: 'ads', icon: '📣', labelKey: 'nav.group.ads', globalOnly: true },
 ];
 
 export const TABS = [
-  { id: 'system', group: 'main', icon: '⚙️', label: 'Бот и доступ', globalOnly: true },
-  { id: 'rules', group: 'main', icon: '📜', label: 'Правила и приветствие' },
-  { id: 'logs', group: 'main', icon: '🗂️', label: 'Журнал' },
-  { id: 'text', group: 'antispam', icon: '🛑', label: 'СТОП' },
-  { id: 'newbies', group: 'antispam', icon: '🧪', label: 'Новички' },
-  { id: 'warnings', group: 'antispam', icon: '⚠️', label: 'Предупреждения' },
-  { id: 'ads', group: 'ads', icon: '📣', label: 'Посты и расписание', globalOnly: true },
+  { id: 'system', group: 'main', icon: '⚙️', labelKey: 'nav.tab.system', globalOnly: true },
+  { id: 'rules', group: 'main', icon: '📜', labelKey: 'nav.tab.rules' },
+  { id: 'logs', group: 'main', icon: '🗂️', labelKey: 'nav.tab.logs' },
+  { id: 'text', group: 'antispam', icon: '🛑', labelKey: 'nav.tab.text' },
+  { id: 'newbies', group: 'antispam', icon: '🧪', labelKey: 'nav.tab.newbies' },
+  { id: 'warnings', group: 'antispam', icon: '⚠️', labelKey: 'nav.tab.warnings' },
+  { id: 'ads', group: 'ads', icon: '📣', labelKey: 'nav.tab.ads', globalOnly: true },
 ];
 
 export const SETTINGS_TABS = ['rules', 'text', 'newbies', 'warnings'];
@@ -40,4 +40,3 @@ export function randomSecretHex() {
     .map((b) => b.toString(16).padStart(2, '0'))
     .join('');
 }
-

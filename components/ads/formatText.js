@@ -1,18 +1,31 @@
-export const FORMATS = [
-  { id: 'b', label: 'Ж', title: 'Жирный (нажмите ещё раз, чтобы убрать)', open: '<b>', close: '</b>', ph: 'жирный текст' },
-  { id: 'i', label: 'К', title: 'Курсив', open: '<i>', close: '</i>', ph: 'курсив' },
-  { id: 'u', label: 'Ч', title: 'Подчёркнутый', open: '<u>', close: '</u>', ph: 'подчёркнутый' },
-  { id: 's', label: 'З', title: 'Зачёркнутый', open: '<s>', close: '</s>', ph: 'зачёркнутый' },
-  { id: 'code', label: '</>', title: 'Моноширинный (code)', open: '<code>', close: '</code>', ph: 'код' },
-  { id: 'quote', label: '❝', title: 'Цитата', open: '<blockquote>', close: '</blockquote>', ph: 'цитата' },
+import { t, DEFAULT_LOCALE} from '../../lib/i18n/index.js';
+
+export const FORMAT_BASE = [
+  { id: 'b', open: '<b>', close: '</b>' },
+  { id: 'i', open: '<i>', close: '</i>' },
+  { id: 'u', open: '<u>', close: '</u>' },
+  { id: 's', open: '<s>', close: '</s>' },
+  { id: 'code', open: '<code>', close: '</code>' },
+  { id: 'quote', open: '<blockquote>', close: '</blockquote>' },
 ];
+
+export function getFormats(locale = DEFAULT_LOCALE) {
+  return FORMAT_BASE.map((base) => ({
+    ...base,
+    label: t(locale, `ads.format.${base.id}.label`),
+    title: t(locale, `ads.format.${base.id}.title`),
+    ph: t(locale, `ads.format.${base.id}.ph`),
+  }));
+}
+
+export const FORMATS = getFormats(DEFAULT_LOCALE);
 
 export function getFormatState({ value, start, end }) {
   const selected = value.slice(start, end);
   const before = value.slice(0, start);
   const after = value.slice(end);
   const next = {};
-  for (const f of FORMATS) {
+  for (const f of FORMAT_BASE) {
     const inSel =
       selected.startsWith(f.open) &&
       selected.endsWith(f.close) &&
@@ -56,7 +69,7 @@ export function applyFormatToValue({ value, start, end, fmt }) {
   return { nextValue, selStart, selEnd };
 }
 
-export function applyLinkToValue({ value, start, end, url }) {
+export function applyLinkToValue({ value, start, end, url, placeholder = null }) {
   const selected = value.slice(start, end);
   const before = value.slice(0, start);
   const after = value.slice(end);
@@ -79,7 +92,7 @@ export function applyLinkToValue({ value, start, end, url }) {
     };
   }
   const safeUrl = String(url).replace(/"/g, '&quot;');
-  const inner = selected || 'текст ссылки';
+  const inner = selected || placeholder || t(DEFAULT_LOCALE, 'ads.format.linkPlaceholder');
   const open = `<a href="${safeUrl}">`;
   const nextValue = before + open + inner + '</a>' + after;
   return {

@@ -6,14 +6,16 @@ import { buildSystemPatch, syncWebhookAfterSave } from '@/lib/system-service';
 import { getCronHeartbeat } from '@/lib/ads';
 import { getWebhookStatus } from '@/lib/webhook-setup';
 import { readJsonBody } from '@/lib/http';
+import { resolveRequestLocale, t } from '@/lib/i18n';
 
 /** Метаданные системы для панели (без секретов). */
 export async function handleSystemGet(req) {
+  const locale = resolveRequestLocale(req);
   const { error } = await requireGlobalAdmin(req);
   if (error) return error;
   try {
     const config = await getConfig();
-    const [webhook, cron] = await Promise.all([getWebhookStatus(), getCronHeartbeat()]);
+    const [webhook, cron] = await Promise.all([getWebhookStatus(locale), getCronHeartbeat()]);
     return NextResponse.json(
       { ok: true, system: { ...publicSystemInfo(config), webhook, cron, serverNow: Date.now() } },
       { headers: NO_STORE }
@@ -21,7 +23,7 @@ export async function handleSystemGet(req) {
   } catch (err) {
     console.error('[system] GET error:', err?.message || err);
     return NextResponse.json(
-      { ok: false, error: 'Не удалось прочитать настройки. Проверьте подключение хранилища.' },
+      { ok: false, error: t(locale, 'api.system.readFailed') },
       { status: 500, headers: NO_STORE }
     );
   }
@@ -29,31 +31,41 @@ export async function handleSystemGet(req) {
 
 /** Обновление системных настроек (секреты только принимаются, не возвращаются). */
 export async function handleSystemPut(req) {
+  const locale = resolveRequestLocale(req);
   const { error, session } = await requireGlobalAdmin(req, undefined, { fresh: true });
   if (error) return error;
 
   const body = await readJsonBody(req);
   if (!body || typeof body !== 'object') {
-    return NextResponse.json({ ok: false, error: 'Ожидается JSON.' }, { status: 400, headers: NO_STORE });
+    return NextResponse.json(
+      { ok: false, error: t(locale, 'api.expectedJson') },
+      { status: 400, headers: NO_STORE }
+    );
   }
 
-  const validated = await buildSystemPatch(body);
+  const validated = await buildSystemPatch(body, locale);
   if (!validated.ok) {
     return NextResponse.json({ ok: false, error: validated.error }, { status: 400, headers: NO_STORE });
   }
 
   let result;
   try {
-    result = await updateSystemConfig(validated.patch, { updatedBy: session.name || 'Администратор' });
+    result = await updateSystemConfig(validated.patch, {
+      updatedBy: session.name || t(locale, 'api.roleAdmin'),
+      locale,
+    });
   } catch (err) {
     console.error('[system] save error:', err?.message || err);
     return NextResponse.json(
-      { ok: false, error: 'Не удалось сохранить настройки. Проверьте подключение хранилища.' },
+      { ok: false, error: t(locale, 'api.system.saveFailed') },
       { status: 500, headers: NO_STORE }
     );
   }
   if (!result.ok) {
-    return NextResponse.json({ ok: false, error: result.error || 'Ошибка сохранения.' }, { status: 400, headers: NO_STORE });
+    return NextResponse.json(
+      { ok: false, error: result.error || t(locale, 'api.system.saveError') },
+      { status: 400, headers: NO_STORE }
+    );
   }
 
   let freshConfig;
@@ -61,13 +73,14 @@ export async function handleSystemPut(req) {
     freshConfig = await getConfig();
   } catch {
     return NextResponse.json(
-      { ok: false, error: 'Настройки сохранены, но не удалось перечитать конфигурацию.' },
+      { ok: false, error: t(locale, 'api.setup.savedRereadFailed') },
       { status: 500, headers: NO_STORE }
     );
   }
 
   const { webhookResult, webhook } = await syncWebhookAfterSave(freshConfig, {
     skipWebhook: body.skipWebhook === true,
+    locale,
   });
 
   const res = NextResponse.json(

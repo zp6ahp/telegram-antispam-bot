@@ -1,6 +1,9 @@
 'use client';
 
+import { useI18n } from '../i18n/I18nProvider';
+
 export default function AdminAlerts({ notices, onDismissNotices, chatData, user, accessWarning = false }) {
+  const { t } = useI18n();
   return (
     <>
       {notices.length > 0 && (
@@ -17,10 +20,7 @@ export default function AdminAlerts({ notices, onDismissNotices, chatData, user,
       {accessWarning && (
         <div className="page-alert">
           <div className="alert alert-warn">
-            <span>
-              ⚠️ Не удалось проверить права администратора в некоторых чатах (Telegram API временно
-              недоступен). Показаны чаты, где права уже были подтверждены; попробуйте обновить позже.
-            </span>
+            <span>{t('alerts.accessWarning')}</span>
           </div>
         </div>
       )}
@@ -29,11 +29,10 @@ export default function AdminAlerts({ notices, onDismissNotices, chatData, user,
         <div className="page-alert">
           <div className="alert alert-warn">
             <span>
-              ⚠️ Бот сейчас не находится в этом чате. Обычно так бывает после превращения группы в
-              супергруппу: у чата сменился ID, и актуальная запись — в списке слева (ID вида{' '}
-              <code>-100…</code>). Настройки, статистика и журнал уже перенесены в актуальный чат;
-              эту старую запись можно удалить
-              {user?.global ? ' кнопкой «Удалить из списка» вверху справа' : ''}.
+              {t('alerts.inactive.1')} <code>-100…</code>
+              {t('alerts.inactive.2')}
+              {user?.global ? t('alerts.inactive.3') : ''}
+              {t('alerts.inactive.end')}
             </span>
           </div>
         </div>

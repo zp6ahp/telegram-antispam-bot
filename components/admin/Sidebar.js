@@ -1,21 +1,24 @@
 'use client';
 
+import { useI18n } from '../i18n/I18nProvider';
+
 export default function Sidebar({ chats, activeChatId, onSelectChat, user, onLogout, open }) {
+  const { t } = useI18n();
   return (
     <aside className={`sidebar ${open ? 'open' : ''}`}>
       <div className="brand">
         <div className="brand-logo">🛡️</div>
         <div>
           <div className="brand-name">AntiSpam Bot</div>
-          <div className="brand-sub">панель управления</div>
+          <div className="brand-sub">{t('sidebar.subtitle')}</div>
         </div>
       </div>
 
       <div className="side-label">
-        Чаты <span className="side-count">{chats.length}</span>
+        {t('sidebar.chats')} <span className="side-count">{chats.length}</span>
       </div>
       <div className="chat-list">
-        {!chats.length && <div className="side-empty">Бот пока не добавлен ни в один чат.</div>}
+        {!chats.length && <div className="side-empty">{t('sidebar.empty')}</div>}
         {chats.map((c) => (
           <button
             key={c.id}
@@ -26,7 +29,7 @@ export default function Sidebar({ chats, activeChatId, onSelectChat, user, onLog
             <span className="chat-avatar">{c.type === 'channel' ? '📢' : '👥'}</span>
             <span className="chat-meta">
               <span className="chat-title">{c.title}</span>
-              <span className="chat-sub">{c.active ? `ID ${c.id}` : 'бот не в чате'}</span>
+              <span className="chat-sub">{c.active ? `ID ${c.id}` : t('sidebar.botNotInChat')}</span>
             </span>
             {!c.active && <span className="badge-off">off</span>}
           </button>
@@ -42,15 +45,15 @@ export default function Sidebar({ chats, activeChatId, onSelectChat, user, onLog
             <div className="user-name">{user?.name}</div>
             <div className="user-role">
               {user?.via === 'password'
-                ? 'Администратор (пароль)'
+                ? t('sidebar.role.password')
                 : user?.global
-                  ? 'Администратор бота'
-                  : 'Администратор чата'}
+                  ? t('sidebar.role.bot')
+                  : t('sidebar.role.chat')}
             </div>
           </div>
         </div>
         <button type="button" className="btn btn-ghost btn-sm" onClick={onLogout}>
-          Выйти
+          {t('sidebar.logout')}
         </button>
       </div>
     </aside>

@@ -1,29 +1,25 @@
 'use client';
 
 import { Card, Field, TextArea } from '../ui';
+import { useI18n } from '../i18n/I18nProvider';
 
 export default function AccessCard({ system, sysDraft, setSysField }) {
+  const { t } = useI18n();
   const pwd = system.password || {};
   const adminCount = system.adminIds?.length || 0;
   return (
-    <Card
-      title="👑 Доступ к панели"
-      subtitle="Кто может управлять ботом и как входить в веб-панель."
-    >
-      <Field
-        label="ID администраторов бота (ADMIN_IDS)"
-        hint="Числовые Telegram ID через запятую или с новой строки. Видят все чаты, могут менять эти настройки и открывать панель через /admin. Список из панели заменяет переменную окружения ADMIN_IDS. Свой ID можно узнать командой /id в боте. Не удаляйте свой ID, если входите не по паролю, — иначе потеряете доступ к системным настройкам."
-      >
+    <Card title={t('system.access.title')} subtitle={t('system.access.subtitle')}>
+      <Field label={t('system.access.admins.label')} hint={t('system.access.admins.hint')}>
         <div className="status-line">
           <span className={`pill pill-${adminCount ? 'ok' : 'warn'}`}>
-            {adminCount ? `Администраторов: ${adminCount}` : 'Список пуст'}
+            {adminCount ? t('system.access.adminsCount', { n: adminCount }) : t('system.access.adminsEmpty')}
           </span>
           <span className={`pill pill-${system.adminIdsSource === 'panel' ? 'info' : 'muted'}`}>
             {system.adminIdsSource === 'panel'
-              ? 'список из панели'
+              ? t('system.access.sourcePanel')
               : system.adminIdsSource === 'env'
-                ? 'из переменной ADMIN_IDS'
-                : 'не задан'}
+                ? t('system.access.sourceEnv')
+                : t('system.access.sourceNone')}
           </span>
         </div>
         <TextArea
@@ -35,17 +31,14 @@ export default function AccessCard({ system, sysDraft, setSysField }) {
         />
       </Field>
 
-      <Field
-        label="Новый пароль для входа в браузере"
-        hint="Минимум 8 символов. Пустое поле — не менять. После смены пароля все остальные сессии завершаются, текущая сохраняется. Пароль хранится только как scrypt-хэш."
-      >
+      <Field label={t('system.access.password.label')} hint={t('system.access.password.hint')}>
         <div className="status-line">
           <span className={`pill pill-${pwd.panelSet || pwd.envSet ? 'ok' : 'warn'}`}>
             {pwd.panelSet
-              ? 'Пароль установлен в панели'
+              ? t('system.access.password.panelSet')
               : pwd.envSet
-                ? 'Используется ADMIN_PASSWORD из окружения'
-                : 'Пароль не задан'}
+                ? t('system.access.password.envSet')
+                : t('system.access.password.notSet')}
           </span>
         </div>
         <div className="form-grid">
@@ -55,7 +48,7 @@ export default function AccessCard({ system, sysDraft, setSysField }) {
             name="new-password"
             value={sysDraft.newPassword}
             onChange={(e) => setSysField('newPassword', e.target.value)}
-            placeholder="Новый пароль"
+            placeholder={t('system.access.password.newPlaceholder')}
             autoComplete="new-password"
           />
           <input
@@ -64,7 +57,7 @@ export default function AccessCard({ system, sysDraft, setSysField }) {
             name="new-password-confirm"
             value={sysDraft.newPasswordConfirm}
             onChange={(e) => setSysField('newPasswordConfirm', e.target.value)}
-            placeholder="Повторите пароль"
+            placeholder={t('system.access.password.confirmPlaceholder')}
             autoComplete="new-password"
           />
         </div>

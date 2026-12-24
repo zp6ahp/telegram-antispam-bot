@@ -1,9 +1,9 @@
 {
   "id": "/admin",
-  "name": "AntiSpam Bot — панель управления",
+  "name": "AntiSpam Bot — control panel",
   "short_name": "AntiSpam Bot",
-  "description": "Управление Telegram-ботом-антиспамом: фильтры, капча, предупреждения, журнал и настройки бота.",
-  "lang": "ru",
+  "description": "Control a Telegram anti-spam bot: filters, captcha, warnings, logs, and bot settings.",
+  "lang": "en",
   "dir": "ltr",
   "start_url": "/admin",
   "scope": "/",

@@ -4,25 +4,22 @@ import { applyWebhook, removeWebhook, sanitizeTelegramError } from '@/lib/webhoo
 import { getConfig } from '@/lib/runtime-config';
 import { storageConfigured } from '@/lib/config';
 import { NO_STORE } from '@/lib/http';
+import { resolveRequestLocale, t } from '@/lib/i18n';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-
 async function runSetup(req, dropPendingUpdates) {
+  const locale = resolveRequestLocale(req);
   if (!(await checkSharedSecret(getRequestSecret(req)))) {
     return NextResponse.json(
-      {
-        ok: false,
-        error:
-          'Неверный секрет. Передайте ?secret=SETUP_SECRET (или Authorization: Bearer <SETUP_SECRET>). Секрет настраивается в админке: «Настройки бота» → «Секрет настройки».',
-      },
+      { ok: false, error: t(locale, 'api.setup.secretInvalid') },
       { status: 403, headers: NO_STORE }
     );
   }
   try {
     const config = await getConfig();
-    const result = await applyWebhook({ dropPendingUpdates });
+    const result = await applyWebhook({ dropPendingUpdates, locale });
     const redis = storageConfigured();
     return NextResponse.json(
       {
@@ -30,19 +27,15 @@ async function runSetup(req, dropPendingUpdates) {
         ...result,
         storage: redis ? 'redis' : 'memory',
         warnings: [
-          ...(redis
-            ? []
-            : ['Redis не настроен: данные не будут сохраняться на Vercel. Подключите Upstash Redis / Vercel KV.']),
-          ...(config.sources.botToken === 'none'
-            ? ['Токен бота не задан. Укажите его в админке: «Настройки бота».']
-            : []),
+          ...(redis ? [] : [t(locale, 'api.setup.warningRedis')]),
+          ...(config.sources.botToken === 'none' ? [t(locale, 'api.setup.warningToken')] : []),
         ],
       },
       { headers: NO_STORE }
     );
   } catch (error) {
     return NextResponse.json(
-      { ok: false, error: sanitizeTelegramError(error) },
+      { ok: false, error: sanitizeTelegramError(error, '', locale) },
       { status: 500, headers: NO_STORE }
     );
   }
@@ -64,15 +57,19 @@ export async function POST(req) {
 }
 
 export async function DELETE(req) {
+  const locale = resolveRequestLocale(req);
   if (!(await checkSharedSecret(getRequestSecret(req)))) {
-    return NextResponse.json({ ok: false, error: 'Неверный секрет.' }, { status: 403, headers: NO_STORE });
+    return NextResponse.json(
+      { ok: false, error: t(locale, 'api.setup.secretWrong') },
+      { status: 403, headers: NO_STORE }
+    );
   }
   try {
     await removeWebhook();
     return NextResponse.json({ ok: true, webhook: 'removed' }, { headers: NO_STORE });
   } catch (error) {
     return NextResponse.json(
-      { ok: false, error: sanitizeTelegramError(error) },
+      { ok: false, error: sanitizeTelegramError(error, '', locale) },
       { status: 500, headers: NO_STORE }
     );
   }

@@ -2,29 +2,28 @@
 
 import { Card, Toggle, Field, NumberInput } from '../ui';
 import { ActionSelect } from './shared';
+import { useI18n } from '../i18n/I18nProvider';
 
 export default function CapsCard({ draft, setField }) {
+  const { t } = useI18n();
   return (
-    <Card
-      title="🔠 КАПС"
-      subtitle="Реагирует на сообщения, где почти все буквы заглавные."
-    >
+    <Card title={t('settings.caps.title')} subtitle={t('settings.caps.subtitle')}>
       <Toggle
-        label="Фильтр КАПСА включён"
+        label={t('settings.caps.enabled')}
         checked={draft.caps.enabled}
         onChange={(v) => setField('caps.enabled', v)}
       />
       <div className="form-grid">
-        <Field label="Минимум букв в сообщении" hint="Короткие сообщения не проверяются">
+        <Field label={t('settings.caps.minLength.label')} hint={t('settings.caps.minLength.hint')}>
           <NumberInput
             value={draft.caps.minLength}
             min={4}
             max={200}
-            suffix="букв"
+            suffix={t('unit.letters')}
             onChange={(v) => setField('caps.minLength', v)}
           />
         </Field>
-        <Field label="Порог заглавных букв" hint="Процент заглавных от всех букв">
+        <Field label={t('settings.caps.percent.label')} hint={t('settings.caps.percent.hint')}>
           <NumberInput
             value={draft.caps.percent}
             min={50}
@@ -33,7 +32,7 @@ export default function CapsCard({ draft, setField }) {
             onChange={(v) => setField('caps.percent', v)}
           />
         </Field>
-        <Field label="Действие при нарушении">
+        <Field label={t('settings.action.label')}>
           <ActionSelect value={draft.caps.action} onChange={(v) => setField('caps.action', v)} />
         </Field>
       </div>

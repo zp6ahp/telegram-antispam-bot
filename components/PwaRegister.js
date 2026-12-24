@@ -1,12 +1,14 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import { useI18n } from './i18n/I18nProvider';
 
 /**
  * Регистрирует service worker (в production) и показывает кнопку установки
  * приложения, когда браузер предлагает установку PWA (Chrome/Edge/Android).
  */
 export default function PwaRegister() {
+  const { t } = useI18n();
   const [promptEvent, setPromptEvent] = useState(null);
   const [installed, setInstalled] = useState(false);
 
@@ -58,12 +60,12 @@ export default function PwaRegister() {
   return (
     <div className="pwa-install">
       <button type="button" className="btn btn-primary btn-sm" onClick={install}>
-        📲 Установить приложение
+        {t('pwa.install')}
       </button>
       <button
         type="button"
         className="pwa-install-close"
-        aria-label="Скрыть"
+        aria-label={t('pwa.hide')}
         onClick={() => setPromptEvent(null)}
       >
         ✕

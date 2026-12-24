@@ -1,11 +1,14 @@
 'use client';
 
+import { useI18n } from '../i18n/I18nProvider';
+
 /** Поля пароля и подтверждения пароля администратора. */
 export default function PasswordFields({ password, confirm, onPasswordChange, onConfirmChange }) {
+  const { t } = useI18n();
   return (
     <>
       <label className="field-label" htmlFor="setup-password">
-        Пароль администратора
+        {t('setup.password.label')}
       </label>
       <input
         id="setup-password"
@@ -14,12 +17,12 @@ export default function PasswordFields({ password, confirm, onPasswordChange, on
         autoFocus
         value={password}
         onChange={(e) => onPasswordChange(e.target.value)}
-        placeholder="Минимум 8 символов"
+        placeholder={t('setup.password.placeholder')}
         autoComplete="new-password"
       />
 
       <label className="field-label" htmlFor="setup-password2">
-        Повторите пароль
+        {t('setup.password.confirm')}
       </label>
       <input
         id="setup-password2"
@@ -27,7 +30,7 @@ export default function PasswordFields({ password, confirm, onPasswordChange, on
         type="password"
         value={confirm}
         onChange={(e) => onConfirmChange(e.target.value)}
-        placeholder="Ещё раз"
+        placeholder={t('setup.password.confirmPlaceholder')}
         autoComplete="new-password"
       />
     </>

@@ -3,20 +3,19 @@
 import { Card, Field } from '../ui';
 import SecretInput from './SecretInput';
 import { sourceLabel } from './shared';
+import { useI18n } from '../i18n/I18nProvider';
 
 export default function BotCard({ system, sysDraft, setSysField }) {
+  const { t, locale } = useI18n();
   const bot = system.bot || {};
   return (
-    <Card
-      title="🤖 Telegram-бот"
-      subtitle="Токен от @BotFather. Он только принимается сервером, шифруется и больше никогда не показывается в панели, API и логах."
-    >
+    <Card title={t('system.bot.title')} subtitle={t('system.bot.subtitle')}>
       <div className="status-line">
         <span className={`pill pill-${bot.botTokenSet ? 'ok' : 'warn'}`}>
-          {bot.botTokenSet ? 'Токен задан' : 'Токен не задан'}
+          {bot.botTokenSet ? t('system.bot.tokenSet') : t('system.bot.tokenNotSet')}
         </span>
         <span className={`pill pill-${bot.source === 'panel' ? 'info' : 'muted'}`}>
-          {sourceLabel(bot.source)}
+          {sourceLabel(bot.source, locale)}
         </span>
         {bot.botUsername && (
           <span className="status-note">
@@ -25,22 +24,17 @@ export default function BotCard({ system, sysDraft, setSysField }) {
           </span>
         )}
       </div>
-      <Field
-        label="Токен бота (только для записи)"
-        hint="После сохранения поле всегда пустое: токен нельзя посмотреть или получить через API. Пустое поле — оставить текущий токен. Новый токен проверяется через getMe перед сохранением."
-      >
-      <div className="input-row">
-        <SecretInput
-          name="bot-token"
-          value={sysDraft.botToken}
-          onChange={(v) => setSysField('botToken', v)}
-          placeholder={
-            bot.botTokenSet
-              ? 'Сохранён и скрыт — введите новый, чтобы заменить'
-              : '123456789:AA…'
-          }
-        />
-      </div>
+      <Field label={t('system.bot.tokenLabel')} hint={t('system.bot.tokenHint')}>
+        <div className="input-row">
+          <SecretInput
+            name="bot-token"
+            value={sysDraft.botToken}
+            onChange={(v) => setSysField('botToken', v)}
+            placeholder={
+              bot.botTokenSet ? t('system.bot.placeholderSet') : t('system.bot.placeholderNew')
+            }
+          />
+        </div>
       </Field>
     </Card>
   );

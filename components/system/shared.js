@@ -1,28 +1,23 @@
 import { formatDateTime as formatDateTimeBase } from '@/lib/format';
+import { hasMessage, t, DEFAULT_LOCALE} from '@/lib/i18n';
 
-export const SOURCE_LABELS = {
-  panel: 'сохранён в панели',
-  env: 'из переменных окружения',
-  webhook: 'секрет вебхука',
-  none: 'не задан',
-};
-
-export function sourceLabel(source) {
-  return SOURCE_LABELS[source] || SOURCE_LABELS.none;
+export function sourceLabel(source, locale = DEFAULT_LOCALE) {
+  const key = `system.source.${source}`;
+  return hasMessage(key) ? t(locale, key) : t(locale, 'system.source.none');
 }
 
-export function formatDateTime(ts) {
-  return formatDateTimeBase(ts, { year: true });
+export function formatDateTime(ts, locale = DEFAULT_LOCALE) {
+  return formatDateTimeBase(ts, { year: true, locale });
 }
 
-export function formatAgo(ms) {
+export function formatAgo(ms, locale = DEFAULT_LOCALE) {
   const s = Math.max(0, Math.floor((Number(ms) || 0) / 1000));
-  if (s < 5) return 'только что';
-  if (s < 60) return `${s} сек назад`;
+  if (s < 5) return t(locale, 'time.now');
+  if (s < 60) return t(locale, 'time.secAgo', { n: s });
   const m = Math.floor(s / 60);
-  if (m < 60) return `${m} мин назад`;
+  if (m < 60) return t(locale, 'time.minAgo', { n: m });
   const h = Math.floor(m / 60);
-  if (h < 24) return `${h} ч ${m % 60} мин назад`;
+  if (h < 24) return t(locale, 'time.hMinAgo', { h, m: m % 60 });
   const d = Math.floor(h / 24);
-  return `${d} дн назад`;
+  return t(locale, 'time.dayAgo', { n: d });
 }

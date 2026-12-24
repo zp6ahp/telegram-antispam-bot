@@ -1,16 +1,18 @@
+import { t as translate, DEFAULT_LOCALE} from '../../lib/i18n/index.js';
+
 /** Валидирует поля мастера первичной настройки. */
-export function validateSetupForm({ password, confirm, setupCode, setupCodeConfigured = true }) {
+export function validateSetupForm({ password, confirm, setupCode, setupCodeConfigured = true, locale = DEFAULT_LOCALE }) {
   if (password.length < 8) {
-    return { ok: false, error: 'Пароль должен быть не короче 8 символов.' };
+    return { ok: false, error: translate(locale, 'setup.validation.shortPassword') };
   }
   if (password !== confirm) {
-    return { ok: false, error: 'Пароли не совпадают.' };
+    return { ok: false, error: translate(locale, 'setup.validation.mismatch') };
   }
   if (!setupCodeConfigured) {
-    return { ok: false, error: 'Код первого входа не настроен в окружении.' };
+    return { ok: false, error: translate(locale, 'setup.validation.codeNotConfigured') };
   }
   if (!String(setupCode || '').trim()) {
-    return { ok: false, error: 'Введите код первого входа.' };
+    return { ok: false, error: translate(locale, 'setup.validation.codeRequired') };
   }
   return { ok: true, error: '' };
 }

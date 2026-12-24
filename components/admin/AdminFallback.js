@@ -1,13 +1,15 @@
 'use client';
 
 import NoChatsBlock from './NoChatsBlock';
+import { useI18n } from '../i18n/I18nProvider';
 
 export default function AdminFallback({ loading, chatsCount, onOpenSystem }) {
+  const { t } = useI18n();
   if (loading) {
     return (
       <div className="loading-block">
         <div className="spinner" />
-        <span>Загрузка чата…</span>
+        <span>{t('content.loadingChat')}</span>
       </div>
     );
   }
@@ -21,8 +23,8 @@ export default function AdminFallback({ loading, chatsCount, onOpenSystem }) {
   return (
     <div className="content">
       <div className="empty-block">
-        <h2>Выберите чат</h2>
-        <p>Выберите чат в меню слева, чтобы настроить фильтры и посмотреть статистику.</p>
+        <h2>{t('fallback.chooseChat')}</h2>
+        <p>{t('fallback.chooseChatHint')}</p>
       </div>
     </div>
   );

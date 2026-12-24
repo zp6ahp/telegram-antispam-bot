@@ -1,18 +1,18 @@
 'use client';
 
+import { useI18n } from '../i18n/I18nProvider';
+
 export default function NoChatsBlock({ onOpenSystem }) {
+  const { t } = useI18n();
   return (
     <div className="empty-block">
       <div className="empty-icon">👥</div>
-      <h2>Бот пока не добавлен в чаты</h2>
+      <h2>{t('noChats.title')}</h2>
+      <p>{t('noChats.body')}</p>
       <p>
-        Добавьте бота в группу и выдайте ему права администратора (удаление сообщений, ограничение
-        участников, закрепление сообщений). После этого чат появится в списке слева.
-      </p>
-      <p>
-        Токен бота, секреты и доступ настраиваются на вкладке{' '}
+        {t('noChats.body2')}{' '}
         <button type="button" className="link-btn" onClick={onOpenSystem}>
-          «Бот и доступ»
+          {t('noChats.botAccess')}
         </button>
         .
       </p>

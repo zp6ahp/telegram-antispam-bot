@@ -66,7 +66,13 @@ lo devuelve al panel, a la API ni a los registros.
 - **PWA para móvil** — el panel se instala como aplicación (icono en la pantalla de inicio,
   modo a pantalla completa, tema oscuro, diseño seguro para el notch); en Android/Chrome aparece el botón
   «Instalar aplicación», en iPhone — «Compartir → Añadir a pantalla de inicio».
-- **Un bot — muchos chats** — cada chat tiene sus propios ajustes, estadísticas y registro.
+- **Tres idiomas de interfaz** — English (por defecto), Русский, Español. El panel de
+  administración tiene un selector de idioma (preferencia del navegador, inglés por defecto),
+  y cada chat tiene su propio idioma de interfaz para los mensajes del bot, las notificaciones,
+  la página pública de reglas y las plantillas predeterminadas de reglas/bienvenida. Los chats
+  nuevos usan inglés por defecto; los existentes conservan el ruso. Las palabras prohibidas
+  siguen siendo una única lista compartida y no cambian con el idioma de la interfaz; las
+  reglas/bienvenida personalizadas nunca se sobrescriben.
 
 ## Stack tecnológico
 

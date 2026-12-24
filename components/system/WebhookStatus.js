@@ -1,32 +1,35 @@
 'use client';
 
+import { useI18n } from '../i18n/I18nProvider';
+
 export default function WebhookStatus({ webhook, bot }) {
+  const { t } = useI18n();
   if (!bot.botTokenSet) {
-    return <div className="alert alert-warn">Токен бота не задан — вебхук ещё не настроен.</div>;
+    return <div className="alert alert-warn">{t('system.webhookStatus.noToken')}</div>;
   }
   if (!webhook || (!webhook.ok && webhook.reason === 'no_token')) {
-    return <div className="alert alert-warn">Токен бота не задан — вебхук ещё не настроен.</div>;
+    return <div className="alert alert-warn">{t('system.webhookStatus.noToken')}</div>;
   }
   if (!webhook.ok) {
-    return <div className="alert alert-error">{webhook.message || 'Не удалось получить статус вебхука.'}</div>;
+    return <div className="alert alert-error">{webhook.message || t('system.webhookStatus.fetchFailed')}</div>;
   }
   const info = webhook.info || {};
   if (webhook.connected) {
     return (
       <div className="alert alert-ok">
         <div>
-          <b>Вебхук подключён и указывает на это приложение</b>
+          <b>{t('system.webhookStatus.connected')}</b>
           <div className="status-note">
             <code>{info.url}</code>
           </div>
           <div className="status-note">
-            Ожидает обновлений: {info.pending_update_count}.{' '}
+            {t('system.webhookStatus.pending', { n: info.pending_update_count })}{' '}
             {info.last_error_message
-              ? `Последняя ошибка доставки: ${info.last_error_message}`
-              : 'Ошибок доставки нет.'}
+              ? t('system.webhookStatus.lastDeliveryError', { message: info.last_error_message })
+              : t('system.webhookStatus.noDeliveryErrors')}
           </div>
           {webhook.hasSecret === false && (
-            <div className="status-note">⚠️ Секрет вебхука не задан — вебхук не будет принимать запросы. Сохраните секрет и примените вебхук заново.</div>
+            <div className="status-note">{t('system.webhookStatus.noSecretWarning')}</div>
           )}
         </div>
       </div>
@@ -35,18 +38,21 @@ export default function WebhookStatus({ webhook, bot }) {
   return (
     <div className="alert alert-warn">
       <div>
-        <b>Вебхук не подключён к этому приложению</b>
+        <b>{t('system.webhookStatus.notConnected')}</b>
         {info.url ? (
           <div className="status-note">
-            Сейчас в Telegram указан: <code>{info.url}</code>
+            {t('system.webhookStatus.currentTelegram')} <code>{info.url}</code>
           </div>
         ) : null}
         <div className="status-note">
-          Ожидаемый адрес: <code>{webhook.expectedUrl || 'не задан (укажите APP_URL)'}</code>. Нажмите
-          «Применить вебхук».
+          {t('system.webhookStatus.expected')}{' '}
+          <code>{webhook.expectedUrl || t('system.webhookStatus.appUrlMissing')}</code>.{' '}
+          {t('system.webhookStatus.applyHint')}
         </div>
         {info.last_error_message && (
-          <div className="status-note">Последняя ошибка: {info.last_error_message}</div>
+          <div className="status-note">
+            {t('system.webhookStatus.lastError', { message: info.last_error_message })}
+          </div>
         )}
       </div>
     </div>

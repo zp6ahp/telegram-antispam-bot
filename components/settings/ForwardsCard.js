@@ -2,27 +2,26 @@
 
 import { Card, Toggle, Field } from '../ui';
 import { ActionSelect } from './shared';
+import { useI18n } from '../i18n/I18nProvider';
 
 export default function ForwardsCard({ draft, setField }) {
+  const { t } = useI18n();
   return (
-    <Card
-      title="📡 Пересылки из каналов"
-      subtitle="Удаляет сообщения, пересланные из Telegram-каналов (реклама и спам-рассылки)."
-    >
+    <Card title={t('settings.forwards.title')} subtitle={t('settings.forwards.subtitle')}>
       <Toggle
-        label="Блокировать пересылки из каналов"
-        hint="Обычные пересылки от пользователей не затрагиваются"
+        label={t('settings.forwards.enabled')}
+        hint={t('settings.forwards.enabled.hint')}
         checked={draft.forwards.enabled}
         onChange={(v) => setField('forwards.enabled', v)}
       />
       <Toggle
-        label="Блокировать сообщения от имени каналов"
-        hint="Если участник пишет от имени своего канала (sender_chat не равен чату) — сообщение удаляется, канал блокируется в чате через banChatSenderChat. Анонимные админы и автопости из привязанного канала не затрагиваются"
+        label={t('settings.forwards.channelSenders.label')}
+        hint={t('settings.forwards.channelSenders.hint')}
         checked={draft.forwards.blockChannelSenders}
         onChange={(v) => setField('forwards.blockChannelSenders', v)}
       />
       <div className="form-grid">
-        <Field label="Действие при нарушении">
+        <Field label={t('settings.action.label')}>
           <ActionSelect
             value={draft.forwards.action}
             onChange={(v) => setField('forwards.action', v)}

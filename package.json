@@ -16,9 +16,9 @@
     "check:redis-cas": "node scripts/check-redis-cas.mjs",
     "recover-migration": "node scripts/recover-migration.mjs",
     "ads:inflight": "node scripts/ads-inflight.mjs",
-    "test": "node --experimental-loader ./tests/jsx-loader.mjs --test tests/",
-    "test:coverage": "node --experimental-loader ./tests/jsx-loader.mjs --experimental-test-coverage --test-coverage-lines=80 --test-coverage-branches=70 --test-coverage-functions=80 --test tests/",
-    "test:coverage:components": "node --experimental-loader ./tests/jsx-loader.mjs --experimental-test-coverage --test-coverage-include='components/**' --test-coverage-lines=80 --test-coverage-branches=75 --test-coverage-functions=80 --test tests/",
+    "test": "ASB_DEFAULT_LOCALE=ru node --experimental-loader ./tests/jsx-loader.mjs --test tests/",
+    "test:coverage": "ASB_DEFAULT_LOCALE=ru node --experimental-loader ./tests/jsx-loader.mjs --experimental-test-coverage --test-coverage-lines=80 --test-coverage-branches=70 --test-coverage-functions=80 --test tests/",
+    "test:coverage:components": "ASB_DEFAULT_LOCALE=ru node --experimental-loader ./tests/jsx-loader.mjs --experimental-test-coverage --test-coverage-include='components/**' --test-coverage-lines=80 --test-coverage-branches=75 --test-coverage-functions=80 --test tests/",
     "lint": "node scripts/check-scope.cjs"
   },
   "dependencies": {

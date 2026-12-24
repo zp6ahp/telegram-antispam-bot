@@ -7,14 +7,13 @@ import EmojiCard from './EmojiCard';
 import ForwardsCard from './ForwardsCard';
 import FloodCard from './FloodCard';
 import DuplicatesCard from './DuplicatesCard';
+import { useI18n } from '../i18n/I18nProvider';
 
 export default function StopTab({ draft, setField }) {
+  const { t } = useI18n();
   return (
     <div className="stack">
-      <div className="tab-note">
-        🛑 <b>СТОП</b> — фильтры текста, ссылок и поведения в чате: ссылки, стоп-слова, КАПС,
-        эмодзи, пересылки и сообщения от имени каналов, флуд и дубли.
-      </div>
+      <div className="tab-note">{t('settings.stop.note')}</div>
       <LinksCard draft={draft} setField={setField} />
       <StopWordsCard draft={draft} setField={setField} />
       <CapsCard draft={draft} setField={setField} />

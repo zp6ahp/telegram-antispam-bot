@@ -2,41 +2,34 @@
 
 import { Card, Toggle, Field, NumberInput, TextArea } from '../ui';
 import { ActionSelect, listText } from './shared';
+import { useI18n } from '../i18n/I18nProvider';
 
 export default function LinksCard({ draft, setField }) {
+  const { t } = useI18n();
   return (
-    <Card
-      title="🔗 Ссылки"
-      subtitle="Ловит http(s)-ссылки, домены без протокола, www., инвайт-ссылки и (опционально) @username."
-    >
+    <Card title={t('settings.links.title')} subtitle={t('settings.links.subtitle')}>
       <Toggle
-        label="Фильтр ссылок включён"
+        label={t('settings.links.enabled')}
         checked={draft.links.enabled}
         onChange={(v) => setField('links.enabled', v)}
       />
       <div className="form-grid">
-        <Field label="Действие при нарушении">
-          <ActionSelect
-            value={draft.links.action}
-            onChange={(v) => setField('links.action', v)}
-          />
+        <Field label={t('settings.action.label')}>
+          <ActionSelect value={draft.links.action} onChange={(v) => setField('links.action', v)} />
         </Field>
         {draft.links.action === 'mute' && (
-          <Field label="Длительность мута" hint="В минутах">
+          <Field label={t('settings.muteDuration.label')} hint={t('settings.muteDuration.hint')}>
             <NumberInput
               value={draft.links.muteMinutes}
               min={1}
               max={525600}
-              suffix="мин"
+              suffix={t('unit.min')}
               onChange={(v) => setField('links.muteMinutes', v)}
             />
           </Field>
         )}
       </div>
-      <Field
-        label="Разрешённые домены"
-        hint="По одному в строке. Ссылки на эти домены и все их поддомены разрешены. Например: youtube.com, github.com, ozon.ru."
-      >
+      <Field label={t('settings.links.domains.label')} hint={t('settings.links.domains.hint')}>
         <TextArea
           mono
           rows={8}
@@ -47,20 +40,20 @@ export default function LinksCard({ draft, setField }) {
       </Field>
       <div className="stack-sm">
         <Toggle
-          label="Разрешить e-mail адреса"
-          hint="Если выключить — адреса вида name@mail.ru будут считаться нарушением"
+          label={t('settings.links.allowEmails.label')}
+          hint={t('settings.links.allowEmails.hint')}
           checked={draft.links.allowEmails}
           onChange={(v) => setField('links.allowEmails', v)}
         />
         <Toggle
-          label="Блокировать инвайт-ссылки в другие чаты"
-          hint="t.me/+… и t.me/joinchat/… блокируются, даже если t.me есть в разрешённых доменах"
+          label={t('settings.links.blockInvites.label')}
+          hint={t('settings.links.blockInvites.hint')}
           checked={draft.links.blockInvites}
           onChange={(v) => setField('links.blockInvites', v)}
         />
         <Toggle
-          label="Блокировать упоминания @username"
-          hint="Любое @имя в сообщении считается рекламой"
+          label={t('settings.links.blockUsernames.label')}
+          hint={t('settings.links.blockUsernames.hint')}
           checked={draft.links.blockUsernames}
           onChange={(v) => setField('links.blockUsernames', v)}
         />
