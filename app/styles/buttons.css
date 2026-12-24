@@ -87,37 +87,109 @@
 }
 
 
-.lang-switch {
+.lang-picker {
+  position: relative;
+  display: inline-flex;
+  flex: 0 0 auto;
+  /* Компактная фиксированная ширина: список под кнопкой имеет ровно ту же ширину. */
+  width: 88px;
+}
+.lang-trigger {
+  width: 100%;
+  height: 34px;
   display: inline-flex;
   align-items: center;
-  gap: 3px;
-  padding: 3px;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 0 9px;
   border: 1px solid var(--border);
   border-radius: 10px;
   background: rgba(148, 163, 184, 0.06);
+  color: var(--text-soft);
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  line-height: 1;
+  cursor: pointer;
+  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
 }
-.lang-btn {
-  border: 0;
-  background: transparent;
+.lang-trigger:hover,
+.lang-picker.open .lang-trigger {
+  background: rgba(148, 163, 184, 0.12);
+  border-color: var(--border-strong);
+  color: var(--text);
+}
+.lang-code {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lang-caret {
+  flex: 0 0 auto;
+  font-size: 10px;
+  line-height: 1;
   color: var(--muted);
+  transition: transform 0.15s ease;
+}
+.lang-picker.open .lang-caret {
+  transform: rotate(180deg);
+}
+.lang-menu {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  width: 100%;
+  box-sizing: border-box;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 4px;
+  border: 1px solid var(--border-strong);
+  border-radius: 10px;
+  background: var(--panel);
+  box-shadow: var(--shadow);
+  z-index: 60;
+}
+.lang-option {
+  width: 100%;
+  min-width: 0;
+  height: 30px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 4px;
+  padding: 0 7px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--text-soft);
   font: inherit;
   font-size: 12px;
   font-weight: 600;
-  line-height: 1.2;
-  padding: 5px 8px;
-  border-radius: 7px;
+  line-height: 1.1;
+  text-align: left;
   cursor: pointer;
   white-space: nowrap;
 }
-.lang-btn:hover {
+.lang-option:hover {
+  background: rgba(148, 163, 184, 0.14);
   color: var(--text);
 }
-.lang-btn.active {
+.lang-option.active {
   background: var(--panel-3);
   color: var(--text);
 }
+.lang-option-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.lang-check {
+  flex: 0 0 auto;
+  font-size: 11px;
+  color: var(--accent);
+}
 .login-lang {
-  display: flex;
-  justify-content: center;
   margin-bottom: 12px;
 }

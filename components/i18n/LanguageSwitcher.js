@@ -1,30 +1,85 @@
 'use client';
 
+import { useEffect, useRef, useState } from 'react';
 import { useI18n } from './I18nProvider';
 import { LOCALES, t as translate } from '@/lib/i18n';
 
-/** Переключатель языка интерфейса: English / Русский / Español. */
+/**
+ * Компактный переключатель языка: кнопка с кратким кодом (EN/RU/ES)
+ * и выпадающий список языков под ней той же ширины.
+ */
 export default function LanguageSwitcher({ className = '', reloadOnChange = false }) {
   const { locale, setLocale } = useI18n();
+  const [open, setOpen] = useState(false);
+  const rootRef = useRef(null);
+
+  useEffect(() => {
+    if (!open) return undefined;
+    const onPointerDown = (event) => {
+      if (!rootRef.current?.contains(event.target)) setOpen(false);
+    };
+    const onKeyDown = (event) => {
+      if (event.key === 'Escape') setOpen(false);
+    };
+    document.addEventListener('mousedown', onPointerDown);
+    document.addEventListener('keydown', onKeyDown);
+    return () => {
+      document.removeEventListener('mousedown', onPointerDown);
+      document.removeEventListener('keydown', onKeyDown);
+    };
+  }, [open]);
+
   const choose = (next) => {
+    setOpen(false);
     setLocale(next);
     if (reloadOnChange && typeof window !== 'undefined') {
       window.location.reload();
     }
   };
+
+  const currentName = translate(locale, `locale.${locale}`);
+  const ariaLabel = `${translate(locale, 'locale.aria')}: ${currentName}`;
+
   return (
-    <div className={`lang-switch ${className}`} role="group" aria-label={translate(locale, 'locale.aria')}>
-      {LOCALES.map((loc) => (
-        <button
-          key={loc}
-          type="button"
-          className={`lang-btn ${locale === loc ? 'active' : ''}`}
-          onClick={() => choose(loc)}
-          aria-pressed={locale === loc}
-        >
-          {translate(locale, `locale.${loc}`)}
-        </button>
-      ))}
+    <div
+      ref={rootRef}
+      className={`lang-picker ${open ? 'open' : ''} ${className}`.trim()}
+    >
+      <button
+        type="button"
+        className="lang-trigger"
+        onClick={() => setOpen((value) => !value)}
+        aria-haspopup="listbox"
+        aria-expanded={open}
+        aria-label={ariaLabel}
+        title={currentName}
+      >
+        <span className="lang-code">{locale.toUpperCase()}</span>
+        <span className="lang-caret" aria-hidden="true">
+          ▾
+        </span>
+      </button>
+      {open && (
+        <div className="lang-menu" role="listbox" aria-label={translate(locale, 'locale.aria')}>
+          {LOCALES.map((loc) => (
+            <button
+              key={loc}
+              type="button"
+              role="option"
+              aria-selected={locale === loc}
+              className={`lang-option ${locale === loc ? 'active' : ''}`}
+              onClick={() => choose(loc)}
+            >
+              <span className="lang-option-name">{translate(locale, `locale.${loc}`)}</span>
+              {locale === loc && (
+                <span className="lang-check" aria-hidden="true">
+                  ✓
+                </span>
+              )}
+            </button>
+          ))}
+        </div>
+      )}
     </div>
   );
 }

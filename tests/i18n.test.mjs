@@ -452,8 +452,10 @@ test('i18n dictionaries, locale resolution, settings, bot and API messages', asy
       html.container.innerHTML.includes('Moderator: bot')
   );
 
-  // переключатель языка обновляет localStorage, cookie, <html lang> и текст
+  // компактный переключатель языка: кнопка с кратким кодом + выпадающий список
   cleanup();
+  window.localStorage.removeItem('asb_locale');
+  document.cookie = 'asb_locale=; max-age=0; path=/';
   function LocaleProbe() {
     const { locale, t: tt } = useI18n();
     return React.createElement('div', null,
@@ -462,19 +464,53 @@ test('i18n dictionaries, locale resolution, settings, bot and API messages', asy
       React.createElement('span', { 'data-testid': 'save' }, tt('common.save'))
     );
   }
-  // I18nProvider эффект читает сохранённый язык (es из cookie) после монтирования
-  document.cookie = 'asb_locale=es; path=/';
   html = render(React.createElement(I18nProvider, { initialLocale: 'en' }, React.createElement(LocaleProbe)));
-  fireEvent.click(screen.getByRole('button', { name: 'English' }));
+  const trigger = screen.getByRole('button', { name: /Select interface language/ });
+  check(
+    'LanguageSwitcher: compact trigger with short code, menu closed initially',
+    trigger.textContent.includes('EN') &&
+      trigger.getAttribute('aria-haspopup') === 'listbox' &&
+      trigger.getAttribute('aria-expanded') === 'false' &&
+      !screen.queryByRole('listbox') &&
+      !screen.queryByRole('option')
+  );
+  fireEvent.click(trigger);
+  const listbox = screen.getByRole('listbox');
+  const options = screen.getAllByRole('option');
+  check(
+    'LanguageSwitcher: opens dropdown list with three options under trigger',
+    Boolean(listbox) &&
+      options.length === 3 &&
+      options.map((o) => o.querySelector('.lang-option-name').textContent).join('|') === 'English|Русский|Español' &&
+      options[0].getAttribute('aria-selected') === 'true' &&
+      trigger.getAttribute('aria-expanded') === 'true'
+  );
+  fireEvent.click(options[2]); // Español
   await act(async () => {});
   check(
     'I18nProvider: switching locale persists cookie/localStorage and re-renders',
-    screen.getByTestId('save').textContent === 'Save' &&
-      screen.getByTestId('locale').textContent === 'en' &&
-      window.localStorage.getItem('asb_locale') === 'en' &&
-      document.cookie.includes('asb_locale=en') &&
-      document.documentElement.lang === 'en',
+    screen.getByTestId('save').textContent === 'Guardar' &&
+      screen.getByTestId('locale').textContent === 'es' &&
+      screen.getByRole('button', { name: /Elegir idioma de la interfaz/ }).textContent.includes('ES') &&
+      window.localStorage.getItem('asb_locale') === 'es' &&
+      document.cookie.includes('asb_locale=es') &&
+      document.documentElement.lang === 'es' &&
+      !screen.queryByRole('listbox'),
     JSON.stringify({ save: screen.getByTestId('save').textContent, ls: window.localStorage.getItem('asb_locale'), cookie: document.cookie, lang: document.documentElement.lang })
+  );
+  // переключение обратно на English и закрытие по Escape/клику снаружи
+  fireEvent.click(screen.getByRole('button', { name: /Elegir idioma de la interfaz/ }));
+  fireEvent.click(screen.getByRole('option', { name: 'English' }));
+  fireEvent.click(screen.getByRole('button', { name: /Select interface language/ }));
+  check('LanguageSwitcher: menu opens again', Boolean(screen.queryByRole('listbox')));
+  fireEvent.keyDown(document, { key: 'Escape' });
+  check('LanguageSwitcher: Escape closes menu', !screen.queryByRole('listbox'));
+  fireEvent.click(screen.getByRole('button', { name: /Select interface language/ }));
+  fireEvent.mouseDown(document.body);
+  check('LanguageSwitcher: outside click closes menu', !screen.queryByRole('listbox'));
+  check(
+    'LanguageSwitcher: switching back to English works',
+    screen.getByTestId('save').textContent === 'Save' && screen.getByTestId('locale').textContent === 'en'
   );
 
   // локаль из localStorage читается эффектом при монтировании (без initialLocale)
