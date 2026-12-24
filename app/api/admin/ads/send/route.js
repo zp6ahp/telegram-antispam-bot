@@ -35,9 +35,7 @@ export async function POST(req) {
     }
     return NextResponse.json({ ok: true, ad: result.ad }, { headers: NO_STORE });
   } catch (err) {
-    return NextResponse.json(
-      { ok: false, error: String(err?.description || err?.message || err) },
-      { status: 500, headers: NO_STORE }
-    );
+    console.error('[ads/send] error:', err?.message || err);
+    return apiError(locale, 'api.sendPostFailed', undefined, 500);
   }
 }

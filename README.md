@@ -156,14 +156,18 @@ lib/
   stats.js                    chat statistics and daily counters
 docs/
   redis-cas-check.md          Lua EVAL/CAS check instructions and status on real Redis (en / ru / es: redis-cas-check.md, .ru.md, .es.md)
+  api-errors.md               API error contract, localization rules, non-localizable responses and the full code catalog (en / ru / es: api-errors.md, .ru.md, .es.md)
 scripts/
   set-webhook.mjs             install the webhook from the terminal (npm run setup; requires the webhook secret)
   check-redis-cas.mjs         check Lua EVAL and atomic CAS support in Redis (npm run check:redis-cas)
   recover-migration.mjs       retry migration rollback using the rollbackIncomplete marker (npm run recover-migration -- <oldChatId>)
   ads-inflight.mjs            inspect/reset stuck inFlight/manualInFlight markers (npm run ads:inflight)
   load-env.mjs                load .env.local/.env for CLI scripts
+  check-contracts.mjs         post-build check: error codes in dictionaries + no server bot.*/api.* keys in .next/static (npm run check:contracts)
   check-scope.cjs             static check of imports/variables (npm run lint)
-tests/                        node --test autotests (npm test; JSX components via tests/jsx-loader.mjs; interactive UI tests split into tests/ui-interactive-{admin,admin-hooks,ads,setup,i18n}.test.mjs)
+tests/                        node --test autotests (npm test; JSX components via tests/jsx-loader.mjs; interactive UI tests split into tests/ui-interactive-{admin,admin-hooks,ads,setup,i18n,webhook}.test.mjs; route error tests in tests/api-route-errors*.test.mjs)
+e2e/                          Playwright smoke test of the admin panel (wizard -> login -> save settings -> webhook; fake Telegram API)
+playwright.config.mjs         Playwright config: starts fake Telegram API + next start with clean env (npm run test:e2e)
 ```
 
 ## Quick start: GitHub → Vercel
@@ -638,9 +642,12 @@ SESSION_REVOKE_CACHE_TTL_MS=0
 ALLOW_REDIS_CAS_FALLBACK=1
 ```
 
+API error contract: [`docs/api-errors.md`](docs/api-errors.md) — response shape `{ ok: false, code, error }`, localization rules, non-localizable service responses and the full catalog from `lib/error-codes.js`. CI checks it with `npm run check:contracts` after the build.
+
 Build check: `npm run build`.
 Code checks and tests: `npm run lint`, `npm test`, `npm run test:coverage`, `npm run test:coverage:components` (autotests live in `tests/` and run
-via built-in `node --test` + JSX loader; overall report thresholds 80/70/80, components — 80/75/80; CI — `.github/workflows/ci.yml`).
+via built-in `node --test` + JSX loader; overall report thresholds 80/80/80, components — 80/80/80; CI — `.github/workflows/ci.yml`).
+E2E smoke: `npm run test:e2e` (Playwright; requires a prior `npm run build`; use `PLAYWRIGHT_CHANNEL=chrome` locally if Chromium is not installed; in CI Chromium is installed automatically). Contract/bundle check: `npm run check:contracts` (after build).
 
 ## Advertising and captcha diagnostics
 

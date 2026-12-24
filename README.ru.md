@@ -154,14 +154,18 @@ lib/
   stats.js                    статистика чата и дневные счётчики
 docs/
   redis-cas-check.md          инструкция и статус проверки Lua EVAL/CAS на реальном Redis (en / ru / es: redis-cas-check.md, .ru.md, .es.md)
+  api-errors.md               контракт ошибок API, правила локализации, нелокализуемые ответы и полный каталог кодов (en / ru / es: api-errors.md, .ru.md, .es.md)
 scripts/
   set-webhook.mjs             установка вебхука из терминала (npm run setup; требует секрет вебхука)
   check-redis-cas.mjs         проверка поддержки Lua EVAL и атомарных CAS в Redis (npm run check:redis-cas)
   recover-migration.mjs       повторный откат миграции по маркеру rollbackIncomplete (npm run recover-migration -- <oldChatId>)
   ads-inflight.mjs            диагностика/сброс зависших inFlight/manualInFlight (npm run ads:inflight)
   load-env.mjs                загрузка .env.local/.env для CLI-скриптов
+  check-contracts.mjs         проверка после сборки: коды ошибок в словарях + отсутствие серверных bot.*/api.* в .next/static (npm run check:contracts)
   check-scope.cjs             статическая проверка импортов/переменных (npm run lint)
-tests/                        автотесты node --test (npm test; JSX-компоненты через tests/jsx-loader.mjs; интерактивные UI-тесты разбиты на tests/ui-interactive-{admin,admin-hooks,ads,setup,i18n}.test.mjs)
+tests/                        автотесты node --test (npm test; JSX-компоненты через tests/jsx-loader.mjs; интерактивные UI-тесты разбиты на tests/ui-interactive-{admin,admin-hooks,ads,setup,i18n,webhook}.test.mjs; route-тесты ошибок — tests/api-route-errors*.test.mjs)
+e2e/                          Playwright smoke-тест админки (мастер → вход → сохранение настроек → вебхук; фейковый Telegram API)
+playwright.config.mjs         конфиг Playwright: запускает фейковый Telegram API + next start с чистым окружением (npm run test:e2e)
 ```
 
 ## Быстрый старт: GitHub → Vercel
@@ -631,9 +635,12 @@ SESSION_REVOKE_CACHE_TTL_MS=0
 ALLOW_REDIS_CAS_FALLBACK=1
 ```
 
+Контракт ошибок API: [`docs/api-errors.ru.md`](docs/api-errors.ru.md) — формат ответа `{ ok: false, code, error }`, правила локализации, нелокализуемые служебные ответы и полный каталог из `lib/error-codes.js`. В CI проверяется через `npm run check:contracts` после сборки.
+
 Проверка сборки: `npm run build`.
 Проверка кода и тесты: `npm run lint`, `npm test`, `npm run test:coverage`, `npm run test:coverage:components` (автотесты лежат в `tests/` и запускаются
-через встроенный `node --test` + JSX-loader; общий отчёт — пороги 80/70/80, компоненты — 80/75/80; CI — `.github/workflows/ci.yml`).
+через встроенный `node --test` + JSX-loader; общий отчёт — пороги 80/80/80, компоненты — 80/80/80; CI — `.github/workflows/ci.yml`).
+E2E smoke: `npm run test:e2e` (Playwright; нужен предварительный `npm run build`; локально без установленного Chromium — `PLAYWRIGHT_CHANNEL=chrome`; в CI Chromium ставится автоматически). Проверка контрактов/бандла: `npm run check:contracts` (после сборки).
 
 ## Диагностика рекламы и капч
 

@@ -18,7 +18,7 @@ jobs:
       - run: npm run lint
       - run: npm test
       - run: npm run test:coverage
-      - name: Components coverage (80/75/80)
+      - name: Components coverage (80/80/80)
         run: npm run test:coverage:components
       - name: Redis CAS check (if secrets configured)
         env:
@@ -34,3 +34,18 @@ jobs:
       - run: npm run build
         env:
           NEXT_TELEMETRY_DISABLED: '1'
+      - name: Contract checks (error codes and client bundle)
+        run: npm run check:contracts
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+      - name: E2E smoke (admin: wizard -> login -> settings -> webhook)
+        run: npm run test:e2e
+        env:
+          NEXT_TELEMETRY_DISABLED: '1'
+      - name: Upload Playwright report on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: playwright-report/
+          if-no-files-found: ignore

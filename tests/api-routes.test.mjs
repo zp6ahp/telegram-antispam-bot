@@ -22,6 +22,7 @@ const { makeSession, serializeSessionCookie } = await import(lib('auth.js'));
 const chatRoute = await import(pathToFileURL(path.resolve(ROOT_DIR, 'app/api/admin/chats/[chatId]/route.js')).href);
 const cronRoute = await import(pathToFileURL(path.resolve(ROOT_DIR, 'app/api/cron/route.js')).href);
 const adsHandlers = await import(lib('ads/api-handlers.js'));
+const { t } = await import(lib('i18n/index.js'));
 const systemHandlers = await import(pathToFileURL(path.resolve(ROOT_DIR, 'app/api/admin/system/handlers.js')).href);
 
 let fails = 0;
@@ -46,17 +47,20 @@ test('chat route error paths and cron route', async () => {
 
   // --- GET ---
   let res = await chatRoute.GET(new Request('https://example.test/api/admin/chats/-9800'), params(chatId));
-  check('route GET: unauthenticated -> 401', res.status === 401 && (await res.json()).error === 'Не авторизован.', `status=${res.status}`);
+  let body = await res.json();
+  check('route GET: unauthenticated -> 401', res.status === 401 && body.code === 'api.unauthorized' && body.error === 'Не авторизован.', `status=${res.status}`);
 
   process.env.ADMIN_IDS = '123456';
   const globalCookie = serializeSessionCookie(makeSession({ uid: 123456, name: 'Admin', via: 'telegram', authVersion: 1 })).split(';')[0];
   const req = (url, options = {}) => new Request(url, { ...options, headers: { cookie: globalCookie, 'content-type': 'application/json', ...(options.headers || {}) } });
 
   res = await chatRoute.GET(req('https://example.test/api/admin/chats/bad'), params('bad'));
-  check('route GET: invalid id -> 400', res.status === 400 && /Некорректный ID/.test((await res.json()).error), `status=${res.status}`);
+  body = await res.json();
+  check('route GET: invalid id -> 400', res.status === 400 && body.code === 'api.invalidChatId' && /Некорректный ID/.test(body.error), `status=${res.status}`);
 
   res = await chatRoute.GET(req('https://example.test/api/admin/chats/-98999'), params(-98999));
-  check('route GET: missing chat -> 404', res.status === 404 && (await res.json()).error === 'Чат не найден.', `status=${res.status}`);
+  body = await res.json();
+  check('route GET: missing chat -> 404', res.status === 404 && body.code === 'api.chatNotFound' && body.error === 'Чат не найден.', `status=${res.status}`);
 
   res = await chatRoute.GET(req(`https://example.test/api/admin/chats/${chatId}`), params(chatId));
   const getBody = await res.json();
@@ -70,7 +74,8 @@ test('chat route error paths and cron route', async () => {
   await store.kvDel(`member:${chatId}:456`);
   mockApi.getChatMember = async () => ({ status: 'member', custom_title: '' });
   res = await chatRoute.GET(memberReq(`https://example.test/api/admin/chats/${chatId}`), params(chatId));
-  check('route GET: forbidden -> 403', res.status === 403 && /Нет доступа/.test((await res.json()).error), `status=${res.status}`);
+  body = await res.json();
+  check('route GET: forbidden -> 403', res.status === 403 && body.code === 'api.chatAccessDenied' && /Нет доступа/.test(body.error), `status=${res.status}`);
 
   await store.kvDel(`member:${chatId}:456`);
   mockApi.getChatMember = async () => { throw new Error('telegram down'); };
@@ -82,29 +87,35 @@ test('chat route error paths and cron route', async () => {
   // --- PUT (глобальный админ) ---
   process.env.ADMIN_IDS = '123456';
   res = await chatRoute.PUT(req(`https://example.test/api/admin/chats/${chatId}`, { method: 'PUT', body: 'not-json' }), params(chatId));
-  check('route PUT: invalid JSON -> 400', res.status === 400 && /Ожидается JSON/.test((await res.json()).error), `status=${res.status}`);
+  body = await res.json();
+  check('route PUT: invalid JSON -> 400', res.status === 400 && body.code === 'api.expectedSettingsJson' && /Ожидается JSON/.test(body.error), `status=${res.status}`);
 
   res = await chatRoute.PUT(req(`https://example.test/api/admin/chats/${chatId}`, { method: 'PUT', body: JSON.stringify({ settings: { enabled: false, silentMode: true } }) }), params(chatId));
   const putBody = await res.json();
   check('route PUT: valid settings saved', res.status === 200 && putBody.ok === true && putBody.settings.enabled === false && putBody.settings.silentMode === true, JSON.stringify(putBody));
 
   res = await chatRoute.PUT(req('https://example.test/api/admin/chats/-98999', { method: 'PUT', body: JSON.stringify({ settings: {} }) }), params(-98999));
-  check('route PUT: missing chat -> 404', res.status === 404 && (await res.json()).error === 'Чат не найден.', `status=${res.status}`);
+  body = await res.json();
+  check('route PUT: missing chat -> 404', res.status === 404 && body.code === 'api.chatNotFound' && body.error === 'Чат не найден.', `status=${res.status}`);
 
   // --- DELETE ---
   res = await chatRoute.DELETE(new Request('https://example.test/api/admin/chats/-9800', { method: 'DELETE' }), params(chatId));
-  check('route DELETE: unauthenticated -> 401', res.status === 401, `status=${res.status}`);
+  body = await res.json();
+  check('route DELETE: unauthenticated -> 401', res.status === 401 && body.code === 'api.unauthorized', `status=${res.status}`);
 
   delete process.env.ADMIN_IDS;
   res = await chatRoute.DELETE(memberReq(`https://example.test/api/admin/chats/${chatId}`, { method: 'DELETE' }), params(chatId));
-  check('route DELETE: non-global -> 403', res.status === 403 && /только администраторы бота/.test((await res.json()).error), `status=${res.status}`);
+  body = await res.json();
+  check('route DELETE: non-global -> 403', res.status === 403 && body.code === 'api.deleteChatForbidden' && /только администраторы бота/.test(body.error), `status=${res.status}`);
 
   process.env.ADMIN_IDS = '123456';
   res = await chatRoute.DELETE(req('https://example.test/api/admin/chats/bad', { method: 'DELETE' }), params('bad'));
-  check('route DELETE: invalid id -> 400', res.status === 400, `status=${res.status}`);
+  body = await res.json();
+  check('route DELETE: invalid id -> 400', res.status === 400 && body.code === 'api.invalidChatId', `status=${res.status}`);
 
   res = await chatRoute.DELETE(req('https://example.test/api/admin/chats/-98999', { method: 'DELETE' }), params(-98999));
-  check('route DELETE: missing chat -> 404', res.status === 404, `status=${res.status}`);
+  body = await res.json();
+  check('route DELETE: missing chat -> 404', res.status === 404 && body.code === 'api.chatNotFound', `status=${res.status}`);
 
   res = await chatRoute.DELETE(req(`https://example.test/api/admin/chats/${chatId}`, { method: 'DELETE' }), params(chatId));
   const delBody = await res.json();
@@ -113,7 +124,8 @@ test('chat route error paths and cron route', async () => {
 
   // --- /api/cron route ---
   let cronRes = await cronRoute.GET(new Request('https://example.test/api/cron'));
-  check('route cron: forbidden without secret -> 403', cronRes.status === 403 && (await cronRes.json()).error === 'forbidden', `status=${cronRes.status}`);
+  const cronForbidden = await cronRes.json();
+  check('route cron: forbidden without secret -> 403', cronRes.status === 403 && cronForbidden.code === 'api.forbidden' && cronForbidden.error === t('ru', 'api.forbidden'), `status=${cronRes.status}`);
 
   const origFetch = globalThis.fetch;
   try {
@@ -135,29 +147,36 @@ test('chat route error paths and cron route', async () => {
     const req2 = (url, options = {}) => new Request(url, { ...options, headers: { cookie: globalCookie2, 'content-type': 'application/json', ...(options.headers || {}) } });
 
     let r = await adsHandlers.handleAdsGet(new Request('https://example.test/api/admin/ads'));
-    check('ads handler GET: unauthenticated -> 401', r.status === 401, `status=${r.status}`);
+    let adsBody = await r.json();
+    check('ads handler GET: unauthenticated -> 401', r.status === 401 && adsBody.code === 'api.unauthorized', `status=${r.status}`);
 
     r = await adsHandlers.handleAdsGet(req2('https://example.test/api/admin/ads'));
-    check('ads handler GET: missing chatId -> 400', r.status === 400 && /Не указан chatId/.test((await r.json()).error), `status=${r.status}`);
+    adsBody = await r.json();
+    check('ads handler GET: missing chatId -> 400', r.status === 400 && adsBody.code === 'api.chatIdRequired' && /Не указан chatId/.test(adsBody.error), `status=${r.status}`);
 
     r = await adsHandlers.handleAdsGet(req2('https://example.test/api/admin/ads?chatId=-98999'));
-    check('ads handler GET: unknown chat -> 404', r.status === 404, `status=${r.status}`);
+    adsBody = await r.json();
+    check('ads handler GET: unknown chat -> 404', r.status === 404 && adsBody.code === 'api.chatNotFound', `status=${r.status}`);
 
     r = await adsHandlers.handleAdsGet(req2(`https://example.test/api/admin/ads?chatId=${adsChatId}`));
     const adsListBody = await r.json();
     check('ads handler GET: existing chat returns list', r.status === 200 && adsListBody.ok === true && Array.isArray(adsListBody.ads) && adsListBody.chat.id === adsChatId, JSON.stringify(adsListBody));
 
     r = await adsHandlers.handleAdsPost(req2('https://example.test/api/admin/ads', { method: 'POST', body: 'not-json' }));
-    check('ads handler POST: invalid JSON -> 400', r.status === 400, `status=${r.status}`);
+    adsBody = await r.json();
+    check('ads handler POST: invalid JSON -> 400', r.status === 400 && adsBody.code === 'api.expectedJson', `status=${r.status}`);
 
     r = await adsHandlers.handleAdsPost(req2('https://example.test/api/admin/ads', { method: 'POST', body: JSON.stringify({ text: 'hi' }) }));
-    check('ads handler POST: missing chatId -> 400', r.status === 400, `status=${r.status}`);
+    adsBody = await r.json();
+    check('ads handler POST: missing chatId -> 400', r.status === 400 && adsBody.code === 'api.chatIdRequired', `status=${r.status}`);
 
     r = await adsHandlers.handleAdsPost(req2('https://example.test/api/admin/ads', { method: 'POST', body: JSON.stringify({ chatId: -98999, text: 'hi' }) }));
-    check('ads handler POST: unknown chat -> 404', r.status === 404, `status=${r.status}`);
+    adsBody = await r.json();
+    check('ads handler POST: unknown chat -> 404', r.status === 404 && adsBody.code === 'api.chatNotFound', `status=${r.status}`);
 
     r = await adsHandlers.handleAdsPost(req2('https://example.test/api/admin/ads', { method: 'POST', body: JSON.stringify({ chatId: adsChatId, text: '' }) }));
-    check('ads handler POST: validation error -> 400', r.status === 400, `status=${r.status}`);
+    adsBody = await r.json();
+    check('ads handler POST: validation error -> 400', r.status === 400 && adsBody.code === 'api.ads.validationFailed' && Array.isArray(adsBody.errors) && adsBody.errors.includes('api.ads.textRequired'), JSON.stringify(adsBody));
 
     const adFields = { chatId: adsChatId, name: 'Handler Ad', text: 'Hello', schedule: { type: 'daily', time: '12:00', timezone: 'UTC' } };
     r = await adsHandlers.handleAdsPost(req2('https://example.test/api/admin/ads', { method: 'POST', body: JSON.stringify(adFields) }));
@@ -166,20 +185,24 @@ test('chat route error paths and cron route', async () => {
     check('ads handler POST: creates ad', r.status === 200 && createdBody.ok === true && Boolean(createdId), JSON.stringify(createdBody));
 
     r = await adsHandlers.handleAdsPut(req2('https://example.test/api/admin/ads', { method: 'PUT', body: JSON.stringify({ chatId: adsChatId, text: 'x' }) }));
-    check('ads handler PUT: missing id -> 400', r.status === 400, `status=${r.status}`);
+    adsBody = await r.json();
+    check('ads handler PUT: missing id -> 400', r.status === 400 && adsBody.code === 'api.chatOrPostIdRequired', `status=${r.status}`);
 
     r = await adsHandlers.handleAdsPut(req2('https://example.test/api/admin/ads', { method: 'PUT', body: JSON.stringify({ chatId: adsChatId, id: 'nope', text: 'Updated', schedule: { type: 'daily', time: '12:00', timezone: 'UTC' } }) }));
-    check('ads handler PUT: missing ad -> 404', r.status === 404, `status=${r.status}`);
+    adsBody = await r.json();
+    check('ads handler PUT: missing ad -> 404', r.status === 404 && adsBody.code === 'api.postNotFound', `status=${r.status}`);
 
     r = await adsHandlers.handleAdsPut(req2('https://example.test/api/admin/ads', { method: 'PUT', body: JSON.stringify({ chatId: adsChatId, id: createdId, name: 'Updated', text: 'Updated', schedule: { type: 'daily', time: '13:00', timezone: 'UTC' } }) }));
     const updatedBody = await r.json();
     check('ads handler PUT: updates ad', r.status === 200 && updatedBody.ok === true && updatedBody.ad.text === 'Updated', JSON.stringify(updatedBody));
 
     r = await adsHandlers.handleAdsDelete(req2('https://example.test/api/admin/ads'));
-    check('ads handler DELETE: missing params -> 400', r.status === 400, `status=${r.status}`);
+    adsBody = await r.json();
+    check('ads handler DELETE: missing params -> 400', r.status === 400 && adsBody.code === 'api.chatOrPostIdRequired', `status=${r.status}`);
 
     r = await adsHandlers.handleAdsDelete(req2(`https://example.test/api/admin/ads?chatId=${adsChatId}&id=nope`));
-    check('ads handler DELETE: missing ad -> 404', r.status === 404, `status=${r.status}`);
+    adsBody = await r.json();
+    check('ads handler DELETE: missing ad -> 404', r.status === 404 && adsBody.code === 'api.postNotFound', `status=${r.status}`);
 
     r = await adsHandlers.handleAdsDelete(req2(`https://example.test/api/admin/ads?chatId=${adsChatId}&id=${encodeURIComponent(createdId)}`));
     const deletedBody = await r.json();
@@ -200,17 +223,20 @@ test('chat route error paths and cron route', async () => {
         throw new Error('unexpected fetch ' + url);
       };
       let r = await systemHandlers.handleSystemGet(new Request('https://example.test/api/admin/system'));
-      check('system handler GET: unauthenticated -> 401', r.status === 401, `status=${r.status}`);
+      let sysBody = await r.json();
+      check('system handler GET: unauthenticated -> 401', r.status === 401 && sysBody.code === 'api.unauthorized', `status=${r.status}`);
 
       r = await systemHandlers.handleSystemGet(req3('https://example.test/api/admin/system'));
       const sysGet = await r.json();
       check('system handler GET: returns public system info', r.status === 200 && sysGet.ok === true && sysGet.system?.webhook && sysGet.system?.cron !== undefined, JSON.stringify(sysGet).slice(0, 200));
 
       r = await systemHandlers.handleSystemPut(req3('https://example.test/api/admin/system', { method: 'PUT', body: 'not-json' }));
-      check('system handler PUT: invalid JSON -> 400', r.status === 400, `status=${r.status}`);
+      sysBody = await r.json();
+      check('system handler PUT: invalid JSON -> 400', r.status === 400 && sysBody.code === 'api.expectedJson', `status=${r.status}`);
 
       r = await systemHandlers.handleSystemPut(req3('https://example.test/api/admin/system', { method: 'PUT', body: JSON.stringify({ appUrl: 'ftp://bad' }) }));
-      check('system handler PUT: invalid appUrl -> 400', r.status === 400, `status=${r.status}`);
+      sysBody = await r.json();
+      check('system handler PUT: invalid appUrl -> 400', r.status === 400 && sysBody.code === 'api.system.invalidAppUrl', `status=${r.status}`);
 
       await store.kvDel('app:config');
       r = await systemHandlers.handleSystemPut(req3('https://example.test/api/admin/system', { method: 'PUT', body: JSON.stringify({ appUrl: 'https://new.example', skipWebhook: true }) }));

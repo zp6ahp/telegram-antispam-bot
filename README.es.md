@@ -156,14 +156,18 @@ lib/
   stats.js                    estadísticas del chat y contadores diarios
 docs/
   redis-cas-check.md          instrucciones y estado de la comprobación Lua EVAL/CAS en Redis real (en / ru / es: redis-cas-check.md, .ru.md, .es.md)
+  api-errors.md               contrato de errores de la API, reglas de localización, respuestas no localizables y catálogo completo de códigos (en / ru / es: api-errors.md, .ru.md, .es.md)
 scripts/
   set-webhook.mjs             instala el webhook desde la terminal (npm run setup; requiere el secreto del webhook)
   check-redis-cas.mjs         comprueba el soporte de Lua EVAL y CAS atómico en Redis (npm run check:redis-cas)
   recover-migration.mjs       reintenta el rollback de migración con el marcador rollbackIncomplete (npm run recover-migration -- <oldChatId>)
   ads-inflight.mjs            diagnóstico/reset de marcadores inFlight/manualInFlight atascados (npm run ads:inflight)
   load-env.mjs                carga .env.local/.env para scripts CLI
+  check-contracts.mjs         comprobación tras el build: códigos de error en diccionarios + ausencia de claves servidor bot.*/api.* en .next/static (npm run check:contracts)
   check-scope.cjs             comprobación estática de imports/variables (npm run lint)
-tests/                        autotests node --test (npm test; componentes JSX mediante tests/jsx-loader.mjs; tests interactivos de UI divididos en tests/ui-interactive-{admin,admin-hooks,ads,setup,i18n}.test.mjs)
+tests/                        autotests node --test (npm test; componentes JSX mediante tests/jsx-loader.mjs; tests interactivos de UI divididos en tests/ui-interactive-{admin,admin-hooks,ads,setup,i18n,webhook}.test.mjs; tests de errores de rutas en tests/api-route-errors*.test.mjs)
+e2e/                          smoke test de Playwright de la administración (asistente -> login -> guardar ajustes -> webhook; API falsa de Telegram)
+playwright.config.mjs         configuración de Playwright: inicia API falsa de Telegram + next start con entorno limpio (npm run test:e2e)
 ```
 
 ## Inicio rápido: GitHub → Vercel
@@ -635,9 +639,12 @@ SESSION_REVOKE_CACHE_TTL_MS=0
 ALLOW_REDIS_CAS_FALLBACK=1
 ```
 
+Contrato de errores de la API: [`docs/api-errors.es.md`](docs/api-errors.es.md) — formato de respuesta `{ ok: false, code, error }`, reglas de localización, respuestas de servicio no localizables y catálogo completo en `lib/error-codes.js`. CI lo comprueba con `npm run check:contracts` tras el build.
+
 Comprobación de build: `npm run build`.
 Comprobación de código y pruebas: `npm run lint`, `npm test`, `npm run test:coverage`, `npm run test:coverage:components` (los autotests están en `tests/` y se ejecutan
-con `node --test` integrado + JSX-loader; informe general — umbrales 80/70/80, componentes — 80/75/80; CI — `.github/workflows/ci.yml`).
+con `node --test` integrado + JSX-loader; informe general — umbrales 80/80/80, componentes — 80/80/80; CI — `.github/workflows/ci.yml`).
+E2E smoke: `npm run test:e2e` (Playwright; requiere `npm run build` previo; en local sin Chromium instalado usa `PLAYWRIGHT_CHANNEL=chrome`; en CI Chromium se instala automáticamente). Comprobación de contratos/bundle: `npm run check:contracts` (después del build).
 
 ## Diagnóstico de publicidad y captchas
 
