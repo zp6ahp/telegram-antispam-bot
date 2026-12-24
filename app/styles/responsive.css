@@ -98,8 +98,8 @@
     margin-left: 0;
     gap: 8px;
   }
-  .topbar-actions .btn:disabled {
-    display: none;
+  .topbar-chrome {
+    gap: 8px;
   }
   .overview-btn {
     grid-area: overview;

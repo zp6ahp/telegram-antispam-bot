@@ -65,7 +65,7 @@ export default function Topbar({
         )}
         {dirty && <span className="unsaved">{t('topbar.unsaved')}</span>}
         {showChatChrome && (
-          <>
+          <div className="topbar-chrome">
             <button
               type="button"
               className="btn btn-ghost topbar-reset-btn"
@@ -82,7 +82,7 @@ export default function Topbar({
             >
               {saving ? t('topbar.saving') : t('topbar.save')}
             </button>
-          </>
+          </div>
         )}
       </div>
       {renderTabs && (

@@ -80,6 +80,12 @@
   flex: 0 0 auto;
   width: 136px;
 }
+.topbar-chrome {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex: 0 0 auto;
+}
 .mobile-menu {
   display: none;
 }
