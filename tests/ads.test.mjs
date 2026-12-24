@@ -21,17 +21,17 @@ test('ads suite', async () => {
 
   // ---- validation ----
   let n = ads.normalizeAdInput({});
-  check('validation: empty text -> error', !n.ok && n.errors.some((e) => /Текст/.test(e)), JSON.stringify(n.errors));
+  check('validation: empty text -> error code', !n.ok && n.errorCodes.includes('api.ads.textRequired'), JSON.stringify(n.errorCodes));
   n = ads.normalizeAdInput({ text: 'hi', photoUrl: 'ftp://x', buttonText: 'Go' });
-  check('validation: bad photo/button -> errors', !n.ok && n.errors.length === 2, JSON.stringify(n.errors));
+  check('validation: bad photo/button -> error codes', !n.ok && n.errorCodes.length === 2 && n.errorCodes.includes('api.ads.photoInvalid') && n.errorCodes.includes('api.ads.buttonUrlRequired'), JSON.stringify(n.errorCodes));
   n = ads.normalizeAdInput({ text: 'hi', photoUrl: 'https://x/i.jpg', schedule: { type: 'weekly', days: [] } });
-  check('validation: weekly without days -> error', !n.ok && n.errors.some((e) => /день/i.test(e)), JSON.stringify(n.errors));
+  check('validation: weekly without days -> error code', !n.ok && n.errorCodes.includes('api.ads.dayRequired'), JSON.stringify(n.errorCodes));
   n = ads.normalizeAdInput({ text: 'hi', schedule: { type: 'interval', intervalHours: 500 } });
-  check('validation: interval out of range -> error', !n.ok, JSON.stringify(n.errors));
+  check('validation: interval out of range -> error code', !n.ok && n.errorCodes.includes('api.ads.intervalInvalid'), JSON.stringify(n.errorCodes));
   n = ads.normalizeAdInput({ text: 'x'.repeat(4097) });
-  check('validation: text > 4096 -> error', !n.ok, JSON.stringify(n.errors));
+  check('validation: text > 4096 -> error code', !n.ok && n.errorCodes.includes('api.ads.textTooLong'), JSON.stringify(n.errorCodes));
   n = ads.normalizeAdInput({ text: 'x'.repeat(1025), photoUrl: 'https://x/i.jpg' });
-  check('validation: photo caption > 1024 -> error', !n.ok && n.errors.some((e) => /1024/.test(e)), JSON.stringify(n.errors));
+  check('validation: photo caption > 1024 -> error code', !n.ok && n.errorCodes.includes('api.ads.captionTooLong'), JSON.stringify(n.errorCodes));
   n = ads.normalizeAdInput({
     name: ' Test ',
     text: ' Hello ',
@@ -268,7 +268,7 @@ test('ads suite', async () => {
     mlist2[0].manualInFlight = { idempotencyKey: 'unknown-manual', startedAt: Date.now() };
     await ads.saveAds(manualChat, mlist2);
     const pendingRes = await ads.sendAdNow(manualApi, manualChat, manualId);
-    check('ads manual idempotency: unknown marker returns pending', pendingRes.ok === false && pendingRes.pending === true && manualSends === 1 && /не подтверждена/.test(pendingRes.error || ''), JSON.stringify(pendingRes));
+    check('ads manual idempotency: unknown marker returns pending code', pendingRes.ok === false && pendingRes.pending === true && manualSends === 1 && pendingRes.code === 'api.ads.manualPending', JSON.stringify(pendingRes));
 
     // Просроченный маркер (старше TTL) сбрасывается автоматически.
     const mlist3 = await ads.getAds(manualChat);
@@ -333,6 +333,8 @@ test('ads suite', async () => {
     const cleared = await inflightAdmin.clearAdInflight(inflightChat, created.id);
     const after = (await ads.getAds(inflightChat))[0];
     check('inflight-admin: clears markers', cleared.ok === true && cleared.cleared === true && !after.inFlight && !after.manualInFlight, JSON.stringify({ cleared, after }));
+    const missing = await inflightAdmin.clearAdInflight(inflightChat, 'missing-id');
+    check('inflight-admin: missing post returns code', missing.ok === false && missing.code === 'api.postNotFound' && !missing.error, JSON.stringify(missing));
   }
 
   // ---- фоновая очистка/восстановление manualInFlight в cron ----

@@ -52,47 +52,47 @@ test('coverage: system-service patch, captcha-callback event, captcha-gate', asy
     const prevFetch = globalThis.fetch;
     try {
       let res = await buildSystemPatch(null);
-      check('patch: null body rejected', res.ok === false && /JSON/.test(res.error), JSON.stringify(res));
+      check('patch: null body rejected', res.ok === false && res.code === 'api.expectedJson', JSON.stringify(res));
 
       res = await buildSystemPatch({ adminIds: 'bad' });
-      check('patch: bad adminIds rejected', res.ok === false && /ID/.test(res.error), JSON.stringify(res));
+      check('patch: bad adminIds rejected', res.ok === false && res.code === 'api.admin.invalidId' && res.params?.item === 'bad', JSON.stringify(res));
       res = await buildSystemPatch({ adminIds: '123, 456' });
       check('patch: valid adminIds accepted', res.ok === true && JSON.stringify(res.patch.adminIds) === '[123,456]', JSON.stringify(res));
 
       res = await buildSystemPatch({ appUrl: 'ftp://bad' });
-      check('patch: bad appUrl rejected', res.ok === false && /адрес/.test(res.error), JSON.stringify(res));
+      check('patch: bad appUrl rejected', res.ok === false && res.code === 'api.system.invalidAppUrl', JSON.stringify(res));
       res = await buildSystemPatch({ appUrl: 'https://new.example/' });
       check('patch: valid appUrl normalized', res.ok === true && res.patch.appUrl === 'https://new.example', JSON.stringify(res));
 
       res = await buildSystemPatch({ newPassword: 'short' });
-      check('patch: short password rejected', res.ok === false && /Пароль/.test(res.error), JSON.stringify(res));
+      check('patch: short password rejected', res.ok === false && res.code === 'api.system.passwordShort', JSON.stringify(res));
       res = await buildSystemPatch({ newPassword: 'password123' });
       check('patch: valid password accepted', res.ok === true && res.patch.newPassword === 'password123');
       res = await buildSystemPatch({ newPassword: '' });
       check('patch: empty password ignored', res.ok === true && !('newPassword' in res.patch));
 
       res = await buildSystemPatch({ webhookSecret: 'bad secret' });
-      check('patch: bad webhookSecret rejected', res.ok === false && /Секрет вебхука/.test(res.error), JSON.stringify(res));
+      check('patch: bad webhookSecret rejected', res.ok === false && res.code === 'api.system.webhookSecretInvalid', JSON.stringify(res));
       res = await buildSystemPatch({ webhookSecret: 'secret_12345678' });
       check('patch: valid webhookSecret accepted', res.ok === true && res.patch.webhookSecret === 'secret_12345678');
 
       res = await buildSystemPatch({ setupSecret: 'x' });
-      check('patch: bad setupSecret rejected', res.ok === false && /Секрет настройки/.test(res.error), JSON.stringify(res));
+      check('patch: bad setupSecret rejected', res.ok === false && res.code === 'api.system.setupSecretInvalid', JSON.stringify(res));
       res = await buildSystemPatch({ setupSecret: 'setup_12345678' });
       check('patch: valid setupSecret accepted', res.ok === true && res.patch.setupSecret === 'setup_12345678');
 
       res = await buildSystemPatch({ casApiKey: 'short' });
-      check('patch: bad casApiKey rejected', res.ok === false && /CAS/.test(res.error), JSON.stringify(res));
+      check('patch: bad casApiKey rejected', res.ok === false && res.code === 'api.system.casKeyInvalid', JSON.stringify(res));
       res = await buildSystemPatch({ casApiKey: 'cas_key_12345' });
       check('patch: valid casApiKey accepted', res.ok === true && res.patch.casApiKey === 'cas_key_12345');
 
       res = await buildSystemPatch({ botToken: 'bad' });
-      check('patch: bad botToken format rejected', res.ok === false && /формат токена/.test(res.error), JSON.stringify(res));
+      check('patch: bad botToken format rejected', res.ok === false && res.code === 'api.system.tokenFormatInvalid', JSON.stringify(res));
 
       const goodToken = '123456:ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghi';
       globalThis.fetch = async () => jsonRes({ ok: false, description: 'Unauthorized' });
       res = await buildSystemPatch({ botToken: goodToken });
-      check('patch: rejected botToken returned', res.ok === false && /Telegram отклонил/.test(res.error), JSON.stringify(res));
+      check('patch: rejected botToken returned', res.ok === false && res.code === 'api.webhook.tokenRejected' && res.params?.desc === 'Unauthorized', JSON.stringify(res));
 
       globalThis.fetch = async () => jsonRes({ ok: true, result: { id: 123, username: 'test_bot', first_name: 'Bot' } });
       res = await buildSystemPatch({

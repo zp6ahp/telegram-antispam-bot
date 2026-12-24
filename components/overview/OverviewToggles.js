@@ -2,7 +2,7 @@
 
 import { Card, Toggle, Field, TextInput, TextArea, Select } from '../ui';
 import { listText } from '@/lib/format';
-import { LOCALES } from '@/lib/i18n';
+import { LOCALES } from '@/lib/i18n/client';
 import { useI18n } from '../i18n/I18nProvider';
 
 /** Основные переключатели и настройки логов/доверенных пользователей. */

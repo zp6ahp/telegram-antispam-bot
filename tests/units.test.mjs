@@ -114,7 +114,7 @@ test('unit helpers coverage', async () => {
     check('verifyBotToken: ok', good.ok === true && good.username === 'test_bot');
     getMeOk = false;
     const bad = await webhookSetup.verifyBotToken(goodToken);
-    check('verifyBotToken: rejected', bad.ok === false && /Unauthorized/.test(bad.error));
+    check('verifyBotToken: rejected', bad.ok === false && bad.code === 'api.webhook.tokenRejected' && bad.params?.desc === 'Unauthorized');
     check('verifyBotToken: bad format', (await webhookSetup.verifyBotToken('bad')).ok === false);
     getMeOk = true;
 

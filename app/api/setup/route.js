@@ -5,6 +5,7 @@ import { getConfig } from '@/lib/runtime-config';
 import { storageConfigured } from '@/lib/config';
 import { NO_STORE } from '@/lib/http';
 import { resolveRequestLocale, t } from '@/lib/i18n';
+import { localizeError } from '@/lib/errors';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -19,7 +20,7 @@ async function runSetup(req, dropPendingUpdates) {
   }
   try {
     const config = await getConfig();
-    const result = await applyWebhook({ dropPendingUpdates, locale });
+    const result = await applyWebhook({ dropPendingUpdates });
     const redis = storageConfigured();
     return NextResponse.json(
       {
@@ -35,7 +36,7 @@ async function runSetup(req, dropPendingUpdates) {
     );
   } catch (error) {
     return NextResponse.json(
-      { ok: false, error: sanitizeTelegramError(error, '', locale) },
+      { ok: false, error: error?.code ? localizeError(locale, error) : sanitizeTelegramError(error) },
       { status: 500, headers: NO_STORE }
     );
   }
@@ -69,7 +70,7 @@ export async function DELETE(req) {
     return NextResponse.json({ ok: true, webhook: 'removed' }, { headers: NO_STORE });
   } catch (error) {
     return NextResponse.json(
-      { ok: false, error: sanitizeTelegramError(error, '', locale) },
+      { ok: false, error: error?.code ? localizeError(locale, error) : sanitizeTelegramError(error) },
       { status: 500, headers: NO_STORE }
     );
   }

@@ -1,4 +1,4 @@
-import { DEFAULT_LOCALE, t as translate } from '@/lib/i18n';
+import { DEFAULT_LOCALE, t as translate } from '@/lib/i18n/client';
 
 let initPromise = null;
 

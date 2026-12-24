@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
 import { requireGlobalAdmin, NO_STORE } from '@/lib/api-auth';
 import { getConfig, publicSystemInfo } from '@/lib/runtime-config';
-import { applyWebhook, getWebhookStatus, sanitizeTelegramError } from '@/lib/webhook-setup';
+import { applyWebhook, getWebhookStatus, localizeWebhookStatus, sanitizeTelegramError } from '@/lib/webhook-setup';
+import { localizeError } from '@/lib/errors';
 import { resolveRequestLocale } from '@/lib/i18n';
 
 export const runtime = 'nodejs';
@@ -16,12 +17,14 @@ export async function POST(req) {
   const config = await getConfig();
   let webhookResult;
   try {
-    const r = await applyWebhook({ locale });
+    const r = await applyWebhook();
     webhookResult = { ok: true, webhookUrl: r.webhookUrl, webhook: r.webhook };
   } catch (err) {
-    webhookResult = { ok: false, message: sanitizeTelegramError(err, config?.botToken, locale) };
+    webhookResult = err?.code
+      ? { ok: false, code: err.code, params: err.params, message: localizeError(locale, err) }
+      : { ok: false, message: sanitizeTelegramError(err, config?.botToken) };
   }
-  const webhook = await getWebhookStatus(locale);
+  const webhook = localizeWebhookStatus(await getWebhookStatus(), locale);
   const freshConfig = await getConfig();
 
   return NextResponse.json(

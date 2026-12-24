@@ -1,4 +1,4 @@
-import { t as translate, DEFAULT_LOCALE} from '../../lib/i18n/index.js';
+import { t as translate, DEFAULT_LOCALE } from '../../lib/i18n/client.js';
 
 /** Валидирует поля мастера первичной настройки. */
 export function validateSetupForm({ password, confirm, setupCode, setupCodeConfigured = true, locale = DEFAULT_LOCALE }) {

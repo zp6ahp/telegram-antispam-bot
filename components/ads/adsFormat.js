@@ -1,5 +1,5 @@
 import { formatDateTime as formatDateTimeBase } from '../../lib/format.js';
-import { t, DEFAULT_LOCALE} from '../../lib/i18n/index.js';
+import { t, DEFAULT_LOCALE } from '../../lib/i18n/client.js';
 
 export { localTimezone, toLocalDateTimeInput, makeDraft, adToPayload, draftToPayload } from './adsSerialize.js';
 

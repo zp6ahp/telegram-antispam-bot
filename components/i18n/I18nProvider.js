@@ -1,7 +1,7 @@
 'use client';
 
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react';
-import { DEFAULT_LOCALE, LOCALES, normalizeLocale, resolveLocale, t as translate } from '@/lib/i18n';
+import { DEFAULT_LOCALE, LOCALES, normalizeLocale, resolveLocale, t as translate } from '@/lib/i18n/client';
 
 const STORAGE_KEY = 'asb_locale';
 const COOKIE_NAME = 'asb_locale';

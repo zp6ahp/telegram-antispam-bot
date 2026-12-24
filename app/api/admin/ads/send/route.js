@@ -24,10 +24,13 @@ export async function POST(req) {
   }
   try {
     const api = await getApi();
-    const result = await sendAdNow(api, chatId, id, { force: body?.force === true, locale });
+    const result = await sendAdNow(api, chatId, id, { force: body?.force === true });
     if (!result.ok) {
+      const message = result.code
+        ? t(locale, result.code)
+        : result.error || t(locale, 'api.sendPostFailed');
       return NextResponse.json(
-        { ok: false, error: result.error || t(locale, 'api.sendPostFailed'), ad: result.ad },
+        { ok: false, error: message, ad: result.ad },
         { status: result.busy || result.pending ? 409 : 400, headers: NO_STORE }
       );
     }

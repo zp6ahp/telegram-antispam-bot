@@ -1,4 +1,4 @@
-import { t, DEFAULT_LOCALE} from '../../lib/i18n/index.js';
+import { t, DEFAULT_LOCALE } from '../../lib/i18n/client.js';
 
 export const FORMAT_BASE = [
   { id: 'b', open: '<b>', close: '</b>' },

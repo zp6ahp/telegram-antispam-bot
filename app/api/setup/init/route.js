@@ -6,6 +6,7 @@ import { getClientIp, hitRateLimit } from '@/lib/rate-limit';
 import { validateSetupInput } from '@/lib/setup/validation';
 import { completeSetup } from '@/lib/setup/complete';
 import { resolveRequestLocale, t } from '@/lib/i18n';
+import { localizeWebhookResult } from '@/lib/webhook-setup';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -38,24 +39,27 @@ export async function POST(req) {
   }
 
   const body = await readJsonBody(req);
-  const validated = await validateSetupInput(body, locale);
+  const validated = await validateSetupInput(body);
   if (!validated.ok) {
     return NextResponse.json(
-      { ok: false, error: validated.error },
+      { ok: false, error: t(locale, validated.code, validated.params) },
       { status: validated.status, headers: NO_STORE }
     );
   }
 
-  const completed = await completeSetup(validated.data, locale);
+  const completed = await completeSetup(validated.data, {
+    updatedBy: t(locale, 'api.roleSetup'),
+  });
   if (!completed.ok) {
     if (completed.cause) console.error('[setup/init] error:', completed.cause?.message || completed.cause);
     return NextResponse.json(
-      { ok: false, error: completed.error },
+      { ok: false, error: t(locale, completed.code, completed.params) },
       { status: completed.status, headers: NO_STORE }
     );
   }
 
-  const { freshConfig, webhookResult } = completed;
+  const { freshConfig } = completed;
+  const webhookResult = localizeWebhookResult(completed.webhookResult, locale);
   const session = makeSession({
     uid: 0,
     name: t(locale, 'api.roleAdmin'),

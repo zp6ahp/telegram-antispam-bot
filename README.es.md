@@ -122,7 +122,8 @@ public/
 lib/
   config.js                   fachada: lib/config/{env,validation,crypto,password} (env, AES-256-GCM, scrypt, validación)
   runtime-config.js           fachada: lib/runtime-config/{doc,effective,public-info,init,update} (+ setup.js como re-export)
-  i18n/                       index.js, server.js, messages/{common,bot,api}.js + messages/panel/{app,auth,shell,overview,settings,system,ads}.js — diccionarios en/ru/es y resolución de idioma
+  i18n/                       core.js (resolución de idioma + fábrica de t), client.js (solo UI: common+panel), index.js (servidor completo: common+panel+bot+api), server.js; messages/{common,bot,api}.js + messages/panel/{app,auth,shell,overview,settings,system,ads}.js + messages/panel/settings/{stop,newbies,rules}.js — diccionarios en/ru/es
+  errors.js                   AppError, errorCode, localizeError — errores de servidor por códigos traducidos en la frontera de la API
   http.js                     NO_STORE y lectura segura del cuerpo JSON
   api-auth.js                 comprobaciones comunes de la API
   api/chat-access.js          resolveChat: sesión + ID de chat + acceso para /api/admin/chats/:id
@@ -161,7 +162,7 @@ scripts/
   ads-inflight.mjs            diagnóstico/reset de marcadores inFlight/manualInFlight atascados (npm run ads:inflight)
   load-env.mjs                carga .env.local/.env para scripts CLI
   check-scope.cjs             comprobación estática de imports/variables (npm run lint)
-tests/                        autotests node --test (npm test; componentes JSX mediante tests/jsx-loader.mjs; tests interactivos de UI divididos en tests/ui-interactive-{admin,ads,setup,i18n}.test.mjs)
+tests/                        autotests node --test (npm test; componentes JSX mediante tests/jsx-loader.mjs; tests interactivos de UI divididos en tests/ui-interactive-{admin,admin-hooks,ads,setup,i18n}.test.mjs)
 ```
 
 ## Inicio rápido: GitHub → Vercel

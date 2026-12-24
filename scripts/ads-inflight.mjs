@@ -22,7 +22,7 @@ if (args[0] === '--clear') {
     const res = await clearAdInflight(chatId, adId);
     if (res.ok) console.log(`✅ Маркеры поста ${adId} в чате ${chatId} сброшены (были: ${res.cleared ? 'да' : 'нет'}).`);
     else {
-      console.error(`❌ ${res.error || 'Не удалось сбросить маркеры.'}`);
+      console.error(`❌ ${res.code === 'api.postNotFound' ? 'Пост не найден.' : res.error || 'Не удалось сбросить маркеры.'}`);
       process.exitCode = 1;
     }
   }

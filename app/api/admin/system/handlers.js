@@ -4,7 +4,7 @@ import { getConfig, publicSystemInfo, updateSystemConfig } from '@/lib/runtime-c
 import { requireGlobalAdmin, NO_STORE } from '@/lib/api-auth';
 import { buildSystemPatch, syncWebhookAfterSave } from '@/lib/system-service';
 import { getCronHeartbeat } from '@/lib/ads';
-import { getWebhookStatus } from '@/lib/webhook-setup';
+import { getWebhookStatus, localizeWebhookResult, localizeWebhookStatus } from '@/lib/webhook-setup';
 import { readJsonBody } from '@/lib/http';
 import { resolveRequestLocale, t } from '@/lib/i18n';
 
@@ -15,7 +15,8 @@ export async function handleSystemGet(req) {
   if (error) return error;
   try {
     const config = await getConfig();
-    const [webhook, cron] = await Promise.all([getWebhookStatus(locale), getCronHeartbeat()]);
+    const [rawWebhook, cron] = await Promise.all([getWebhookStatus(), getCronHeartbeat()]);
+    const webhook = localizeWebhookStatus(rawWebhook, locale);
     return NextResponse.json(
       { ok: true, system: { ...publicSystemInfo(config), webhook, cron, serverNow: Date.now() } },
       { headers: NO_STORE }
@@ -43,16 +44,18 @@ export async function handleSystemPut(req) {
     );
   }
 
-  const validated = await buildSystemPatch(body, locale);
+  const validated = await buildSystemPatch(body);
   if (!validated.ok) {
-    return NextResponse.json({ ok: false, error: validated.error }, { status: 400, headers: NO_STORE });
+    return NextResponse.json(
+      { ok: false, error: t(locale, validated.code, validated.params) },
+      { status: 400, headers: NO_STORE }
+    );
   }
 
   let result;
   try {
     result = await updateSystemConfig(validated.patch, {
       updatedBy: session.name || t(locale, 'api.roleAdmin'),
-      locale,
     });
   } catch (err) {
     console.error('[system] save error:', err?.message || err);
@@ -62,8 +65,9 @@ export async function handleSystemPut(req) {
     );
   }
   if (!result.ok) {
+    const message = result.code ? t(locale, result.code, result.params) : result.error || t(locale, 'api.system.saveError');
     return NextResponse.json(
-      { ok: false, error: result.error || t(locale, 'api.system.saveError') },
+      { ok: false, error: message },
       { status: 400, headers: NO_STORE }
     );
   }
@@ -78,10 +82,11 @@ export async function handleSystemPut(req) {
     );
   }
 
-  const { webhookResult, webhook } = await syncWebhookAfterSave(freshConfig, {
+  const synced = await syncWebhookAfterSave(freshConfig, {
     skipWebhook: body.skipWebhook === true,
-    locale,
   });
+  const webhookResult = localizeWebhookResult(synced.webhookResult, locale);
+  const webhook = localizeWebhookStatus(synced.webhook, locale);
 
   const res = NextResponse.json(
     {

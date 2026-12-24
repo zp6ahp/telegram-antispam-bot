@@ -31,6 +31,9 @@ const { buildSystemPatch } = await import('../lib/system-service/patch.js');
 const { parseAdminIdsInput } = await import('../lib/config/validation.js');
 const { validateSetupInput } = await import('../lib/setup/validation.js');
 const { validateSetupForm } = await import('../components/setup/setupValidation.js');
+const { localizeError } = await import('../lib/errors.js');
+const { localizeWebhookResult, localizeWebhookStatus } = await import('../lib/webhook-setup/api.js');
+const clientI18n = await import('../lib/i18n/client.js');
 const adsFormat = await import('../components/ads/adsFormat.js');
 const formatText = await import('../components/ads/formatText.js');
 const systemShared = await import('../components/system/shared.js');
@@ -308,31 +311,72 @@ test('i18n dictionaries, locale resolution, settings, bot and API messages', asy
       filterLabel('unknown', 'en') === 'unknown' && logLabel('unknown', 'en') === 'unknown'
   );
 
-  // --- API-валидация и ошибки ---
-  const adEs = normalizeAdInput({ text: '', schedule: { type: 'weekly', days: [] } }, 'es');
-  check('api validation: ad errors localized in Spanish', !adEs.ok && adEs.errors.some((e) => /texto del mensaje/i.test(e)) && adEs.errors.some((e) => /día de la semana/i.test(e)), JSON.stringify(adEs.errors));
-  const adEn = normalizeAdInput({ text: 'x', photoUrl: 'ftp://x', buttonText: 'a', buttonText2: 1, schedule: { type: 'interval', intervalHours: 500 } }, 'en');
-  check('api validation: ad errors English', adEn.errors.some((e) => /photo link/.test(e)) && adEn.errors.some((e) => /button/.test(e)) && adEn.errors.some((e) => /Interval/.test(e)), JSON.stringify(adEn.errors));
-  const patchEs = await buildSystemPatch({ appUrl: 'ftp://x' }, 'es');
-  const patchEn = await buildSystemPatch({ newPassword: '123' }, 'en');
-  const patchRu = await buildSystemPatch({ webhookSecret: 'x' }, 'ru');
+  // --- API-валидация: коды ошибок + перевод на границе API ---
   check(
-    'api validation: system patch localized',
-    !patchEs.ok && /URL de aplicación/.test(patchEs.error) &&
-      !patchEn.ok && /at least 8/.test(patchEn.error) &&
-      !patchRu.ok && /Секрет вебхука/.test(patchRu.error)
+    'i18n: client dictionary excludes bot and API messages',
+    clientI18n.hasMessage('topbar.save') &&
+      clientI18n.hasMessage('api.ads.duplicateSkippedAlert') &&
+      !clientI18n.hasMessage('bot.help.text') &&
+      !clientI18n.hasMessage('api.unauthorized') &&
+      clientI18n.messageKeys().length < messageKeys().length &&
+      clientI18n.t('en', 'common.save') === 'Save'
   );
+  const adEs = normalizeAdInput({ text: '', schedule: { type: 'weekly', days: [] } });
   check(
-    'api validation: admin IDs localized',
-    !parseAdminIdsInput('abc', 'en').ok && /Numeric/.test(parseAdminIdsInput('abc', 'en').error) &&
-      /numéricos/.test(parseAdminIdsInput('abc', 'es').error) &&
-      /числовые/.test(parseAdminIdsInput('abc', 'ru').error) &&
-      !parseAdminIdsInput('1 '.repeat(101), 'en').ok
+    'api validation: ad errors returned as codes',
+    !adEs.ok &&
+      adEs.errorCodes.includes('api.ads.textRequired') &&
+      adEs.errorCodes.includes('api.ads.dayRequired') &&
+      localizeError('es', adEs.errorCodes[0]) === 'El texto del mensaje es obligatorio.'
   );
-  const setupEs = await validateSetupInput(null, 'es');
-  check('api validation: setup JSON error Spanish', !setupEs.ok && setupEs.error === 'Se espera JSON.');
-  const setupEn = await validateSetupInput({}, 'en');
-  check('api validation: setup disabled error localized', !setupEn.ok && /setup is disabled|FIRST_RUN_PASSWORD/.test(setupEn.error), setupEn.error);
+  const adEn = normalizeAdInput({ text: 'x', photoUrl: 'ftp://x', buttonText: 'a', buttonText2: 1, schedule: { type: 'interval', intervalHours: 500 } });
+  check(
+    'api validation: ad error codes cover photo/button/interval',
+    adEn.errorCodes.includes('api.ads.photoInvalid') &&
+      adEn.errorCodes.includes('api.ads.buttonUrlRequired') &&
+      adEn.errorCodes.includes('api.ads.intervalInvalid') &&
+      /photo link/.test(localizeError('en', adEn.errorCodes[0]))
+  );
+  const patchEs = await buildSystemPatch({ appUrl: 'ftp://x' });
+  const patchEn = await buildSystemPatch({ newPassword: '123' });
+  const patchRu = await buildSystemPatch({ webhookSecret: 'x' });
+  check(
+    'api validation: system patch returns codes, boundary translates',
+    !patchEs.ok && patchEs.code === 'api.system.invalidAppUrl' && /URL de aplicación/.test(localizeError('es', patchEs)) &&
+      !patchEn.ok && patchEn.code === 'api.system.passwordShort' && /at least 8/.test(localizeError('en', patchEn)) &&
+      !patchRu.ok && patchRu.code === 'api.system.webhookSecretInvalid' && /Секрет вебхука/.test(localizeError('ru', patchRu))
+  );
+  const badIdEn = parseAdminIdsInput('abc');
+  const badIdEs = parseAdminIdsInput('abc');
+  check(
+    'api validation: admin ID errors returned as codes with params',
+    !badIdEn.ok && badIdEn.code === 'api.admin.invalidId' && badIdEn.params.item === 'abc' &&
+      /Numeric/.test(localizeError('en', badIdEn)) &&
+      /numéricos/.test(localizeError('es', badIdEs)) &&
+      /числовые/.test(localizeError('ru', badIdEn)) &&
+      !parseAdminIdsInput('1 '.repeat(101)).ok
+  );
+  const setupEs = await validateSetupInput(null);
+  check('api validation: setup JSON error code translated at boundary', !setupEs.ok && setupEs.code === 'api.expectedJson' && localizeError('es', setupEs) === 'Se espera JSON.');
+  const setupEn = await validateSetupInput({});
+  check(
+    'api validation: setup disabled/code error returned as code',
+    !setupEn.ok && ['api.setup.disabled', 'api.setup.invalidCode'].includes(setupEn.code) && typeof localizeError('en', setupEn) === 'string',
+    setupEn.code
+  );
+  const rawStatus = { ok: false, reason: 'no_token', code: 'api.webhook.tokenNotSet' };
+  const rawResult = { ok: false, skipped: true, code: 'api.webhook.appUrlMissing' };
+  const statusEs = localizeWebhookStatus(rawStatus, 'es');
+  const resultRu = localizeWebhookResult(rawResult, 'ru');
+  check(
+    'api boundary: webhook status/result codes localized without leaking code field',
+    statusEs.reason === 'no_token' && /не задан|no está|Token/i.test(statusEs.message) &&
+      !('code' in statusEs) && !('code' in resultRu) &&
+      typeof resultRu.message === 'string' && resultRu.message.length > 0 &&
+      resultRu.skipped === true &&
+      localizeWebhookStatus({ ok: true, connected: true }, 'es').connected === true,
+    JSON.stringify({ statusEs, resultRu })
+  );
 
   // --- setupValidation form helper ---
   check(

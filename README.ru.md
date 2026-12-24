@@ -120,7 +120,8 @@ public/
 lib/
   config.js                   фасад: lib/config/{env,validation,crypto,password} (env, AES-256-GCM, scrypt, валидация)
   runtime-config.js           фасад: lib/runtime-config/{doc,effective,public-info,init,update} (+ setup.js как re-export)
-  i18n/                       index.js, server.js, messages/{common,bot,api}.js + messages/panel/{app,auth,shell,overview,settings,system,ads}.js — словари en/ru/es и определение локали
+  i18n/                       core.js (определение локали + фабрика t), client.js (только UI: common+panel), index.js (полный серверный: common+panel+bot+api), server.js; messages/{common,bot,api}.js + messages/panel/{app,auth,shell,overview,settings,system,ads}.js + messages/panel/settings/{stop,newbies,rules}.js — словари en/ru/es
+  errors.js                   AppError, errorCode, localizeError — серверные ошибки кодами с переводом на границе API
   http.js                     NO_STORE и безопасное чтение JSON-тела запросов
   api-auth.js                 общие проверки API
   api/chat-access.js          resolveChat: сессия + ID чата + доступ для /api/admin/chats/:id
@@ -159,7 +160,7 @@ scripts/
   ads-inflight.mjs            диагностика/сброс зависших inFlight/manualInFlight (npm run ads:inflight)
   load-env.mjs                загрузка .env.local/.env для CLI-скриптов
   check-scope.cjs             статическая проверка импортов/переменных (npm run lint)
-tests/                        автотесты node --test (npm test; JSX-компоненты через tests/jsx-loader.mjs; интерактивные UI-тесты разбиты на tests/ui-interactive-{admin,ads,setup,i18n}.test.mjs)
+tests/                        автотесты node --test (npm test; JSX-компоненты через tests/jsx-loader.mjs; интерактивные UI-тесты разбиты на tests/ui-interactive-{admin,admin-hooks,ads,setup,i18n}.test.mjs)
 ```
 
 ## Быстрый старт: GitHub → Vercel

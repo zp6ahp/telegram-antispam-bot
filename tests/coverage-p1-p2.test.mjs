@@ -169,16 +169,16 @@ test('coverage: auth/telegram, captcha/callback, setup validation/complete, stor
       res = await validateSetupInput({ setupCode: 'code123', password: 'password123', adminIds: 'abc' });
       check('setup validation: bad admin ids', res.ok === false && res.status === 400, JSON.stringify(res));
       res = await validateSetupInput({ setupCode: 'code123', password: 'password123', adminIds: '1', botToken: 'bad' });
-      check('setup validation: bad token format', res.ok === false && res.status === 400 && /формат/i.test(res.error), JSON.stringify(res));
+      check('setup validation: bad token format', res.ok === false && res.status === 400 && res.code === 'api.webhook.tokenFormatExpected', JSON.stringify(res));
 
       const goodToken = '123456:ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghi';
       globalThis.fetch = async () => jsonRes({ ok: false, description: 'Unauthorized' });
       res = await validateSetupInput({ setupCode: 'code123', password: 'password123', adminIds: '1', botToken: goodToken });
-      check('setup validation: rejected token', res.ok === false && res.status === 400 && /Telegram отклонил/.test(res.error), JSON.stringify(res));
+      check('setup validation: rejected token', res.ok === false && res.status === 400 && res.code === 'api.webhook.tokenRejected' && res.params?.desc === 'Unauthorized', JSON.stringify(res));
 
       globalThis.fetch = async () => { throw new Error('network'); };
       res = await validateSetupInput({ setupCode: 'code123', password: 'password123', adminIds: '1', botToken: goodToken });
-      check('setup validation: network token check error', res.ok === false && res.status === 400 && /Не удалось связаться/.test(res.error), JSON.stringify(res));
+      check('setup validation: network token check error', res.ok === false && res.status === 400 && res.code === 'api.webhook.unreachable', JSON.stringify(res));
 
       globalThis.fetch = async () => jsonRes({ ok: true, result: { id: 123, username: 'test_bot', first_name: 'Bot' } });
       res = await validateSetupInput({ setupCode: 'code123', password: 'password123', adminIds: '123, 456', botToken: goodToken });
@@ -193,7 +193,7 @@ test('coverage: auth/telegram, captcha/callback, setup validation/complete, stor
       delete process.env.CRON_SECRET;
       process.env.NODE_ENV = 'production';
       res = await validateSetupInput({ setupCode: '2468', password: 'password123', adminIds: '' });
-      check('setup validation: production requires configured code', res.ok === false && res.status === 403 && /отключена/.test(res.error), JSON.stringify(res));
+      check('setup validation: production requires configured code', res.ok === false && res.status === 403 && res.code === 'api.setup.disabled', JSON.stringify(res));
     } finally {
       globalThis.fetch = prevFetch;
       if (prevFirst === undefined) delete process.env.FIRST_RUN_PASSWORD;

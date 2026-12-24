@@ -2,7 +2,7 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useI18n } from './I18nProvider';
-import { t as translate } from '@/lib/i18n';
+import { t as translate } from '@/lib/i18n/client';
 
 const MENU_LOCALES = ['en', 'es', 'ru'];
 

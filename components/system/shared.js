@@ -1,5 +1,5 @@
 import { formatDateTime as formatDateTimeBase } from '@/lib/format';
-import { hasMessage, t, DEFAULT_LOCALE} from '@/lib/i18n';
+import { hasMessage, t, DEFAULT_LOCALE } from '@/lib/i18n/client';
 
 export function sourceLabel(source, locale = DEFAULT_LOCALE) {
   const key = `system.source.${source}`;

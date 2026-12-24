@@ -77,7 +77,7 @@ test('improvements suite', async () => {
     secrets: { v: 1, iv: 'bad', tag: 'bad', data: 'bad' },
   });
   let upd = await runtimeConfig.updateSystemConfig({ appUrl: 'https://new.example' }, { updatedBy: 'test' });
-  check('secrets unreadable: non-secret save refused', upd.ok === false && /секрет/i.test(upd.error || ''), JSON.stringify(upd));
+  check('secrets unreadable: non-secret save refused', upd.ok === false && upd.code === 'api.system.secretsUnreadable', JSON.stringify(upd));
   const docBefore = await store.getJSON('app:config', null);
   check('secrets unreadable: old blob untouched', docBefore?.secrets?.data === 'bad');
 
@@ -230,7 +230,7 @@ test('improvements suite', async () => {
   await store.kvSet('ads:lock', 'busy', 30);
   const busy = await ads.sendAdNow(okApi, -8400, onceAd.id);
   await store.kvDel('ads:lock');
-  check('ads: manual send respects cron lock', busy.ok === false && busy.busy === true && /несколько секунд/i.test(busy.error || ''), JSON.stringify(busy));
+  check('ads: manual send respects cron lock', busy.ok === false && busy.busy === true && busy.code === 'api.ads.busy', JSON.stringify(busy));
 
   // --- token-safe locks ---
   await store.kvSet('test:lockkey', 'tokenA', 30);
