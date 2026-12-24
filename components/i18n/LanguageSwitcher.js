@@ -2,7 +2,9 @@
 
 import { useEffect, useRef, useState } from 'react';
 import { useI18n } from './I18nProvider';
-import { LOCALES, t as translate } from '@/lib/i18n';
+import { t as translate } from '@/lib/i18n';
+
+const MENU_LOCALES = ['en', 'es', 'ru'];
 
 /**
  * Компактный переключатель языка: кнопка с кратким кодом (EN/RU/ES)
@@ -61,7 +63,7 @@ export default function LanguageSwitcher({ className = '', reloadOnChange = fals
       </button>
       {open && (
         <div className="lang-menu" role="listbox" aria-label={translate(locale, 'locale.aria')}>
-          {LOCALES.map((loc) => (
+          {MENU_LOCALES.map((loc) => (
             <button
               key={loc}
               type="button"
@@ -69,8 +71,10 @@ export default function LanguageSwitcher({ className = '', reloadOnChange = fals
               aria-selected={locale === loc}
               className={`lang-option ${locale === loc ? 'active' : ''}`}
               onClick={() => choose(loc)}
+              aria-label={translate(locale, `locale.${loc}`)}
+              title={translate(locale, `locale.${loc}`)}
             >
-              <span className="lang-option-name">{translate(locale, `locale.${loc}`)}</span>
+              <span className="lang-option-name">{loc.toUpperCase()}</span>
               {locale === loc && (
                 <span className="lang-check" aria-hidden="true">
                   ✓

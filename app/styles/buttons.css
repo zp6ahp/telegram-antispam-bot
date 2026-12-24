@@ -92,7 +92,7 @@
   display: inline-flex;
   flex: 0 0 auto;
   /* Компактная фиксированная ширина: список под кнопкой имеет ровно ту же ширину. */
-  width: 88px;
+  width: 64px;
 }
 .lang-trigger {
   width: 100%;
@@ -100,8 +100,8 @@
   display: inline-flex;
   align-items: center;
   justify-content: space-between;
-  gap: 4px;
-  padding: 0 9px;
+  gap: 3px;
+  padding: 0 8px;
   border: 1px solid var(--border);
   border-radius: 10px;
   background: rgba(148, 163, 184, 0.06);
@@ -158,8 +158,8 @@
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 4px;
-  padding: 0 7px;
+  gap: 3px;
+  padding: 0 8px;
   border: 0;
   border-radius: 7px;
   background: transparent;
@@ -184,6 +184,7 @@
   min-width: 0;
   overflow: hidden;
   text-overflow: ellipsis;
+  letter-spacing: 0.03em;
 }
 .lang-check {
   flex: 0 0 auto;

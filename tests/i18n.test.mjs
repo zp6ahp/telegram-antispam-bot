@@ -481,11 +481,13 @@ test('i18n dictionaries, locale resolution, settings, bot and API messages', asy
     'LanguageSwitcher: opens dropdown list with three options under trigger',
     Boolean(listbox) &&
       options.length === 3 &&
-      options.map((o) => o.querySelector('.lang-option-name').textContent).join('|') === 'English|Русский|Español' &&
+      options.map((o) => o.querySelector('.lang-option-name').textContent).join('|') === 'EN|ES|RU' &&
       options[0].getAttribute('aria-selected') === 'true' &&
+      options[1].getAttribute('aria-label') === 'Español' &&
+      options[2].getAttribute('aria-label') === 'Русский' &&
       trigger.getAttribute('aria-expanded') === 'true'
   );
-  fireEvent.click(options[2]); // Español
+  fireEvent.click(options[1]); // Español (EN, ES, RU)
   await act(async () => {});
   check(
     'I18nProvider: switching locale persists cookie/localStorage and re-renders',
