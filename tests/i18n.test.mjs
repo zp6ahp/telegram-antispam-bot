@@ -71,7 +71,7 @@ test('i18n dictionaries, locale resolution, settings, bot and API messages', asy
       const p = path.join(dir, entry.name);
       if (entry.isDirectory()) {
         if (!['node_modules', '.next', '.git'].includes(entry.name)) walk(p);
-      } else if (/\.(js|mjs)$/.test(entry.name)) {
+      } else if (/\.(js|mjs|ts|tsx)$/.test(entry.name)) {
         const src = fs.readFileSync(p, 'utf8');
         const re = /\b(?:t|translate|tr)\(\s*(?:[^,()]+,\s*)?['"]([a-zA-Z0-9_.-]+)['"]/g;
         let m;
