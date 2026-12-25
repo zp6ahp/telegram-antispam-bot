@@ -711,7 +711,7 @@ E2E smoke: `npm run test:e2e` (Playwright desktop + Pixel 7 mobile Chromium + iP
 - **Webhook.** The webhook secret is required for applying it; every incoming request is compared
   against it in constant time. If the secret is not configured, `/api/webhook` returns 503 and does not
   process updates (fail-closed). For `/api/setup` and `/api/cron`, the setup secret (or webhook
-  secret) is used. The secret is accepted only in headers: `Authorization: Bearer <secret>` or `X-Setup-Secret` / `X-Cron-Secret`. Cron endpoints accept `POST` only; query-string secrets are not supported.
+  secret) is used. The recommended way is `Authorization: Bearer <secret>` or `X-Setup-Secret` / `X-Cron-Secret` header with `POST` cron endpoints. For backward compatibility the old `GET /api/cron/ads?secret=…` form is temporarily accepted (disable with `CRON_LEGACY_QUERY=0`); the setup secret and `/api/setup` accept headers only.
 - **Validation.** `appUrl` — only `http(s)` without credentials; token — format check and
   `getMe`; secrets — `[A-Za-z0-9_-]{8,256}`; administrator IDs — strictly numeric.
   All API responses are sent with `Cache-Control: no-store`.

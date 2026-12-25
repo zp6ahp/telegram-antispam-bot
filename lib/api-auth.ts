@@ -2,6 +2,7 @@ import type { AsbSession } from '@/types/domain.ts';
 import { getSession, getRequestSecret, checkSharedSecret } from './auth.ts';
 import { resolveRequestLocale } from './i18n/index.ts';
 import { apiError } from './api-response.ts';
+import { logger } from './logger.ts';
 
 export { NO_STORE } from './http.ts';
 
@@ -35,10 +36,30 @@ export async function requireGlobalAdmin(
   return { session };
 }
 
-/** Проверяет общий секрет для cron/setup-эндпоинтов (Authorization: Bearer или X-Cron-Secret/X-Setup-Secret). */
-export async function requireSharedSecret(req: Request): Promise<{ error?: Response }> {
-  if (!(await checkSharedSecret(getRequestSecret(req)))) {
+/**
+ * Проверяет общий секрет для cron/setup-эндпоинтов (Authorization: Bearer или X-Cron-Secret/X-Setup-Secret).
+ * allowLegacyQuery временно принимает ?secret= для уже настроенных cron-job.org заданий;
+ * отключается переменной CRON_LEGACY_QUERY=0.
+ */
+export async function requireSharedSecret(
+  req: Request,
+  { allowLegacyQuery = false }: { allowLegacyQuery?: boolean } = {}
+): Promise<{ error?: Response }> {
+  let secret = getRequestSecret(req);
+  let legacyQuery = false;
+  if (!secret && allowLegacyQuery && process.env.CRON_LEGACY_QUERY !== '0') {
+    try {
+      secret = new URL(req.url).searchParams.get('secret') || '';
+      legacyQuery = Boolean(secret);
+    } catch {
+      secret = '';
+    }
+  }
+  if (!(await checkSharedSecret(secret))) {
     return { error: apiError(resolveRequestLocale(req), 'api.forbidden', undefined, 403) };
+  }
+  if (legacyQuery) {
+    logger.warn('[cron] deprecated ?secret= query auth used; migrate to POST + Authorization: Bearer / X-Cron-Secret header');
   }
   return {};
 }

@@ -16,6 +16,9 @@ export interface CronCardProps {
 export default function CronCard({ initialCron, serverNow, appUrl }: CronCardProps) {
   const { t, locale } = useI18n();
   const [copiedCron, setCopiedCron] = useState(false);
+  const [copiedHeader, setCopiedHeader] = useState(false);
+  const [secret, setSecret] = useState('');
+  const [showSecret, setShowSecret] = useState(false);
   const { cronInfo, cronBusy, cronError, currentServerNow, refreshCron } = useCronStatus({
     initialCron,
     serverNow,
@@ -35,6 +38,7 @@ export default function CronCard({ initialCron, serverNow, appUrl }: CronCardPro
     appUrl || (typeof window !== 'undefined' ? window.location.origin : '')
   ).replace(/\/+$/, '');
   const cronUrl = `${baseUrl}/api/cron/ads`;
+  const headerValue = `Authorization: Bearer ${secret.trim() || t('system.cron.secretPlaceholder')}`;
   const copyCronUrl = async () => {
     try {
       await navigator.clipboard.writeText(cronUrl);
@@ -42,6 +46,22 @@ export default function CronCard({ initialCron, serverNow, appUrl }: CronCardPro
       setTimeout(() => setCopiedCron(false), 2000);
     } catch {
       /* ignore */
+    }
+  };
+  const copyHeader = async () => {
+    try {
+      await navigator.clipboard.writeText(headerValue);
+      setCopiedHeader(true);
+      setTimeout(() => setCopiedHeader(false), 2000);
+    } catch {
+      /* ignore */
+    }
+  };
+  const focusSetupSecret = () => {
+    const el = document.querySelector<HTMLInputElement>('input[name="setup-secret"]');
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      el.focus();
     }
   };
 
@@ -109,11 +129,44 @@ export default function CronCard({ initialCron, serverNow, appUrl }: CronCardPro
             {copiedCron ? t('common.copied') : t('system.cron.copyUrl')}
           </button>
         </div>
+        <div className="field">
+          <div className="field-label">{t('system.cron.secretLabel')}</div>
+          <div className="input-row">
+            <input
+              className="input mono"
+              type={showSecret ? 'text' : 'password'}
+              name="cron-secret"
+              value={secret}
+              onChange={(e) => setSecret(e.target.value)}
+              placeholder={t('system.cron.secretInputPlaceholder')}
+              autoComplete="new-password"
+              spellCheck={false}
+            />
+            <button
+              type="button"
+              className="btn btn-ghost btn-sm"
+              onClick={() => setShowSecret((v) => !v)}
+              aria-label={showSecret ? t('common.hide') : t('common.show')}
+              title={showSecret ? t('common.hide') : t('common.show')}
+            >
+              {showSecret ? '🙈' : '👁'}
+            </button>
+          </div>
+          <div className="field-hint">{t('system.cron.secretHint')}</div>
+          <div className="btn-row" style={{ marginTop: 8 }}>
+            <button type="button" className="btn btn-ghost btn-sm" onClick={focusSetupSecret}>
+              {t('system.cron.openSecrets')}
+            </button>
+          </div>
+        </div>
+        <div className="field-label">{t('system.cron.headerLabel')}</div>
         <div className="code-row">
-          <code>Authorization: Bearer {t('system.cron.secretPlaceholder')}</code>
+          <code>{headerValue}</code>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={copyHeader}>
+            {copiedHeader ? t('common.copied') : t('system.cron.copyHeader')}
+          </button>
         </div>
         <div className="field-hint">
-          {t('system.cron.urlHint.1')} <code>{t('system.cron.secretPlaceholder')}</code>{' '}
           {t('system.cron.urlHint.2')} <code>{'{"ok":true,"sent":0,"deleted":0}'}</code>.
         </div>
       </div>

@@ -281,6 +281,16 @@ test('SecretInput and CronCard copy URL', async () => {
       fireEvent.click(screen.getByRole('button', { name: 'Копировать URL' }));
     });
     check('CronCard: copies cron URL', copiedText === 'https://app.example/api/cron/ads', copiedText);
+    const secretField = document.querySelector('input[name="cron-secret"]');
+    fireEvent.change(secretField, { target: { value: 'my-secret-123' } });
+    check('CronCard: secret field is editable', secretField.value === 'my-secret-123' && secretField.type === 'password');
+    fireEvent.click(screen.getByRole('button', { name: 'Показать' }));
+    check('CronCard: secret visibility toggle works', document.querySelector('input[name="cron-secret"]').type === 'text');
+    copiedText = '';
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Копировать заголовок' }));
+    });
+    check('CronCard: copies ready Authorization header', copiedText === 'Authorization: Bearer my-secret-123', copiedText);
     cleanup();
   } finally {
     globalThis.fetch = origFetch;

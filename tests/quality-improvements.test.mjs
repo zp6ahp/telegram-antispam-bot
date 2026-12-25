@@ -10,6 +10,7 @@ const settingsStore = await import('../lib/settings-store.js');
 const { logger, redact } = await import('../lib/logger.js');
 const metrics = await import('../lib/metrics.js');
 const { sanitizeSettings } = await import('../lib/settings.js');
+const { requireSharedSecret } = await import('../lib/api-auth.js');
 const nextConfig = (await import('../next.config.mjs')).default;
 
 const withEnv = async (vars, fn) => {
@@ -197,6 +198,37 @@ test('getJSONMany: memory fallback and Redis pipeline batching', async () => {
   } finally {
     globalThis.fetch = origFetch;
     metrics.resetMetrics();
+  }
+  assertDone();
+});
+
+test('shared secret: header-only by default, legacy cron query fallback gated by env', async () => {
+  const prevSetup = process.env.SETUP_SECRET;
+  const prevLegacy = process.env.CRON_LEGACY_QUERY;
+  process.env.SETUP_SECRET = 'setup_12345678';
+  await store.kvDel('app:config');
+  try {
+    const headerReq = new Request('https://example.test/api/cron/ads', {
+      method: 'POST',
+      headers: { authorization: 'Bearer setup_12345678' },
+    });
+    const okHeader = await requireSharedSecret(headerReq);
+    check('shared secret: header accepted', okHeader.error === undefined);
+
+    const queryReq = () => new Request('https://example.test/api/cron/ads?secret=setup_12345678');
+    const strict = await requireSharedSecret(queryReq());
+    check('shared secret: query rejected unless legacy allowed', strict.error?.status === 403);
+    const legacy = await requireSharedSecret(queryReq(), { allowLegacyQuery: true });
+    check('shared secret: legacy query accepted for old cron jobs', legacy.error === undefined);
+    process.env.CRON_LEGACY_QUERY = '0';
+    const disabled = await requireSharedSecret(queryReq(), { allowLegacyQuery: true });
+    check('shared secret: legacy query can be disabled by env', disabled.error?.status === 403);
+  } finally {
+    if (prevSetup === undefined) delete process.env.SETUP_SECRET;
+    else process.env.SETUP_SECRET = prevSetup;
+    if (prevLegacy === undefined) delete process.env.CRON_LEGACY_QUERY;
+    else process.env.CRON_LEGACY_QUERY = prevLegacy;
+    await store.kvDel('app:config');
   }
   assertDone();
 });

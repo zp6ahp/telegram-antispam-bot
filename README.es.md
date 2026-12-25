@@ -707,7 +707,7 @@ E2E smoke: `npm run test:e2e` (Playwright, proyectos escritorio + Pixel 7 móvil
 - **Webhook.** El secreto del webhook es obligatorio para aplicarlo; cada solicitud entrante se compara
   con él en tiempo constante. Si el secreto no está configurado, `/api/webhook` responde 503 y no
   procesa actualizaciones (fail-closed). Para `/api/setup` y `/api/cron` se usa el secreto
-  de configuración (o el secreto del webhook). El secreto se acepta solo en cabeceras: `Authorization: Bearer <secret>` o `X-Setup-Secret` / `X-Cron-Secret`. Los endpoints cron aceptan solo `POST`; `?secret=` en la query no se admite.
+  de configuración (o el secreto del webhook). La forma recomendada es la cabecera `Authorization: Bearer <secret>` o `X-Setup-Secret` / `X-Cron-Secret` con `POST` para cron. Por compatibilidad, la forma antigua `GET /api/cron/ads?secret=…` se acepta temporalmente (se desactiva con `CRON_LEGACY_QUERY=0`); para `/api/setup` y el secreto de configuración solo se usan cabeceras.
 - **Validación.** `appUrl` — solo `http(s)` sin usuario/contraseña; token — por formato y
   `getMe`; secretos — `[A-Za-z0-9_-]{8,256}`; IDs de administradores — estrictamente numéricos.
   Todas las respuestas de la API se envían con `Cache-Control: no-store`.

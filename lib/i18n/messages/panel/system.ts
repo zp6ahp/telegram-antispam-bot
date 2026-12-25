@@ -54,9 +54,9 @@ export default {
   'system.secrets.setup.label': { en: 'Setup and cron secret (SETUP_SECRET)', ru: 'Секрет настройки и cron (SETUP_SECRET)', es: 'Secreto de configuración y cron (SETUP_SECRET)' },
   'system.secrets.setup.lead': { en: 'Secret for cron requests and service endpoints (scheduled ads). If empty, the webhook secret is used.', ru: 'Секрет для cron-запросов и служебных эндпоинтов (реклама по расписанию). Если пусто — берётся секрет вебхука.', es: 'Secreto para las solicitudes cron y los endpoints de servicio (publicidad programada). Si está vacío, se usa el secreto del webhook.' },
   'system.secrets.setup.rest': {
-    en: 'Technically: pass the secret only in a header — Authorization: Bearer <secret> (or X-Cron-Secret / X-Setup-Secret) — to /api/setup, /api/cron and /api/cron/ads. Cron endpoints accept POST only.',
-    ru: 'Технически: передавайте секрет только в заголовке — Authorization: Bearer <секрет> (или X-Cron-Secret / X-Setup-Secret) — для /api/setup, /api/cron и /api/cron/ads. Cron-эндпоинты принимают только POST.',
-    es: 'Técnicamente: pasa el secreto solo en una cabecera — Authorization: Bearer <secreto> (o X-Cron-Secret / X-Setup-Secret) — para /api/setup, /api/cron y /api/cron/ads. Los endpoints cron aceptan solo POST.',
+    en: 'Technically: pass the secret only in a header — Authorization: Bearer <secret> (or X-Cron-Secret / X-Setup-Secret) — to /api/setup, /api/cron and /api/cron/ads. Cron endpoints use POST; the old GET/?secret= form is temporarily accepted for existing cron-job.org jobs (disable with CRON_LEGACY_QUERY=0).',
+    ru: 'Технически: передавайте секрет только в заголовке — Authorization: Bearer <секрет> (или X-Cron-Secret / X-Setup-Secret) — для /api/setup, /api/cron и /api/cron/ads. Cron-эндпоинты используют POST; старый вариант GET/?secret= временно принимается для уже созданных заданий cron-job.org (отключается CRON_LEGACY_QUERY=0).',
+    es: 'Técnicamente: pasa el secreto solo en una cabecera — Authorization: Bearer <secreto> (o X-Cron-Secret / X-Setup-Secret) — para /api/setup, /api/cron y /api/cron/ads. Los endpoints cron usan POST; la forma antigua GET/?secret= se acepta temporalmente para tareas ya creadas en cron-job.org (se desactiva con CRON_LEGACY_QUERY=0).',
   },
   'system.secrets.cas.label': { en: 'CAS API key (Combot Anti-Spam)', ru: 'CAS API key (Combot Anti-Spam)', es: 'CAS API key (Combot Anti-Spam)' },
   'system.secrets.cas.hint': {
@@ -100,12 +100,33 @@ export default {
   },
   'system.cron.urlLabel': { en: 'URL for cron (POST, cron-job.org, every minute)', ru: 'URL для cron (POST, cron-job.org, каждую минуту)', es: 'URL para cron (POST, cron-job.org, cada minuto)' },
   'system.cron.copyUrl': { en: 'Copy URL', ru: 'Копировать URL', es: 'Copiar URL' },
-  'system.cron.secretPlaceholder': { en: 'YOUR_SECRET', ru: 'ВАШ_СЕКРЕТ', es: 'TU_SECRETO' },
-  'system.cron.urlHint.1': { en: 'Replace', ru: 'Вместо', es: 'Sustituye' },
+  'system.cron.secretPlaceholder': { en: '<SECRET>', ru: '<СЕКРЕТ>', es: '<SECRETO>' },
+  'system.cron.secretLabel': {
+    en: 'Setup and cron secret (only to build the header)',
+    ru: 'Секрет настройки и cron (только для формирования заголовка)',
+    es: 'Secreto de configuración y cron (solo para crear la cabecera)',
+  },
+  'system.cron.secretInputPlaceholder': {
+    en: 'Enter the saved secret here',
+    ru: 'Введите сохранённый секрет сюда',
+    es: 'Introduce aquí el secreto guardado',
+  },
+  'system.cron.secretHint': {
+    en: 'This field is editable and is not saved — it is used only to build the Authorization header below. Use the "Setup and cron secret" value from Secrets above (if it is empty, the webhook secret is used). Forgot it? Set a new one in Secrets and click Save.',
+    ru: 'Это поле редактируемое и нигде не сохраняется — оно нужно только чтобы сформировать заголовок Authorization ниже. Используйте значение поля «Секрет настройки и cron» из раздела «Секреты» выше (если оно пустое — используется секрет вебхука). Забыли секрет? Задайте новый в «Секретах» и нажмите «Сохранить».',
+    es: 'Este campo es editable y no se guarda: solo sirve para crear la cabecera Authorization de abajo. Usa el valor de «Secreto de configuración y cron» en Secretos (si está vacío, se usa el secreto del webhook). ¿Lo olvidaste? Define uno nuevo en Secretos y pulsa Guardar.',
+  },
+  'system.cron.openSecrets': {
+    en: 'Go to Secrets',
+    ru: 'К полю «Секрет настройки и cron»',
+    es: 'Ir a Secretos',
+  },
+  'system.cron.headerLabel': { en: 'HTTP header', ru: 'HTTP-заголовок', es: 'Cabecera HTTP' },
+  'system.cron.copyHeader': { en: 'Copy header', ru: 'Копировать заголовок', es: 'Copiar cabecera' },
   'system.cron.urlHint.2': {
-    en: 'in the Authorization header with the value of the "Setup and cron secret" field above (if it is not set, the webhook secret is used). In cron-job.org create a job: method POST to the URL above, interval "every minute", and add the header Authorization: Bearer <secret>. The endpoint returns JSON like',
-    ru: 'в заголовке Authorization укажите значение поля «Секрет настройки и cron» выше (если оно не задано — используется секрет вебхука). В cron-job.org создайте задание: метод POST на URL выше, интервал «каждую минуту» и заголовок Authorization: Bearer <секрет>. Эндпоинт вернёт JSON вида',
-    es: 'en la cabecera Authorization con el valor del campo «Secreto de configuración y cron» de arriba (si no está definido, se usa el secreto del webhook). En cron-job.org crea una tarea: método POST a la URL anterior, intervalo «cada minuto» y la cabecera Authorization: Bearer <secreto>. El endpoint devolverá un JSON como',
+    en: 'In cron-job.org create a job: method POST to the URL above, schedule "every minute", and add the copied Authorization header in the Headers tab (or send X-Cron-Secret: <secret>). The endpoint returns JSON like',
+    ru: 'В cron-job.org создайте задание: метод POST на URL выше, расписание «каждую минуту» и добавьте скопированный заголовок Authorization на вкладке «Заголовки» (или передайте X-Cron-Secret: <секрет>). Эндпоинт вернёт JSON вида',
+    es: 'En cron-job.org crea una tarea: método POST a la URL anterior, intervalo «cada minuto» y añade la cabecera Authorization copiada en la pestaña Cabeceras (o envía X-Cron-Secret: <secreto>). El endpoint devolverá un JSON como',
   },
 
   'system.webhook.title': { en: '🌐 Webhook and application URL', ru: '🌐 Вебхук и адрес приложения', es: '🌐 Webhook y URL de la aplicación' },

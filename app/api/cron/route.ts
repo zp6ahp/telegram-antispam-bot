@@ -10,9 +10,8 @@ import { logger } from '@/lib/logger.ts';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-/** POST /api/cron — очистка просроченных капч; секрет только в заголовке. */
-export async function POST(req: Request) {
-  const { error } = await requireSharedSecret(req);
+async function runCron(req: Request, allowLegacyQuery: boolean) {
+  const { error } = await requireSharedSecret(req, { allowLegacyQuery });
   if (error) return error;
   try {
     const result = await runCaptchaCron();
@@ -21,4 +20,14 @@ export async function POST(req: Request) {
     logger.error('[cron] captcha run error:', errorMessage(err));
     return apiError(resolveRequestLocale(req), 'api.cron.runFailed', undefined, 500);
   }
+}
+
+/** POST /api/cron — очистка просроченных капч; секрет в заголовке. */
+export async function POST(req: Request) {
+  return runCron(req, true);
+}
+
+/** @deprecated GET оставлен для совместимости со старыми cron-job.org заданиями (до CRON_LEGACY_QUERY=0). */
+export async function GET(req: Request) {
+  return runCron(req, true);
 }

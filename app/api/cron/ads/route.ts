@@ -10,9 +10,8 @@ import { logger } from '@/lib/logger.ts';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-/** POST /api/cron/ads — отправка постов по расписанию и автоудаления; секрет только в заголовке. */
-export async function POST(req: Request) {
-  const { error } = await requireSharedSecret(req);
+async function run(req: Request, allowLegacyQuery: boolean) {
+  const { error } = await requireSharedSecret(req, { allowLegacyQuery });
   if (error) return error;
   try {
     const api = await getApi();
@@ -25,4 +24,14 @@ export async function POST(req: Request) {
     await recordCronHeartbeat({ ok: false, error: message });
     return apiError(resolveRequestLocale(req), 'api.cron.runFailed', undefined, 500);
   }
+}
+
+/** POST /api/cron/ads — отправка постов по расписанию и автоудаления; секрет в заголовке. */
+export async function POST(req: Request) {
+  return run(req, true);
+}
+
+/** @deprecated GET оставлен для совместимости со старыми cron-job.org заданиями (до CRON_LEGACY_QUERY=0). */
+export async function GET(req: Request) {
+  return run(req, true);
 }
