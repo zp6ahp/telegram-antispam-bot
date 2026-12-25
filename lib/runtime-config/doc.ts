@@ -1,6 +1,6 @@
 import * as v from 'valibot';
-import { getJSON } from '../store.js';
-import { isAdminId } from '../config.js';
+import { getJSON } from '../store.ts';
+import { isAdminId } from '../config.ts';
 import { ConfigDocSchema, type ConfigDoc } from './schema.ts';
 
 export const CONFIG_KEY = 'app:config';

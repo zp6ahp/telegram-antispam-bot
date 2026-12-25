@@ -5,7 +5,7 @@
  * Коды выхода: 0 — всё поддерживается, 1 — ошибка/нет поддержки.
  */
 import { loadLocalEnv } from './load-env.mjs';
-import { checkRedisCasSupport } from '../lib/store/cas-check.js';
+import { checkRedisCasSupport } from '../lib/store/cas-check.ts';
 
 loadLocalEnv();
 

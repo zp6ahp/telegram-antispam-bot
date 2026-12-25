@@ -1,5 +1,5 @@
-import { setJSON, withLock } from '../store.js';
-import { encryptSecrets, decryptSecrets, parseAdminIdList, hashPassword } from '../config.js';
+import { setJSON, withLock } from '../store.ts';
+import { encryptSecrets, decryptSecrets, parseAdminIdList, hashPassword } from '../config.ts';
 import { CONFIG_KEY, readConfigDoc, normalizeDoc } from './doc.ts';
 
 export type UpdateSystemConfigResult =

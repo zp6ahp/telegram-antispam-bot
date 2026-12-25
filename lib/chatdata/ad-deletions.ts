@@ -1,4 +1,4 @@
-import { getJSON, setJSON, kvDel, withLock } from '../store.js';
+import { getJSON, setJSON, kvDel, withLock } from '../store.ts';
 import { AD_DELETIONS_KEY } from '../ads/keys.js';
 
 /** Атомарно преобразует очередь автоудалений рекламы (null — удалить запись). */

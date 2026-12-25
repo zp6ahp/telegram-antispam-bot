@@ -1,7 +1,7 @@
 import crypto from 'node:crypto';
-import { safeEqualStr } from '../config.js';
+import { safeEqualStr } from '../config.ts';
 import { getConfig } from '../runtime-config.ts';
-import { fullName } from '../format.js';
+import { fullName } from '../format.ts';
 import { makeSession } from './session.ts';
 
 /**

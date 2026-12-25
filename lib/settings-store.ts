@@ -1,4 +1,4 @@
-import { getJSON, setJSON, withLock } from './store.js';
+import { getJSON, setJSON, withLock } from './store.ts';
 import { sanitizeSettings, mergeSettings } from './settings.ts';
 import { getChatInfo } from './chatdata/info.ts';
 

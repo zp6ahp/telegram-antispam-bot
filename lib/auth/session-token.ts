@@ -1,5 +1,5 @@
 import crypto from 'node:crypto';
-import { getSessionSigningKey, safeEqualStr } from '../config.js';
+import { getSessionSigningKey, safeEqualStr } from '../config.ts';
 import { DEFAULT_LOCALE, t } from '../i18n/index.js';
 
 export const COOKIE_NAME = 'asb_session';

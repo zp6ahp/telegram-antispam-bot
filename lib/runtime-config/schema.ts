@@ -1,5 +1,5 @@
 import * as v from 'valibot';
-import { parseAdminIdList } from '../config.js';
+import { parseAdminIdList } from '../config.ts';
 
 const DOC_KEYS = [
   'version',

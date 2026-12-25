@@ -1,4 +1,4 @@
-import { setJSON } from '../store.js';
+import { setJSON } from '../store.ts';
 
 export const MIGRATION_MARKER_TTL_SEC = 24 * 3600;
 export const MAX_MARKER_ERRORS = 20;

@@ -1,8 +1,8 @@
 // @ts-check
 import { getConfig } from '../../../lib/runtime-config.ts';
-import { safeEqualStr } from '../../../lib/config.js';
+import { safeEqualStr } from '../../../lib/config.ts';
 import { handleUpdate } from '../../../lib/bot.js';
-import { NO_STORE, readJsonBody } from '../../../lib/http.js';
+import { NO_STORE, readJsonBody } from '../../../lib/http.ts';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';

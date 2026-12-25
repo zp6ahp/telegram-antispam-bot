@@ -1,6 +1,6 @@
 import { getChatIds, getChatInfo } from '../chatdata.ts';
-import { getChatAdminStatus } from '../telegram.js';
-import { mapLimit } from '../async.js';
+import { getChatAdminStatus } from '../telegram.ts';
+import { mapLimit } from '../async.ts';
 
 type AccessSession = { uid: any; global?: boolean };
 

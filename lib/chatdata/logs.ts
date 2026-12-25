@@ -1,4 +1,4 @@
-import { getJSON, setJSON, withLock, isLockTimeout } from '../store.js';
+import { getJSON, setJSON, withLock, isLockTimeout } from '../store.ts';
 
 export async function getLogs(chatId: any): Promise<AsbLogEntry[]> {
   const logs = await getJSON(`chat:logs:${chatId}`, []);

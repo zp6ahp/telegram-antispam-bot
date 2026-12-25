@@ -1,6 +1,6 @@
 import { sanitizeSettings } from './sanitize-settings.ts';
 import { swapDefaultTemplates } from './templates.ts';
-import { normalizeLocale } from '../i18n/core.js';
+import { normalizeLocale } from '../i18n/core.ts';
 import type { Settings } from './schema.ts';
 
 const SCALAR_KEYS = ['enabled', 'exemptAdmins', 'deleteSpam', 'silentMode', 'logChannelId', 'trustedUsers'] as const;

@@ -1,4 +1,4 @@
-import { kvDel, kvKeys, setRemove } from '../store.js';
+import { kvDel, kvKeys, setRemove } from '../store.ts';
 import { ADS_CHATS_KEY } from '../ads/keys.js';
 import { updateAdDeletions } from './ad-deletions.ts';
 import { releasePendingCaptchaUsers } from '../captcha/cleanup.js';

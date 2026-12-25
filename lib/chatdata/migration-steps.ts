@@ -1,4 +1,4 @@
-import { setJSON, setAdd, kvKeys, kvRename } from '../store.js';
+import { setJSON, setAdd, kvKeys, kvRename } from '../store.ts';
 import { saveSettings } from '../settings-store.ts';
 import { sanitizeStats } from '../stats.ts';
 import { ADS_CHATS_KEY } from '../ads/keys.js';

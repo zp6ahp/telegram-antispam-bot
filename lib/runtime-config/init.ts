@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
-import { kvSetNX } from '../store.js';
-import { getEnvFallback, encryptSecrets, parseAdminIdList, hashPassword } from '../config.js';
+import { kvSetNX } from '../store.ts';
+import { getEnvFallback, encryptSecrets, parseAdminIdList, hashPassword } from '../config.ts';
 import { CONFIG_KEY, normalizeDoc } from './doc.ts';
 
 export interface InitFirstConfigInput {

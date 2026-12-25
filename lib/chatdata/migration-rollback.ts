@@ -1,4 +1,4 @@
-import { setJSON, setAdd, setRemove, kvDel, kvRename } from '../store.js';
+import { setJSON, setAdd, setRemove, kvDel, kvRename } from '../store.ts';
 import { ADS_CHATS_KEY, AD_DELETIONS_KEY } from '../ads/keys.js';
 import type { MigrationReport, MigrationRollbackError } from './migration-marker.ts';
 import type { MigrationSnapshot } from './migration-snapshot.ts';

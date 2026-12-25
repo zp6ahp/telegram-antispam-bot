@@ -1,4 +1,4 @@
-import { getJSON, setJSON, setAdd, setMembers, withLock } from '../store.js';
+import { getJSON, setJSON, setAdd, setMembers, withLock } from '../store.ts';
 
 export async function getChatIds(): Promise<string[]> {
   return setMembers('chats');

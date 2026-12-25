@@ -1,4 +1,4 @@
-import { getEnvFallback, getStorageConfig, decryptSecrets } from '../config.js';
+import { getEnvFallback, getStorageConfig, decryptSecrets } from '../config.ts';
 import { readConfigDoc, normalizeDoc } from './doc.ts';
 
 /**

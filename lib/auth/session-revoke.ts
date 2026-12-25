@@ -1,4 +1,4 @@
-import { kvGet, kvSet } from '../store.js';
+import { kvGet, kvSet } from '../store.ts';
 import { SESSION_TTL_SEC } from './session-token.ts';
 
 // Активные сессии кэшируем на секунду, чтобы отзыв из другого инстанса

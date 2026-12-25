@@ -1,4 +1,4 @@
-import { kvKeys } from '../store.js';
+import { kvKeys } from '../store.ts';
 
 // Префиксы ключей с форматом `<prefix>:<chatId>:<userId>` — их нужно чистить
 // при удалении чата и переносить при смене ID (группа → супергруппа).

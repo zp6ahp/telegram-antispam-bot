@@ -1,4 +1,4 @@
-import { getJSON, setJSON, withLock, isLockTimeout } from '../store.js';
+import { getJSON, setJSON, withLock, isLockTimeout } from '../store.ts';
 import { sanitizeStats, pruneDaily, DEFAULT_STATS } from '../stats.ts';
 
 export async function getStats(chatId: any): Promise<AsbChatStats> {

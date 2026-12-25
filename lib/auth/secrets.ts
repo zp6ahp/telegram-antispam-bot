@@ -1,4 +1,4 @@
-import { safeEqualStr, verifyPasswordHash } from '../config.js';
+import { safeEqualStr, verifyPasswordHash } from '../config.ts';
 import { getConfig } from '../runtime-config.ts';
 
 /**

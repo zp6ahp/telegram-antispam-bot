@@ -1,4 +1,4 @@
-import { getJSON, setJSON, kvDel } from '../store.js';
+import { getJSON, setJSON, kvDel } from '../store.ts';
 
 const DAY = 86400000;
 

@@ -1,4 +1,4 @@
-import { setJSON, kvDel, withLock } from '../store.js';
+import { setJSON, kvDel, withLock } from '../store.ts';
 import { removeChat } from './remove.ts';
 import { migrationMarkerKey, migrationSnapshotKey } from './chat-keys.ts';
 import { rollbackMigration } from './migration-rollback.ts';
