@@ -2,7 +2,7 @@
 
 import { useI18n } from '../i18n/I18nProvider';
 
-export default function WebhookStatus({ webhook, bot }) {
+export default function WebhookStatus(/** @type {any} */ { webhook, bot }) {
   const { t } = useI18n();
   if (!bot.botTokenSet) {
     return <div className="alert alert-warn">{t('system.webhookStatus.noToken')}</div>;

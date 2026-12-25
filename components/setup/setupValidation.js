@@ -1,7 +1,7 @@
 import { t as translate, DEFAULT_LOCALE } from '../../lib/i18n/client.js';
 
 /** Валидирует поля мастера первичной настройки. */
-export function validateSetupForm({ password, confirm, setupCode, setupCodeConfigured = true, locale = DEFAULT_LOCALE }) {
+export function validateSetupForm(/** @type {any} */ { password, confirm, setupCode, setupCodeConfigured = true, locale = DEFAULT_LOCALE }) {
   if (password.length < 8) {
     return { ok: false, error: translate(locale, 'setup.validation.shortPassword') };
   }
@@ -18,6 +18,6 @@ export function validateSetupForm({ password, confirm, setupCode, setupCodeConfi
 }
 
 /** Формирует тело запроса POST /api/setup/init. */
-export function buildSetupPayload({ password, adminIds, botToken, setupCode }) {
+export function buildSetupPayload(/** @type {any} */ { password, adminIds, botToken, setupCode }) {
   return { password, adminIds, botToken, setupCode };
 }

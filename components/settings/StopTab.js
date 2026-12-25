@@ -9,7 +9,7 @@ import FloodCard from './FloodCard';
 import DuplicatesCard from './DuplicatesCard';
 import { useI18n } from '../i18n/I18nProvider';
 
-export default function StopTab({ draft, setField }) {
+export default function StopTab(/** @type {any} */ { draft, setField }) {
   const { t } = useI18n();
   return (
     <div className="stack">

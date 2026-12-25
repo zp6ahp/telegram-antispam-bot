@@ -1,5 +1,5 @@
 /** Единый JSON-клиент для API панели: { ok, status, data, network }. */
-export async function apiRequest(url, options) {
+export async function apiRequest(/** @type {any} */ url, /** @type {any} */ options) {
   try {
     const res = await fetch(url, options);
     const data = await res.json().catch(() => ({}));

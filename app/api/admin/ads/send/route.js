@@ -4,7 +4,7 @@ import { requireGlobalAdmin, parseChatId, NO_STORE } from '@/lib/api-auth';
 import { getApi } from '@/lib/telegram';
 import { sendAdNow } from '@/lib/ads';
 import { readJsonBody } from '@/lib/http';
-import { resolveRequestLocale, t } from '@/lib/i18n';
+import { resolveRequestLocale } from '@/lib/i18n';
 import { apiError } from '@/lib/api-response';
 
 export const runtime = 'nodejs';
@@ -31,7 +31,7 @@ export async function POST(req) {
         return apiError(locale, result.code, undefined, status, { ad: result.ad });
       }
       return NextResponse.json(
-        { ok: false, error: result.error || t(locale, 'api.sendPostFailed'), ad: result.ad },
+        { ok: false, error: result.error, ad: result.ad },
         { status, headers: NO_STORE }
       );
     }

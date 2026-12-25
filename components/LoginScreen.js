@@ -4,13 +4,13 @@ import { useState } from 'react';
 import LanguageSwitcher from './i18n/LanguageSwitcher';
 import { useI18n } from './i18n/I18nProvider';
 
-export default function LoginScreen({ onLoggedIn, notice }) {
+export default function LoginScreen(/** @type {any} */ { onLoggedIn, notice }) {
   const { t } = useI18n();
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
-  const submit = async (e) => {
+  const submit = async (/** @type {any} */ e) => {
     e.preventDefault();
     setError('');
     setBusy(true);

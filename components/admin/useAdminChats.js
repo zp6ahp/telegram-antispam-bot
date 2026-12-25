@@ -9,7 +9,7 @@ import { swapDefaultTemplates } from '@/lib/settings/templates.js';
  * Данные выбранного чата: загрузка, черновик настроек, сохранение изменений
  * на уровне чата, обновление и удаление неактивного чата из списка.
  */
-export default function useAdminChats({
+export default function useAdminChats(/** @type {any} */ {
   phase,
   activeChatId,
   setActiveChatId,
@@ -20,9 +20,9 @@ export default function useAdminChats({
   setSidebarOpen,
 }) {
   const { t } = useI18n();
-  const [chatData, setChatData] = useState(null);
+  const [chatData, setChatData] = useState(/** @type {any} */ (null));
   const [chatLoading, setChatLoading] = useState(false);
-  const [draft, setDraft] = useState(null);
+  const [draft, setDraft] = useState(/** @type {any} */ (null));
 
   const chatDirty = Boolean(
     draft && chatData && JSON.stringify(draft) !== JSON.stringify(chatData.settings)
@@ -63,11 +63,12 @@ export default function useAdminChats({
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase, activeChatId]);
 
-  const setField = (path, value) => {
-    setDraft((prev) => {
+  const setField = (/** @type {any} */ path, /** @type {any} */ value) => {
+    setDraft((/** @type {any} */ prev) => {
       if (!prev) return prev;
       let next = structuredClone(prev);
       const keys = path.split('.');
+      /** @type {any} */
       let cur = next;
       for (let i = 0; i < keys.length - 1; i++) cur = cur[keys[i]];
       cur[keys[keys.length - 1]] = value;

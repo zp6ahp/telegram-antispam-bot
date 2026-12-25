@@ -3,7 +3,7 @@
 import { Card, Field, TextArea } from '../ui';
 import { useI18n } from '../i18n/I18nProvider';
 
-export default function AccessCard({ system, sysDraft, setSysField }) {
+export default function AccessCard(/** @type {any} */ { system, sysDraft, setSysField }) {
   const { t } = useI18n();
   const pwd = system.password || {};
   const adminCount = system.adminIds?.length || 0;
@@ -26,7 +26,7 @@ export default function AccessCard({ system, sysDraft, setSysField }) {
           mono
           rows={3}
           value={sysDraft.adminIds}
-          onChange={(v) => setSysField('adminIds', v)}
+          onChange={(/** @type {any} */ v) => setSysField('adminIds', v)}
           placeholder={'123456789\n987654321'}
         />
       </Field>

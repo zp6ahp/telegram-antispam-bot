@@ -5,6 +5,7 @@ import { filterLabel, logLabel } from '@/lib/labels';
 import { formatDateTime } from '@/lib/format';
 import { useI18n } from './i18n/I18nProvider';
 
+/** @type {Record<string, string>} */
 const TONES = {
   delete: 'muted',
   warn: 'warn',
@@ -21,7 +22,7 @@ const TONES = {
   settings: 'info',
 };
 
-export default function LogsTab({ logs, onRefresh, loading }) {
+export default function LogsTab(/** @type {any} */ { logs, onRefresh, loading }) {
   const { t, locale } = useI18n();
   const list = Array.isArray(logs) ? logs : [];
   return (

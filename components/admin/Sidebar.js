@@ -2,7 +2,7 @@
 
 import { useI18n } from '../i18n/I18nProvider';
 
-export default function Sidebar({ chats, activeChatId, onSelectChat, user, onLogout, open }) {
+export default function Sidebar(/** @type {any} */ { chats, activeChatId, onSelectChat, user, onLogout, open }) {
   const { t } = useI18n();
   return (
     <aside className={`sidebar ${open ? 'open' : ''}`}>
@@ -19,7 +19,7 @@ export default function Sidebar({ chats, activeChatId, onSelectChat, user, onLog
       </div>
       <div className="chat-list">
         {!chats.length && <div className="side-empty">{t('sidebar.empty')}</div>}
-        {chats.map((c) => {
+        {chats.map((/** @type {any} */ c) => {
           const active = c.active !== false;
           const statusLabel = active ? t('topbar.botInChat') : t('topbar.botNotInChat');
           return (

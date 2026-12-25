@@ -4,7 +4,7 @@ import { useState } from 'react';
 import { useI18n } from '../i18n/I18nProvider';
 
 /** Действия с выбранным чатом: переключение, удаление неактивного, обновление. */
-export default function useChatActions({
+export default function useChatActions(/** @type {any} */ {
   activeChatId,
   setActiveChatId,
   chatData,
@@ -20,7 +20,7 @@ export default function useChatActions({
   const { t } = useI18n();
   const [refreshing, setRefreshing] = useState(false);
 
-  const selectChat = (id) => {
+  const selectChat = (/** @type {any} */ id) => {
     setSidebarOpen(false);
     if (String(id) === String(activeChatId)) return;
     if (dirty && !window.confirm(t('toast.unsavedSwitchConfirm'))) {
@@ -29,7 +29,7 @@ export default function useChatActions({
     setChatData(null);
     setDraft(null);
     setActiveChatId(id);
-    setTab((prev) => (prev === 'system' || prev === 'overview' ? 'overview' : prev));
+    setTab((/** @type {any} */ prev) => (prev === 'system' || prev === 'overview' ? 'overview' : prev));
   };
 
   const resetChatDraft = () => {

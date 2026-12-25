@@ -21,7 +21,7 @@ jobs:
         run: npm run docs:errors:check
       - run: npm test
       - run: npm run test:coverage
-      - name: Components coverage (80/88/80)
+      - name: Components coverage (80/90/80)
         run: npm run test:coverage:components
       - name: Redis CAS check (if secrets configured)
         env:

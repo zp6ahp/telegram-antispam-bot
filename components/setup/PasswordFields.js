@@ -3,7 +3,7 @@
 import { useI18n } from '../i18n/I18nProvider';
 
 /** Поля пароля и подтверждения пароля администратора. */
-export default function PasswordFields({ password, confirm, onPasswordChange, onConfirmChange }) {
+export default function PasswordFields(/** @type {any} */ { password, confirm, onPasswordChange, onConfirmChange }) {
   const { t } = useI18n();
   return (
     <>

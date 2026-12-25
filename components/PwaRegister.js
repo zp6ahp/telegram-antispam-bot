@@ -9,7 +9,7 @@ import { useI18n } from './i18n/I18nProvider';
  */
 export default function PwaRegister() {
   const { t } = useI18n();
-  const [promptEvent, setPromptEvent] = useState(null);
+  const [promptEvent, setPromptEvent] = useState(/** @type {any} */ (null));
   const [installed, setInstalled] = useState(false);
 
   useEffect(() => {
@@ -28,7 +28,7 @@ export default function PwaRegister() {
     };
     checkStandalone();
 
-    const onBeforeInstall = (event) => {
+    const onBeforeInstall = (/** @type {any} */ event) => {
       event.preventDefault();
       setPromptEvent(event);
     };

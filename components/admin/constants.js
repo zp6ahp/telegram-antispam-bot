@@ -16,7 +16,7 @@ export const TABS = [
 
 export const SETTINGS_TABS = ['rules', 'text', 'newbies', 'warnings'];
 
-export function makeSysDraft(system) {
+export function makeSysDraft(/** @type {any} */ system) {
   return {
     botToken: '',
     webhookSecret: '',

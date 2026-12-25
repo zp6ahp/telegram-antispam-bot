@@ -6,7 +6,7 @@ import { makeSysDraft, hasSystemDraftEdits, buildSystemPayload } from './systemD
 import { useI18n } from '../i18n/I18nProvider';
 
 /** API-действия системных настроек: загрузка, обновление, сохранение, вебхук. */
-export default function useSystemActions({ system, sysDraft, setSystem, setSysDraft, showToast }) {
+export default function useSystemActions(/** @type {any} */ { system, sysDraft, setSystem, setSysDraft, showToast }) {
   const { t } = useI18n();
   const [webhookBusy, setWebhookBusy] = useState(false);
   const systemRef = useRef(system);
@@ -39,7 +39,7 @@ export default function useSystemActions({ system, sysDraft, setSystem, setSysDr
     }
     const currentSystem = systemRef.current;
     setSystem(result.data.system);
-    setSysDraft((prev) => {
+    setSysDraft((/** @type {any} */ prev) => {
       if (!prev || !currentSystem) return makeSysDraft(result.data.system);
       return hasSystemDraftEdits(prev, currentSystem) ? prev : makeSysDraft(result.data.system);
     });
@@ -59,7 +59,7 @@ export default function useSystemActions({ system, sysDraft, setSystem, setSysDr
           : result.data.error || t('toast.systemSaveFailed'),
       };
     }
-    setSystem((prev) => ({ ...(prev || {}), ...result.data.system }));
+    setSystem((/** @type {any} */ prev) => ({ ...(prev || {}), ...result.data.system }));
     setSysDraft(makeSysDraft(result.data.system));
     return { ok: true, data: result.data };
   }
@@ -69,7 +69,7 @@ export default function useSystemActions({ system, sysDraft, setSystem, setSysDr
     setWebhookBusy(true);
     try {
       const result = await applyWebhookRequest();
-      if (result.data.system) setSystem((prev) => ({ ...(prev || {}), ...result.data.system }));
+      if (result.data.system) setSystem((/** @type {any} */ prev) => ({ ...(prev || {}), ...result.data.system }));
       if (result.ok) showToast(t('toast.webhookApplied'));
       else if (result.network) showToast(t('toast.webhookNetwork'), 'error');
       else showToast(result.data.error || t('toast.webhookFailed'), 'error');

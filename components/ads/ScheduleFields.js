@@ -5,7 +5,7 @@ import { getWeekdays, getScheduleOptions } from './adsFormat';
 import { useI18n } from '../i18n/I18nProvider';
 
 /** Поля расписания рекламного поста (тип, дата/время, интервал). */
-export default function ScheduleFields({ draft, setDraftField }) {
+export default function ScheduleFields(/** @type {any} */ { draft, setDraftField }) {
   const { t, locale } = useI18n();
   const scheduleOptions = getScheduleOptions(locale);
   return (
@@ -13,7 +13,7 @@ export default function ScheduleFields({ draft, setDraftField }) {
       <Field label={t('ads.schedule.type.label')}>
         <Select
           value={draft.schedType}
-          onChange={(v) => setDraftField('schedType', v)}
+          onChange={(/** @type {any} */ v) => setDraftField('schedType', v)}
           options={scheduleOptions}
         />
       </Field>
@@ -50,7 +50,7 @@ export default function ScheduleFields({ draft, setDraftField }) {
             min={1}
             max={168}
             suffix={t('unit.hour')}
-            onChange={(v) => setDraftField('schedInterval', v)}
+            onChange={(/** @type {any} */ v) => setDraftField('schedInterval', v)}
           />
         </Field>
       )}
@@ -59,15 +59,15 @@ export default function ScheduleFields({ draft, setDraftField }) {
 }
 
 /** Выбор дней недели для weekly-расписания. */
-export function ScheduleDaysField({ draft, setDraftField }) {
+export function ScheduleDaysField(/** @type {any} */ { draft, setDraftField }) {
   const { t, locale } = useI18n();
   if (draft.schedType !== 'weekly') return null;
   const weekdays = getWeekdays(locale);
-  const toggleDay = (day) => {
+  const toggleDay = (/** @type {any} */ day) => {
     setDraftField(
       'schedDays',
       draft.schedDays.includes(day)
-        ? draft.schedDays.filter((d) => d !== day)
+        ? draft.schedDays.filter((/** @type {any} */ d) => d !== day)
         : [...draft.schedDays, day].sort((a, b) => a - b)
     );
   };

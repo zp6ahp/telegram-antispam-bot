@@ -1,7 +1,7 @@
 'use client';
 
 /** Действия и производные флаги оболочки админки. */
-export default function useAdminActions(shell) {
+export default function useAdminActions(/** @type {any} */ shell) {
   const { setTab, setSidebarOpen } = shell;
 
   const resetChanges = () => {
@@ -18,7 +18,7 @@ export default function useAdminActions(shell) {
   return {
     resetChanges,
     onLogout,
-    onGroupOpen: (groupId) => shell.openGroup(groupId, setTab),
+    onGroupOpen: (/** @type {any} */ groupId) => shell.openGroup(groupId, setTab),
     onOpenSidebar: () => setSidebarOpen(true),
     onRemoveInactive: shell.removeInactiveChat,
     onReset: resetChanges,

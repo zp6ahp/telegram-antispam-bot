@@ -1,16 +1,16 @@
 import { formatDateTime as formatDateTimeBase } from '@/lib/format';
 import { hasMessage, t, DEFAULT_LOCALE } from '@/lib/i18n/client';
 
-export function sourceLabel(source, locale = DEFAULT_LOCALE) {
+export function sourceLabel(/** @type {any} */ source, locale = DEFAULT_LOCALE) {
   const key = `system.source.${source}`;
   return hasMessage(key) ? t(locale, key) : t(locale, 'system.source.none');
 }
 
-export function formatDateTime(ts, locale = DEFAULT_LOCALE) {
+export function formatDateTime(/** @type {any} */ ts, locale = DEFAULT_LOCALE) {
   return formatDateTimeBase(ts, { year: true, locale });
 }
 
-export function formatAgo(ms, locale = DEFAULT_LOCALE) {
+export function formatAgo(/** @type {any} */ ms, locale = DEFAULT_LOCALE) {
   const s = Math.max(0, Math.floor((Number(ms) || 0) / 1000));
   if (s < 5) return t(locale, 'time.now');
   if (s < 60) return t(locale, 'time.secAgo', { n: s });

@@ -8,7 +8,7 @@ import SetupCodeField from './SetupCodeField';
 import { validateSetupForm, buildSetupPayload } from './setupValidation';
 import { useI18n } from '../i18n/I18nProvider';
 
-export default function SetupForm({ setupCodeConfigured = true, onDone }) {
+export default function SetupForm(/** @type {any} */ { setupCodeConfigured = true, onDone }) {
   const { t, locale } = useI18n();
   const [password, setPassword] = useState('');
   const [confirm, setConfirm] = useState('');
@@ -18,7 +18,7 @@ export default function SetupForm({ setupCodeConfigured = true, onDone }) {
   const [error, setError] = useState('');
   const [busy, setBusy] = useState(false);
 
-  const submit = async (e) => {
+  const submit = async (/** @type {any} */ e) => {
     e.preventDefault();
     setError('');
     const validated = validateSetupForm({ password, confirm, setupCode, setupCodeConfigured, locale });

@@ -4,7 +4,7 @@ export function fetchSystem() {
   return apiRequest('/api/admin/system', { cache: 'no-store' });
 }
 
-export function putSystem(payload) {
+export function putSystem(/** @type {any} */ payload) {
   return apiRequest('/api/admin/system', {
     method: 'PUT',
     headers: { 'Content-Type': 'application/json' },

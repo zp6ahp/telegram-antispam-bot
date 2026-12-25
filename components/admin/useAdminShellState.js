@@ -11,9 +11,9 @@ import useAdminNavigation from './useAdminNavigation';
 export default function useAdminShellState() {
   const [tab, setTab] = useState('overview');
   const [sidebarOpen, setSidebarOpen] = useState(false);
-  const [toast, setToast] = useState(null);
+  const [toast, setToast] = useState(/** @type {any} */ (null));
 
-  const showToast = useCallback((message, kind = 'ok') => {
+  const showToast = useCallback((/** @type {any} */ message, kind = 'ok') => {
     setToast({ message, kind, id: Date.now() });
   }, []);
 

@@ -8,7 +8,7 @@ import useAdminSessionActions from './useAdminSessionActions';
  * Авторизация и первичная инициализация панели:
  * состояние сессии + действия из useAdminSessionActions.
  */
-export default function useAdminAuth({ showToast, loadSystem, clearSystem, onNoChatsGlobal }) {
+export default function useAdminAuth(/** @type {any} */ { showToast, loadSystem, clearSystem, onNoChatsGlobal }) {
   const [phase, setPhase] = useState('checking');
   const [user, setUser] = useState(null);
   const [chats, setChats] = useState([]);

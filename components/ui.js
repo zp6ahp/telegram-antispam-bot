@@ -2,7 +2,7 @@
 
 import { useI18n } from './i18n/I18nProvider';
 
-export function Card({ title, subtitle, children, actions, className = '' }) {
+export function Card(/** @type {any} */ { title, subtitle, children, actions, className = '' }) {
   const hasHead = Boolean(title || actions);
   return (
     <section className={`card ${className}`}>
@@ -20,7 +20,7 @@ export function Card({ title, subtitle, children, actions, className = '' }) {
   );
 }
 
-export function Toggle({ label, hint, checked, onChange, disabled = false }) {
+export function Toggle(/** @type {any} */ { label, hint, checked, onChange, disabled = false }) {
   return (
     <label className={`toggle ${disabled ? 'is-disabled' : ''}`}>
       <span className="toggle-text">
@@ -38,7 +38,7 @@ export function Toggle({ label, hint, checked, onChange, disabled = false }) {
   );
 }
 
-export function Field({ label, hint, children }) {
+export function Field(/** @type {any} */ { label, hint, children }) {
   return (
     <div className="field">
       {label && <div className="field-label">{label}</div>}
@@ -48,7 +48,7 @@ export function Field({ label, hint, children }) {
   );
 }
 
-export function TextInput({ value, onChange, placeholder, type = 'text', mono = false }) {
+export function TextInput(/** @type {any} */ { value, onChange, placeholder, type = 'text', mono = false }) {
   return (
     <input
       className={`input ${mono ? 'mono' : ''}`}
@@ -62,7 +62,7 @@ export function TextInput({ value, onChange, placeholder, type = 'text', mono = 
   );
 }
 
-export function NumberInput({ value, onChange, min, max, step = 1, suffix }) {
+export function NumberInput(/** @type {any} */ { value, onChange, min, max, step = 1, suffix }) {
   return (
     <div className="num-wrap">
       <input
@@ -83,7 +83,7 @@ export function NumberInput({ value, onChange, min, max, step = 1, suffix }) {
   );
 }
 
-export function TextArea({
+export function TextArea(/** @type {any} */ {
   value,
   onChange,
   rows = 5,
@@ -106,11 +106,11 @@ export function TextArea({
   );
 }
 
-export function Select({ value, onChange, options }) {
+export function Select(/** @type {any} */ { value, onChange, options }) {
   return (
     <div className="select-wrap">
       <select className="input select" value={value ?? ''} onChange={(e) => onChange(e.target.value)}>
-        {options.map((o) => (
+        {options.map((/** @type {any} */ o) => (
           <option key={o.value} value={o.value}>
             {o.label}
           </option>
@@ -123,9 +123,10 @@ export function Select({ value, onChange, options }) {
   );
 }
 
+/** @type {Record<string, string>} */
 const INTL = { en: 'en-US', ru: 'ru-RU', es: 'es-ES' };
 
-export function StatCard({ icon, label, value, tone = 'default' }) {
+export function StatCard(/** @type {any} */ { icon, label, value, tone = 'default' }) {
   const { locale } = useI18n();
   return (
     <div className={`stat-card tone-${tone}`}>

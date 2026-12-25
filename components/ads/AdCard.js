@@ -3,7 +3,7 @@
 import { adStatus, describeSchedule, formatDateTime } from './adsFormat';
 import { useI18n } from '../i18n/I18nProvider';
 
-export default function AdCard({ ad, isBusy, onSend, onToggle, onEdit, onRemove, onForceSend }) {
+export default function AdCard(/** @type {any} */ { ad, isBusy, onSend, onToggle, onEdit, onRemove, onForceSend }) {
   const { t, locale } = useI18n();
   const status = adStatus(ad, locale);
   const stoppedByErrors = ad.enabled === false && Number(ad.retryCount) > 0;

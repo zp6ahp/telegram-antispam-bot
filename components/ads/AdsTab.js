@@ -6,7 +6,7 @@ import AdEditor from './AdEditor';
 import AdCard from './AdCard';
 import { useI18n } from '../i18n/I18nProvider';
 
-export default function AdsTab({ chatId, chatTitle }) {
+export default function AdsTab(/** @type {any} */ { chatId, chatTitle }) {
   const { t } = useI18n();
   const {
     ads,
@@ -25,7 +25,7 @@ export default function AdsTab({ chatId, chatTitle }) {
     remove,
   } = useAds(chatId);
 
-  const onError = (text) => setNotice({ kind: 'error', text });
+  const onError = (/** @type {any} */ text) => setNotice({ kind: 'error', text });
 
   return (
     <div className="stack">

@@ -4,7 +4,7 @@ import { Card } from '../ui';
 import { formatDateTime } from './shared';
 import { useI18n } from '../i18n/I18nProvider';
 
-export default function SecurityCard({ system }) {
+export default function SecurityCard(/** @type {any} */ { system }) {
   const { t, locale } = useI18n();
   return (
     <Card title={t('system.security.title')}>

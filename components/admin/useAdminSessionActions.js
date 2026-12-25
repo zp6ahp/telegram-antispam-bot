@@ -3,7 +3,7 @@
 import { useI18n } from '../i18n/I18nProvider';
 
 /** Действия сессии админки: загрузка /me, выход, вход и завершение первичной настройки. */
-export default function useAdminSessionActions({
+export default function useAdminSessionActions(/** @type {any} */ {
   setUser,
   setChats,
   setActiveChatId,
@@ -35,14 +35,14 @@ export default function useAdminSessionActions({
         setAccessWarning(false);
         setPhase('login');
         if (!data.setupRequired) {
-          setNotices((prev) => (prev.length ? prev : [data.error || t('toast.authNotAuthorized')]));
+          setNotices((/** @type {any} */ prev) => (prev.length ? prev : [data.error || t('toast.authNotAuthorized')]));
         }
         return;
       }
       if (!res.ok || !data.ok) {
         setUser(null);
         setPhase('login');
-        setNotices((prev) => [...prev, data.error || t('toast.sessionFailed')]);
+        setNotices((/** @type {any} */ prev) => [...prev, data.error || t('toast.sessionFailed')]);
         return;
       }
       const list = data.chats || [];
@@ -59,8 +59,8 @@ export default function useAdminSessionActions({
       const params = new URLSearchParams(window.location.search);
       const want = preferredChatId ?? params.get('chat');
       const found =
-        list.find((c) => String(c.id) === String(want)) ||
-        list.find((c) => c.active !== false) ||
+        list.find((/** @type {any} */ c) => String(c.id) === String(want)) ||
+        list.find((/** @type {any} */ c) => c.active !== false) ||
         list[0];
       if (found) {
         setActiveChatId(found.id);
@@ -71,7 +71,7 @@ export default function useAdminSessionActions({
     } catch {
       setUser(null);
       setPhase('login');
-      setNotices((prev) => [...prev, t('toast.authNetwork')]);
+      setNotices((/** @type {any} */ prev) => [...prev, t('toast.authNetwork')]);
     }
   }
 
@@ -96,7 +96,7 @@ export default function useAdminSessionActions({
     await loadMe();
   };
 
-  const handleSetupDone = async (result) => {
+  const handleSetupDone = async (/** @type {any} */ result) => {
     setNotices([]);
     setPhase('checking');
     await loadMe();

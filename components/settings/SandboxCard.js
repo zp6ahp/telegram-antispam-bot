@@ -4,7 +4,7 @@ import { Card, Toggle, Field, NumberInput } from '../ui';
 import { ActionSelect } from './shared';
 import { useI18n } from '../i18n/I18nProvider';
 
-export default function SandboxCard({ draft, setField }) {
+export default function SandboxCard(/** @type {any} */ { draft, setField }) {
   const { t } = useI18n();
   return (
     <Card title={t('settings.sandbox.title')} subtitle={t('settings.sandbox.subtitle')}>
@@ -12,7 +12,7 @@ export default function SandboxCard({ draft, setField }) {
         label={t('settings.sandbox.enabled')}
         hint={t('settings.sandbox.enabled.hint')}
         checked={draft.sandbox.enabled}
-        onChange={(v) => setField('sandbox.enabled', v)}
+        onChange={(/** @type {any} */ v) => setField('sandbox.enabled', v)}
       />
       <div className="form-grid">
         <Field
@@ -24,7 +24,7 @@ export default function SandboxCard({ draft, setField }) {
             min={1}
             max={50}
             suffix={t('unit.pieces')}
-            onChange={(v) => setField('sandbox.messagesToTrust', v)}
+            onChange={(/** @type {any} */ v) => setField('sandbox.messagesToTrust', v)}
           />
         </Field>
         <Field label={t('settings.sandbox.maxLen.label')} hint={t('settings.sandbox.maxLen.hint')}>
@@ -33,13 +33,13 @@ export default function SandboxCard({ draft, setField }) {
             min={50}
             max={4000}
             suffix={t('unit.chars')}
-            onChange={(v) => setField('sandbox.maxMessageLength', v)}
+            onChange={(/** @type {any} */ v) => setField('sandbox.maxMessageLength', v)}
           />
         </Field>
         <Field label={t('settings.action.label')}>
           <ActionSelect
             value={draft.sandbox.action}
-            onChange={(v) => setField('sandbox.action', v)}
+            onChange={(/** @type {any} */ v) => setField('sandbox.action', v)}
           />
         </Field>
       </div>
@@ -48,31 +48,31 @@ export default function SandboxCard({ draft, setField }) {
           label={t('settings.sandbox.blockTelegramLinks.label')}
           hint={t('settings.sandbox.blockTelegramLinks.hint')}
           checked={draft.sandbox.blockTelegramLinks}
-          onChange={(v) => setField('sandbox.blockTelegramLinks', v)}
+          onChange={(/** @type {any} */ v) => setField('sandbox.blockTelegramLinks', v)}
         />
         <Toggle
           label={t('settings.sandbox.blockLinksMentions.label')}
           hint={t('settings.sandbox.blockLinksMentions.hint')}
           checked={draft.sandbox.blockLinksMentions}
-          onChange={(v) => setField('sandbox.blockLinksMentions', v)}
+          onChange={(/** @type {any} */ v) => setField('sandbox.blockLinksMentions', v)}
         />
         <Toggle
           label={t('settings.sandbox.blockForwards.label')}
           hint={t('settings.sandbox.blockForwards.hint')}
           checked={draft.sandbox.blockForwards}
-          onChange={(v) => setField('sandbox.blockForwards', v)}
+          onChange={(/** @type {any} */ v) => setField('sandbox.blockForwards', v)}
         />
         <Toggle
           label={t('settings.sandbox.blockMedia.label')}
           hint={t('settings.sandbox.blockMedia.hint')}
           checked={draft.sandbox.blockMedia}
-          onChange={(v) => setField('sandbox.blockMedia', v)}
+          onChange={(/** @type {any} */ v) => setField('sandbox.blockMedia', v)}
         />
         <Toggle
           label={t('settings.sandbox.checkBio.label')}
           hint={t('settings.sandbox.checkBio.hint')}
           checked={draft.sandbox.checkBio}
-          onChange={(v) => setField('sandbox.checkBio', v)}
+          onChange={(/** @type {any} */ v) => setField('sandbox.checkBio', v)}
         />
       </div>
     </Card>

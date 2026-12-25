@@ -5,7 +5,7 @@ import SecretInput from './SecretInput';
 import { sourceLabel } from './shared';
 import { useI18n } from '../i18n/I18nProvider';
 
-export default function BotCard({ system, sysDraft, setSysField }) {
+export default function BotCard(/** @type {any} */ { system, sysDraft, setSysField }) {
   const { t, locale } = useI18n();
   const bot = system.bot || {};
   return (
@@ -29,7 +29,7 @@ export default function BotCard({ system, sysDraft, setSysField }) {
           <SecretInput
             name="bot-token"
             value={sysDraft.botToken}
-            onChange={(v) => setSysField('botToken', v)}
+            onChange={(/** @type {any} */ v) => setSysField('botToken', v)}
             placeholder={
               bot.botTokenSet ? t('system.bot.placeholderSet') : t('system.bot.placeholderNew')
             }

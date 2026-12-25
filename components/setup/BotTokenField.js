@@ -3,7 +3,7 @@
 import { useI18n } from '../i18n/I18nProvider';
 
 /** Поле токена бота (необязательно). */
-export default function BotTokenField({ value, onChange }) {
+export default function BotTokenField(/** @type {any} */ { value, onChange }) {
   const { t } = useI18n();
   return (
     <>

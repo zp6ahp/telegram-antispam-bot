@@ -8,7 +8,7 @@ import { useI18n } from '../i18n/I18nProvider';
  * Первичная инициализация панели: вход по initData Telegram WebApp и загрузка
  * текущей сессии. Вынесено из useAdminAuth, чтобы хук отвечал только за сессию.
  */
-export default function useAdminInit({ loadMe, setNotices, setPhase }) {
+export default function useAdminInit(/** @type {any} */ { loadMe, setNotices, setPhase }) {
   const { t } = useI18n();
   useEffect(() => {
     let active = true;
@@ -17,13 +17,13 @@ export default function useAdminInit({ loadMe, setNotices, setPhase }) {
         const { authError, preferredChat } = await initOnce(t);
         if (!active) return;
         if (authError) {
-          setNotices((prev) => (prev.includes(authError) ? prev : [...prev, authError]));
+          setNotices((/** @type {any} */ prev) => (prev.includes(authError) ? prev : [...prev, authError]));
         }
         await loadMe(preferredChat);
       } catch {
         if (active) {
           setPhase('login');
-          setNotices((prev) => [...prev, t('toast.initFailed')]);
+          setNotices((/** @type {any} */ prev) => [...prev, t('toast.initFailed')]);
         }
       }
     })();

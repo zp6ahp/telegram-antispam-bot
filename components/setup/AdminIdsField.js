@@ -3,7 +3,7 @@
 import { useI18n } from '../i18n/I18nProvider';
 
 /** Поле Telegram ID администраторов. */
-export default function AdminIdsField({ value, onChange }) {
+export default function AdminIdsField(/** @type {any} */ { value, onChange }) {
   const { t } = useI18n();
   return (
     <>

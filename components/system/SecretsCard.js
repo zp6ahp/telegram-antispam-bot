@@ -5,7 +5,7 @@ import SecretInput from './SecretInput';
 import { sourceLabel } from './shared';
 import { useI18n } from '../i18n/I18nProvider';
 
-export default function SecretsCard({ system, sysDraft, setSysField, onGenerateSecret }) {
+export default function SecretsCard(/** @type {any} */ { system, sysDraft, setSysField, onGenerateSecret }) {
   const { t, locale } = useI18n();
   const ws = system.webhookSecret || {};
   const ss = system.setupSecret || {};
@@ -33,7 +33,7 @@ export default function SecretsCard({ system, sysDraft, setSysField, onGenerateS
           <SecretInput
             name="webhook-secret"
             value={sysDraft.webhookSecret}
-            onChange={(v) => setSysField('webhookSecret', v)}
+            onChange={(/** @type {any} */ v) => setSysField('webhookSecret', v)}
             placeholder={ws.set ? t('system.secrets.placeholderHidden') : t('system.secrets.placeholderGenerate')}
           />
           <button
@@ -67,7 +67,7 @@ export default function SecretsCard({ system, sysDraft, setSysField, onGenerateS
           <SecretInput
             name="setup-secret"
             value={sysDraft.setupSecret}
-            onChange={(v) => setSysField('setupSecret', v)}
+            onChange={(/** @type {any} */ v) => setSysField('setupSecret', v)}
             placeholder={ss.set ? t('system.secrets.placeholderHidden') : t('common.optical')}
           />
           <button
@@ -92,7 +92,7 @@ export default function SecretsCard({ system, sysDraft, setSysField, onGenerateS
           <SecretInput
             name="cas-api-key"
             value={sysDraft.casApiKey}
-            onChange={(v) => setSysField('casApiKey', v)}
+            onChange={(/** @type {any} */ v) => setSysField('casApiKey', v)}
             placeholder={cas.keySet ? t('system.secrets.placeholderHidden') : t('system.secrets.cas.placeholder')}
           />
         </div>

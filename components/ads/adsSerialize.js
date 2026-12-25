@@ -1,4 +1,4 @@
-function pad2(n) {
+function pad2(/** @type {any} */ n) {
   return String(n).padStart(2, '0');
 }
 
@@ -10,12 +10,12 @@ export function localTimezone() {
   }
 }
 
-export function toLocalDateTimeInput(ts) {
+export function toLocalDateTimeInput(/** @type {any} */ ts) {
   const d = new Date(ts);
   return `${d.getFullYear()}-${pad2(d.getMonth() + 1)}-${pad2(d.getDate())}T${pad2(d.getHours())}:${pad2(d.getMinutes())}`;
 }
 
-export function makeDraft(ad) {
+export function makeDraft(/** @type {any} */ ad) {
   return {
     id: ad?.id || '',
     name: ad?.name || '',
@@ -38,7 +38,7 @@ export function makeDraft(ad) {
   };
 }
 
-export function adToPayload(ad, chatId, overrides = {}) {
+export function adToPayload(/** @type {any} */ ad, /** @type {any} */ chatId, overrides = {}) {
   return {
     chatId,
     id: ad.id,
@@ -56,7 +56,7 @@ export function adToPayload(ad, chatId, overrides = {}) {
   };
 }
 
-export function draftToPayload(draft, chatId) {
+export function draftToPayload(/** @type {any} */ draft, /** @type {any} */ chatId) {
   const tz = draft.timezone || localTimezone();
   const runAt =
     draft.schedType === 'once' && draft.schedRunAtLocal

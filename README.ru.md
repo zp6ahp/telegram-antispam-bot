@@ -170,7 +170,7 @@ tests/                        автотесты node --test (npm test; JSX-ко
 e2e/                          Playwright smoke-тесты: admin-auth.spec.mjs (мастер/неверный код + язык, вход/неверный пароль/429, отозванная/истёкшая сессия) и admin-settings.spec.mjs (сохранение/вебхук с независимым сидированием через setup API), плюс mobile Chromium + WebKit iPhone 13; фейковый Telegram API + helpers.mjs
 e2e/fake-telegram-server.mjs  управляемый фейковый Telegram Bot API (ошибки, /state, /reset)
 playwright.config.mjs         конфиг Playwright: проекты desktop, Pixel 7 mobile Chromium и iPhone 13 WebKit, у каждого свой чистый next start + фейковый Telegram API (npm run test:e2e)
-tsconfig.json, types/         tsc --noEmit (строгие JSDoc/checkJs-типы для apiError, AppError, API_ERROR_CODES; npm run typecheck)
+tsconfig.json, types/         tsc --noEmit с checkJs: true для lib/, app/, components/ (строгие JSDoc-типы, декларации globalThis/Window/Telegram, контракты apiError/AppError/auth; npm run typecheck)
 ```
 
 ## Быстрый старт: GitHub → Vercel
@@ -644,7 +644,7 @@ ALLOW_REDIS_CAS_FALLBACK=1
 
 Проверка сборки: `npm run build`.
 Проверка кода и тесты: `npm run lint`, `npm run typecheck`, `npm test`, `npm run test:coverage`, `npm run test:coverage:components` (автотесты лежат в `tests/` и запускаются
-через встроенный `node --test` + JSX-loader; общий отчёт — пороги 80/88/80, компоненты — 80/88/80; CI — `.github/workflows/ci.yml`).
+через встроенный `node --test` + JSX-loader; общий отчёт — пороги 80/90/80, компоненты — 80/90/80; CI — `.github/workflows/ci.yml`).
 E2E smoke: `npm run test:e2e` (Playwright, проекты desktop + Pixel 7 mobile Chromium + iPhone 13 WebKit; нужен предварительный `npm run build`; локально ставьте браузеры через `npx playwright install chromium webkit`, для Chromium-проектов можно `PLAYWRIGHT_CHANNEL=chrome`; в CI Chromium и WebKit ставятся автоматически, кэш привязан к `package-lock.json`, а при падении загружаются `playwright-report/` и `test-results/`). Проверка контрактов/бандла: `npm run check:contracts` (после сборки). Документация ошибок: `npm run docs:errors` / `npm run docs:errors:check` (также в CI).
 
 ## Диагностика рекламы и капч

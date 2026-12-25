@@ -5,7 +5,7 @@ import AdminToast from './AdminToast';
 import AdminMain from './AdminMain';
 
 /** Разметка оболочки админки (сайдбар + основная часть + toast). */
-export default function AdminShell({ app }) {
+export default function AdminShell(/** @type {any} */ { app }) {
   return (
     <div className="app-shell">
       {app.sidebarOpen && (

@@ -3,7 +3,7 @@
 import NoChatsBlock from './NoChatsBlock';
 import { useI18n } from '../i18n/I18nProvider';
 
-export default function AdminFallback({ loading, chatsCount, onOpenSystem }) {
+export default function AdminFallback(/** @type {any} */ { loading, chatsCount, onOpenSystem }) {
   const { t } = useI18n();
   if (loading) {
     return (

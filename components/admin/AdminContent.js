@@ -10,7 +10,7 @@ import { SETTINGS_TABS } from './constants';
 import { useI18n } from '../i18n/I18nProvider';
 
 /** Содержимое активной вкладки/подвкладки админки. */
-export default function AdminContent({
+export default function AdminContent(/** @type {any} */ {
   activeTab,
   user,
   system,

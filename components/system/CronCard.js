@@ -6,7 +6,7 @@ import { formatAgo, formatDateTime } from './shared';
 import useCronStatus from './useCronStatus';
 import { useI18n } from '../i18n/I18nProvider';
 
-export default function CronCard({ initialCron, serverNow, appUrl }) {
+export default function CronCard(/** @type {any} */ { initialCron, serverNow, appUrl }) {
   const { t, locale } = useI18n();
   const [copiedCron, setCopiedCron] = useState(false);
   const { cronInfo, cronBusy, cronError, currentServerNow, refreshCron } = useCronStatus({

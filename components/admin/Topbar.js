@@ -3,7 +3,7 @@
 import LanguageSwitcher from '../i18n/LanguageSwitcher';
 import { useI18n } from '../i18n/I18nProvider';
 
-export default function Topbar({
+export default function Topbar(/** @type {any} */ {
   activeTab,
   chatData,
   noChats,

@@ -6,7 +6,7 @@ import { useI18n } from '../i18n/I18nProvider';
 /**
  * Сохранение изменений: системные настройки (если изменены) и настройки активного чата.
  */
-export default function useAdminSave({
+export default function useAdminSave(/** @type {any} */ {
   sysDirty,
   sysDraft,
   saveSystem,
@@ -62,7 +62,7 @@ export default function useAdminSave({
           return;
         }
         setDraft(data.settings);
-        setChatData((prev) => (prev ? { ...prev, settings: data.settings } : prev));
+        setChatData((/** @type {any} */ prev) => (prev ? { ...prev, settings: data.settings } : prev));
       }
 
       if (savedSystem) {

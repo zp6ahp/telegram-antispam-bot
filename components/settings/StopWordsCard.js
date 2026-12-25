@@ -4,20 +4,20 @@ import { Card, Toggle, Field, NumberInput, TextArea } from '../ui';
 import { ActionSelect, listText } from './shared';
 import { useI18n } from '../i18n/I18nProvider';
 
-export default function StopWordsCard({ draft, setField }) {
+export default function StopWordsCard(/** @type {any} */ { draft, setField }) {
   const { t } = useI18n();
   return (
     <Card title={t('settings.stopWords.title')} subtitle={t('settings.stopWords.subtitle')}>
       <Toggle
         label={t('settings.stopWords.enabled')}
         checked={draft.stopWords.enabled}
-        onChange={(v) => setField('stopWords.enabled', v)}
+        onChange={(/** @type {any} */ v) => setField('stopWords.enabled', v)}
       />
       <div className="form-grid">
         <Field label={t('settings.action.label')}>
           <ActionSelect
             value={draft.stopWords.action}
-            onChange={(v) => setField('stopWords.action', v)}
+            onChange={(/** @type {any} */ v) => setField('stopWords.action', v)}
           />
         </Field>
         {draft.stopWords.action === 'mute' && (
@@ -27,7 +27,7 @@ export default function StopWordsCard({ draft, setField }) {
               min={1}
               max={525600}
               suffix={t('unit.min')}
-              onChange={(v) => setField('stopWords.muteMinutes', v)}
+              onChange={(/** @type {any} */ v) => setField('stopWords.muteMinutes', v)}
             />
           </Field>
         )}
@@ -37,13 +37,13 @@ export default function StopWordsCard({ draft, setField }) {
           label={t('settings.stopWords.matchSubstring.label')}
           hint={t('settings.stopWords.matchSubstring.hint')}
           checked={draft.stopWords.matchSubstring}
-          onChange={(v) => setField('stopWords.matchSubstring', v)}
+          onChange={(/** @type {any} */ v) => setField('stopWords.matchSubstring', v)}
         />
         <Toggle
           label={t('settings.stopWords.useRegex.label')}
           hint={t('settings.stopWords.useRegex.hint')}
           checked={draft.stopWords.useRegex}
-          onChange={(v) => setField('stopWords.useRegex', v)}
+          onChange={(/** @type {any} */ v) => setField('stopWords.useRegex', v)}
         />
       </div>
       <Field
@@ -58,7 +58,7 @@ export default function StopWordsCard({ draft, setField }) {
           mono
           rows={10}
           value={listText(draft.stopWords.words)}
-          onChange={(v) => setField('stopWords.words', v)}
+          onChange={(/** @type {any} */ v) => setField('stopWords.words', v)}
           placeholder={t('settings.stopWords.placeholder')}
         />
       </Field>

@@ -7,11 +7,16 @@ const STORAGE_KEY = 'asb_locale';
 const COOKIE_NAME = 'asb_locale';
 const COOKIE_MAX_AGE = 365 * 24 * 3600;
 
-const I18nContext = createContext({
+/**
+ * @typedef {{ locale: string, setLocale: (locale: any) => void, t: (key: string, vars?: Record<string, any>) => string }} I18nContextValue
+ */
+/** @type {I18nContextValue} */
+const defaultI18n = {
   locale: DEFAULT_LOCALE,
   setLocale: () => {},
   t: (key, vars) => translate(DEFAULT_LOCALE, key, vars),
-});
+};
+const I18nContext = createContext(defaultI18n);
 
 function readStoredLocale() {
   if (typeof window === 'undefined') return '';
@@ -33,7 +38,7 @@ function readStoredLocale() {
   return '';
 }
 
-function persistLocale(locale) {
+function persistLocale(/** @type {any} */ locale) {
   if (typeof window === 'undefined') return;
   try {
     window.localStorage?.setItem(STORAGE_KEY, locale);
@@ -47,7 +52,7 @@ function persistLocale(locale) {
   }
 }
 
-export function I18nProvider({ children, initialLocale = DEFAULT_LOCALE }) {
+export function I18nProvider(/** @type {any} */ { children, initialLocale = DEFAULT_LOCALE }) {
   const [locale, setLocaleState] = useState(() => resolveLocale(initialLocale));
 
   useEffect(() => {
@@ -61,13 +66,14 @@ export function I18nProvider({ children, initialLocale = DEFAULT_LOCALE }) {
     }
   }, [locale]);
 
-  const setLocale = useCallback((next) => {
+  const setLocale = useCallback((/** @type {any} */ next) => {
     const loc = normalizeLocale(next);
     if (!loc || !LOCALES.includes(loc)) return;
     setLocaleState(loc);
     persistLocale(loc);
   }, []);
 
+  /** @type {I18nContextValue} */
   const value = useMemo(
     () => ({
       locale,

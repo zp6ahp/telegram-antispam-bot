@@ -5,11 +5,11 @@ import { Field, TextArea } from '../ui';
 import { getFormats, getFormatState, applyFormatToValue, applyLinkToValue } from './formatText';
 import { useI18n } from '../i18n/I18nProvider';
 
-export default function FormattedTextEditor({ value, onChange, onError, rows = 6, placeholder }) {
+export default function FormattedTextEditor(/** @type {any} */ { value, onChange, onError, rows = 6, placeholder }) {
   const { t, locale } = useI18n();
   const formats = getFormats(locale);
-  const textRef = useRef(null);
-  const [fmtState, setFmtState] = useState({});
+  const textRef = useRef(/** @type {any} */ (null));
+  const [fmtState, setFmtState] = useState(/** @type {Record<string, any>} */ ({}));
 
   const readSelection = () => {
     const el = textRef.current;
@@ -25,7 +25,7 @@ export default function FormattedTextEditor({ value, onChange, onError, rows = 6
     setFmtState(getFormatState(sel));
   };
 
-  const selectRange = (start, end) => {
+  const selectRange = (/** @type {any} */ start, /** @type {any} */ end) => {
     requestAnimationFrame(() => {
       const el = textRef.current;
       if (!el) return;
@@ -39,7 +39,7 @@ export default function FormattedTextEditor({ value, onChange, onError, rows = 6
     });
   };
 
-  const applyFormat = (fmt) => {
+  const applyFormat = (/** @type {any} */ fmt) => {
     const sel = readSelection();
     if (!sel) return;
     const { nextValue, selStart, selEnd } = applyFormatToValue({ ...sel, fmt });
@@ -55,9 +55,9 @@ export default function FormattedTextEditor({ value, onChange, onError, rows = 6
     const aroundLink = /<a\s+href="[^"]*">$/i.test(sel.value.slice(0, sel.start)) && sel.value.slice(sel.end).startsWith('</a>');
     let url = '';
     if (!isExisting && !aroundLink) {
-      url = window.prompt(t('ads.editor.linkPrompt'), 'https://');
-      if (url === null) return;
-      const clean = url.trim();
+      const prompted = window.prompt(t('ads.editor.linkPrompt'), 'https://');
+      if (prompted === null) return;
+      const clean = prompted.trim();
       if (!/^https?:\/\//i.test(clean)) {
         onError?.(t('ads.editor.linkInvalid'));
         return;
@@ -106,7 +106,7 @@ export default function FormattedTextEditor({ value, onChange, onError, rows = 6
         textareaRef={textRef}
         rows={rows}
         value={value}
-        onChange={(v) => onChange(v)}
+        onChange={(/** @type {any} */ v) => onChange(v)}
         onSelect={updateFmtState}
         onKeyUp={updateFmtState}
         onClick={updateFmtState}

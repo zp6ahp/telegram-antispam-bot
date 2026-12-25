@@ -6,7 +6,7 @@ import { LOCALES } from '@/lib/i18n/client';
 import { useI18n } from '../i18n/I18nProvider';
 
 /** Основные переключатели и настройки логов/доверенных пользователей. */
-export default function OverviewToggles({ draft, setField }) {
+export default function OverviewToggles(/** @type {any} */ { draft, setField }) {
   const { t, locale } = useI18n();
   const languageOptions = LOCALES.map((loc) => ({ value: loc, label: t(`locale.${loc}`) }));
   return (
@@ -18,25 +18,25 @@ export default function OverviewToggles({ draft, setField }) {
               label={t('overview.enabled.label')}
               hint={t('overview.enabled.hint')}
               checked={draft.enabled}
-              onChange={(v) => setField('enabled', v)}
+              onChange={(/** @type {any} */ v) => setField('enabled', v)}
             />
             <Toggle
               label={t('overview.exemptAdmins.label')}
               hint={t('overview.exemptAdmins.hint')}
               checked={draft.exemptAdmins}
-              onChange={(v) => setField('exemptAdmins', v)}
+              onChange={(/** @type {any} */ v) => setField('exemptAdmins', v)}
             />
             <Toggle
               label={t('overview.deleteSpam.label')}
               hint={t('overview.deleteSpam.hint')}
               checked={draft.deleteSpam}
-              onChange={(v) => setField('deleteSpam', v)}
+              onChange={(/** @type {any} */ v) => setField('deleteSpam', v)}
             />
             <Toggle
               label={t('overview.silentMode.label')}
               hint={t('overview.silentMode.hint')}
               checked={draft.silentMode}
-              onChange={(v) => setField('silentMode', v)}
+              onChange={(/** @type {any} */ v) => setField('silentMode', v)}
             />
           </div>
         </Card>
@@ -45,7 +45,7 @@ export default function OverviewToggles({ draft, setField }) {
           <Field label={t('overview.language.label')} hint={t('overview.language.hint')}>
             <Select
               value={draft.language || 'en'}
-              onChange={(v) => setField('language', v)}
+              onChange={(/** @type {any} */ v) => setField('language', v)}
               options={languageOptions}
             />
           </Field>
@@ -56,7 +56,7 @@ export default function OverviewToggles({ draft, setField }) {
             <Field label={t('overview.logChannel.label')} hint={t('overview.logChannel.hint')}>
               <TextInput
                 value={draft.logChannelId}
-                onChange={(v) => setField('logChannelId', v)}
+                onChange={(/** @type {any} */ v) => setField('logChannelId', v)}
                 placeholder={t('overview.logChannel.placeholder')}
                 mono
               />
@@ -64,7 +64,7 @@ export default function OverviewToggles({ draft, setField }) {
             <Field label={t('overview.trusted.label')} hint={t('overview.trusted.hint')}>
               <TextArea
                 value={listText(draft.trustedUsers)}
-                onChange={(v) => setField('trustedUsers', v)}
+                onChange={(/** @type {any} */ v) => setField('trustedUsers', v)}
                 rows={3}
                 placeholder="123456789"
                 mono

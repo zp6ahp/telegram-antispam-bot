@@ -4,14 +4,14 @@ import { Card, Toggle, Field, NumberInput } from '../ui';
 import { ActionSelect } from './shared';
 import { useI18n } from '../i18n/I18nProvider';
 
-export default function DuplicatesCard({ draft, setField }) {
+export default function DuplicatesCard(/** @type {any} */ { draft, setField }) {
   const { t } = useI18n();
   return (
     <Card title={t('settings.duplicates.title')} subtitle={t('settings.duplicates.subtitle')}>
       <Toggle
         label={t('settings.duplicates.enabled')}
         checked={draft.duplicates.enabled}
-        onChange={(v) => setField('duplicates.enabled', v)}
+        onChange={(/** @type {any} */ v) => setField('duplicates.enabled', v)}
       />
       <div className="form-grid">
         <Field label={t('settings.duplicates.count.label')} hint={t('settings.duplicates.count.hint')}>
@@ -20,7 +20,7 @@ export default function DuplicatesCard({ draft, setField }) {
             min={2}
             max={50}
             suffix={t('unit.times')}
-            onChange={(v) => setField('duplicates.count', v)}
+            onChange={(/** @type {any} */ v) => setField('duplicates.count', v)}
           />
         </Field>
         <Field label={t('settings.duplicates.window.label')}>
@@ -29,13 +29,13 @@ export default function DuplicatesCard({ draft, setField }) {
             min={5}
             max={3600}
             suffix={t('unit.sec')}
-            onChange={(v) => setField('duplicates.windowSec', v)}
+            onChange={(/** @type {any} */ v) => setField('duplicates.windowSec', v)}
           />
         </Field>
         <Field label={t('settings.action.label')}>
           <ActionSelect
             value={draft.duplicates.action}
-            onChange={(v) => setField('duplicates.action', v)}
+            onChange={(/** @type {any} */ v) => setField('duplicates.action', v)}
           />
         </Field>
         {draft.duplicates.action === 'mute' && (
@@ -45,7 +45,7 @@ export default function DuplicatesCard({ draft, setField }) {
               min={1}
               max={525600}
               suffix={t('unit.min')}
-              onChange={(v) => setField('duplicates.muteMinutes', v)}
+              onChange={(/** @type {any} */ v) => setField('duplicates.muteMinutes', v)}
             />
           </Field>
         )}

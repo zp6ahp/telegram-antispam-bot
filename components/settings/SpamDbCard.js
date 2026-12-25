@@ -5,7 +5,7 @@ import { useOptions } from './shared';
 import { SPAMDB_ACTIONS } from '@/lib/settings';
 import { useI18n } from '../i18n/I18nProvider';
 
-export default function SpamDbCard({ draft, setField }) {
+export default function SpamDbCard(/** @type {any} */ { draft, setField }) {
   const { t } = useI18n();
   const actionOptions = useOptions(SPAMDB_ACTIONS, 'spamDbAction');
   return (
@@ -13,13 +13,13 @@ export default function SpamDbCard({ draft, setField }) {
       <Toggle
         label={t('settings.spamDb.enabled')}
         checked={draft.spamDb.enabled}
-        onChange={(v) => setField('spamDb.enabled', v)}
+        onChange={(/** @type {any} */ v) => setField('spamDb.enabled', v)}
       />
       <div className="form-grid">
         <Field label={t('settings.spamDb.action.label')} hint={t('settings.spamDb.action.hint')}>
           <Select
             value={draft.spamDb.action}
-            onChange={(v) => setField('spamDb.action', v)}
+            onChange={(/** @type {any} */ v) => setField('spamDb.action', v)}
             options={actionOptions}
           />
         </Field>
@@ -29,7 +29,7 @@ export default function SpamDbCard({ draft, setField }) {
             min={1}
             max={60}
             suffix={t('unit.min')}
-            onChange={(v) => setField('spamDb.cacheMinutes', v)}
+            onChange={(/** @type {any} */ v) => setField('spamDb.cacheMinutes', v)}
           />
         </Field>
       </div>
@@ -38,25 +38,25 @@ export default function SpamDbCard({ draft, setField }) {
           label={t('settings.spamDb.lols.label')}
           hint={t('settings.spamDb.lols.hint')}
           checked={draft.spamDb.lols}
-          onChange={(v) => setField('spamDb.lols', v)}
+          onChange={(/** @type {any} */ v) => setField('spamDb.lols', v)}
         />
         <Toggle
           label={t('settings.spamDb.cas.label')}
           hint={t('settings.spamDb.cas.hint')}
           checked={draft.spamDb.cas}
-          onChange={(v) => setField('spamDb.cas', v)}
+          onChange={(/** @type {any} */ v) => setField('spamDb.cas', v)}
         />
         <Toggle
           label={t('settings.spamDb.onJoin.label')}
           hint={t('settings.spamDb.onJoin.hint')}
           checked={draft.spamDb.onJoin}
-          onChange={(v) => setField('spamDb.onJoin', v)}
+          onChange={(/** @type {any} */ v) => setField('spamDb.onJoin', v)}
         />
         <Toggle
           label={t('settings.spamDb.inSandbox.label')}
           hint={t('settings.spamDb.inSandbox.hint')}
           checked={draft.spamDb.inSandbox}
-          onChange={(v) => setField('spamDb.inSandbox', v)}
+          onChange={(/** @type {any} */ v) => setField('spamDb.inSandbox', v)}
         />
       </div>
     </Card>

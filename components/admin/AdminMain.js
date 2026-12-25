@@ -6,7 +6,7 @@ import AdminFallback from './AdminFallback';
 import AdminContent from './AdminContent';
 import { GroupNav, SectionNav } from './Navigation';
 
-export default function AdminMain({
+export default function AdminMain(/** @type {any} */ {
   activeTab,
   activeGroup,
   groupTabs,

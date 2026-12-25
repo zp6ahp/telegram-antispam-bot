@@ -5,7 +5,7 @@ import { saveAdRequest, toggleAdRequest, sendAdRequest, deleteAdRequest } from '
 import { useI18n } from '../i18n/I18nProvider';
 
 /** CRUD-действия с рекламными постами (сохранение, пауза, отправка, удаление). */
-export default function useAdActions({ chatId, draft, setDraft, setNotice, load }) {
+export default function useAdActions(/** @type {any} */ { chatId, draft, setDraft, setNotice, load }) {
   const { t } = useI18n();
   const [saving, setSaving] = useState(false);
   const [busyId, setBusyId] = useState('');
@@ -44,7 +44,7 @@ export default function useAdActions({ chatId, draft, setDraft, setNotice, load 
     }
   };
 
-  const toggleEnabled = async (ad) => {
+  const toggleEnabled = async (/** @type {any} */ ad) => {
     if (busyId) return;
     setBusyId(ad.id);
     try {
@@ -64,7 +64,7 @@ export default function useAdActions({ chatId, draft, setDraft, setNotice, load 
     }
   };
 
-  const sendNow = async (ad, options = {}) => {
+  const sendNow = async (/** @type {any} */ ad, options = {}) => {
     if (busyId) return;
     setBusyId(ad.id);
     try {
@@ -89,7 +89,7 @@ export default function useAdActions({ chatId, draft, setDraft, setNotice, load 
     }
   };
 
-  const remove = async (ad) => {
+  const remove = async (/** @type {any} */ ad) => {
     if (busyId) return;
     if (!window.confirm(t('ads.confirm.delete', { name: ad.name || t('common.unnamed') }))) return;
     setBusyId(ad.id);

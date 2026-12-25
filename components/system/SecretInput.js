@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { useI18n } from '../i18n/I18nProvider';
 
-function SecretInput({ name, value, onChange, placeholder }) {
+function SecretInput(/** @type {any} */ { name, value, onChange, placeholder }) {
   const { t } = useI18n();
   const [show, setShow] = useState(false);
   const [copied, setCopied] = useState(false);

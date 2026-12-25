@@ -22,12 +22,12 @@ export function getScheduleOptions(locale = DEFAULT_LOCALE) {
 
 export const SCHEDULE_OPTIONS = getScheduleOptions(DEFAULT_LOCALE);
 
-export function formatDateTime(ts, locale = DEFAULT_LOCALE) {
+export function formatDateTime(/** @type {any} */ ts, locale = DEFAULT_LOCALE) {
   if (!ts) return '—';
   return formatDateTimeBase(ts, { year: true, fallback: '—', locale });
 }
 
-export function describeSchedule(schedule, locale = DEFAULT_LOCALE) {
+export function describeSchedule(/** @type {any} */ schedule, locale = DEFAULT_LOCALE) {
   if (!schedule) return t(locale, 'ads.description.none');
   if (schedule.type === 'once') {
     return t(locale, 'ads.description.once', { time: formatDateTime(schedule.runAt, locale) });
@@ -37,7 +37,7 @@ export function describeSchedule(schedule, locale = DEFAULT_LOCALE) {
   }
   if (schedule.type === 'weekly') {
     const days = (schedule.days || [])
-      .map((d) => getWeekdays(locale).find((w) => w.v === Number(d))?.l)
+      .map((/** @type {any} */ d) => getWeekdays(locale).find((w) => w.v === Number(d))?.l)
       .filter(Boolean)
       .join(', ');
     return t(locale, 'ads.description.weekly', {
@@ -52,7 +52,7 @@ export function describeSchedule(schedule, locale = DEFAULT_LOCALE) {
   return t(locale, 'ads.description.none');
 }
 
-export function adStatus(ad, locale = DEFAULT_LOCALE) {
+export function adStatus(/** @type {any} */ ad, locale = DEFAULT_LOCALE) {
   if (ad.lastError) return { label: t(locale, 'ads.status.error'), tone: 'danger' };
   if (!ad.enabled) {
     if (ad.schedule?.type === 'once' && Number(ad.sentCount) > 0) {

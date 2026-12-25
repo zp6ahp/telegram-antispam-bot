@@ -20,10 +20,11 @@ export function getFormats(locale = DEFAULT_LOCALE) {
 
 export const FORMATS = getFormats(DEFAULT_LOCALE);
 
-export function getFormatState({ value, start, end }) {
+export function getFormatState(/** @type {any} */ { value, start, end }) {
   const selected = value.slice(start, end);
   const before = value.slice(0, start);
   const after = value.slice(end);
+  /** @type {Record<string, any>} */
   const next = {};
   for (const f of FORMAT_BASE) {
     const inSel =
@@ -37,7 +38,7 @@ export function getFormatState({ value, start, end }) {
   return next;
 }
 
-export function applyFormatToValue({ value, start, end, fmt }) {
+export function applyFormatToValue(/** @type {any} */ { value, start, end, fmt }) {
   const selected = value.slice(start, end);
   const before = value.slice(0, start);
   const after = value.slice(end);
@@ -69,7 +70,7 @@ export function applyFormatToValue({ value, start, end, fmt }) {
   return { nextValue, selStart, selEnd };
 }
 
-export function applyLinkToValue({ value, start, end, url, placeholder = null }) {
+export function applyLinkToValue(/** @type {any} */ { value, start, end, url, placeholder = null }) {
   const selected = value.slice(start, end);
   const before = value.slice(0, start);
   const after = value.slice(end);

@@ -2,7 +2,7 @@
 
 import { useI18n } from '../i18n/I18nProvider';
 
-export default function NoChatsBlock({ onOpenSystem }) {
+export default function NoChatsBlock(/** @type {any} */ { onOpenSystem }) {
   const { t } = useI18n();
   return (
     <div className="empty-block">

@@ -13,14 +13,14 @@ const MENU_LOCALES = ['en', 'es', 'ru'];
 export default function LanguageSwitcher({ className = '', reloadOnChange = false }) {
   const { locale, setLocale } = useI18n();
   const [open, setOpen] = useState(false);
-  const rootRef = useRef(null);
+  const rootRef = useRef(/** @type {any} */ (null));
 
   useEffect(() => {
     if (!open) return undefined;
-    const onPointerDown = (event) => {
+    const onPointerDown = (/** @type {any} */ event) => {
       if (!rootRef.current?.contains(event.target)) setOpen(false);
     };
-    const onKeyDown = (event) => {
+    const onKeyDown = (/** @type {any} */ event) => {
       if (event.key === 'Escape') setOpen(false);
     };
     document.addEventListener('mousedown', onPointerDown);
@@ -31,7 +31,7 @@ export default function LanguageSwitcher({ className = '', reloadOnChange = fals
     };
   }, [open]);
 
-  const choose = (next) => {
+  const choose = (/** @type {any} */ next) => {
     setOpen(false);
     setLocale(next);
     if (reloadOnChange && typeof window !== 'undefined') {

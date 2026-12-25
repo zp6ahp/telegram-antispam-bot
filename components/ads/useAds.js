@@ -6,12 +6,12 @@ import { fetchAds } from './adsApi';
 import useAdActions from './useAdActions';
 import { useI18n } from '../i18n/I18nProvider';
 
-export default function useAds(chatId) {
+export default function useAds(/** @type {any} */ chatId) {
   const { t } = useI18n();
-  const [ads, setAds] = useState([]);
+  const [ads, setAds] = useState(/** @type {any[]} */ ([]));
   const [loading, setLoading] = useState(false);
-  const [draft, setDraft] = useState(null);
-  const [notice, setNotice] = useState(null);
+  const [draft, setDraft] = useState(/** @type {any} */ (null));
+  const [notice, setNotice] = useState(/** @type {any} */ (null));
 
   const load = useCallback(async () => {
     if (!chatId) return;
@@ -37,10 +37,10 @@ export default function useAds(chatId) {
     load();
   }, [chatId, load]);
 
-  const setDraftField = (key, value) =>
-    setDraft((prev) => (prev ? { ...prev, [key]: value } : prev));
+  const setDraftField = (/** @type {any} */ key, /** @type {any} */ value) =>
+    setDraft((/** @type {any} */ prev) => (prev ? { ...prev, [key]: value } : prev));
 
-  const openEditor = (ad) => {
+  const openEditor = (/** @type {any} */ ad) => {
     setDraft(makeDraft(ad));
     setNotice(null);
     if (typeof window !== 'undefined') window.scrollTo({ top: 0, behavior: 'smooth' });

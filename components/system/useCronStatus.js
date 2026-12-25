@@ -8,7 +8,7 @@ const MAX_POLL_INTERVAL_MS = 60000;
 const TICK_INTERVAL_MS = 5000;
 
 /** Состояние cron-статуса: загрузка, polling с backoff при ошибках и тик времени. */
-export default function useCronStatus({ initialCron, serverNow }) {
+export default function useCronStatus(/** @type {any} */ { initialCron, serverNow }) {
   const { t } = useI18n();
   const [cronInfo, setCronInfo] = useState(initialCron || null);
   const [cronBusy, setCronBusy] = useState(false);
@@ -45,12 +45,14 @@ export default function useCronStatus({ initialCron, serverNow }) {
 
   useEffect(() => {
     let cancelled = false;
+    /** @type {any} */
     let pollTimer = null;
+    /** @type {any} */
     let tickTimer = null;
     let delay = POLL_INTERVAL_MS;
     const isHidden = () => typeof document !== 'undefined' && document.hidden;
 
-    const schedulePoll = (nextDelay) => {
+    const schedulePoll = (/** @type {any} */ nextDelay) => {
       if (cancelled || isHidden()) return;
       pollTimer = setTimeout(async () => {
         pollTimer = null;

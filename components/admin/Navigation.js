@@ -2,11 +2,11 @@
 
 import { useI18n } from '../i18n/I18nProvider';
 
-export function GroupNav({ groups, activeGroup, onOpen }) {
+export function GroupNav(/** @type {any} */ { groups, activeGroup, onOpen }) {
   const { t } = useI18n();
   return (
     <nav className="group-nav" aria-label={t('nav.groups.aria')}>
-      {groups.map((g) => (
+      {groups.map((/** @type {any} */ g) => (
         <button
           key={g.id}
           type="button"
@@ -24,11 +24,11 @@ export function GroupNav({ groups, activeGroup, onOpen }) {
   );
 }
 
-export function SectionNav({ tabs, activeTab, onSelect }) {
+export function SectionNav(/** @type {any} */ { tabs, activeTab, onSelect }) {
   const { t } = useI18n();
   return (
     <nav className="section-nav" aria-label={t('nav.sections.aria')}>
-      {tabs.map((tab) => (
+      {tabs.map((/** @type {any} */ tab) => (
         <button
           key={tab.id}
           type="button"

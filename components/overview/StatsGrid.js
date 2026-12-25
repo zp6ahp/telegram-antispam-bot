@@ -3,7 +3,7 @@
 import { Card, StatCard } from '../ui';
 import { useI18n } from '../i18n/I18nProvider';
 
-function lastDays(n) {
+function lastDays(/** @type {any} */ n) {
   const out = [];
   for (let i = n - 1; i >= 0; i--) {
     out.push(new Date(Date.now() - i * 86400000).toISOString().slice(0, 10));
@@ -12,7 +12,7 @@ function lastDays(n) {
 }
 
 /** Карточки статистики и график активности за 7 дней. */
-export default function StatsGrid({ chatData, onTab }) {
+export default function StatsGrid(/** @type {any} */ { chatData, onTab }) {
   const { t } = useI18n();
   const stats = chatData.stats || {};
   const daily = stats.daily || {};

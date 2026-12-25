@@ -4,7 +4,7 @@
     "module": "ESNext",
     "moduleResolution": "Bundler",
     "allowJs": true,
-    "checkJs": false,
+    "checkJs": true,
     "noEmit": true,
     "strict": true,
     "skipLibCheck": true,
@@ -32,23 +32,12 @@
     ]
   },
   "include": [
-    "lib/error-codes.js",
-    "lib/errors.js",
-    "lib/api-response.js",
-    "lib/api-auth.js",
-    "lib/api/chat-access.js",
+    "lib/**/*.js",
+    "app/**/*.js",
+    "components/**/*.js",
     "types/**/*.ts",
     ".next/types/**/*.ts",
-    ".next/dev/types/**/*.ts",
-    "lib/ads/api-handlers.js",
-    "lib/ads/validation.js",
-    "lib/setup/validation.js",
-    "lib/setup/complete.js",
-    "lib/system-service/patch.js",
-    "lib/system-service/webhook.js",
-    "lib/webhook-setup/api.js",
-    "lib/webhook-setup/apply.js",
-    "app/api"
+    ".next/dev/types/**/*.ts"
   ],
   "exclude": [
     "node_modules"

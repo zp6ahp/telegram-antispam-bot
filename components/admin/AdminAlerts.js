@@ -2,7 +2,7 @@
 
 import { useI18n } from '../i18n/I18nProvider';
 
-export default function AdminAlerts({ notices, onDismissNotices, chatData, user, accessWarning = false }) {
+export default function AdminAlerts(/** @type {any} */ { notices, onDismissNotices, chatData, user, accessWarning = false }) {
   const { t } = useI18n();
   return (
     <>

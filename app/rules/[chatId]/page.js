@@ -5,7 +5,7 @@ import { t } from '@/lib/i18n';
 
 export const dynamic = 'force-dynamic';
 
-async function loadRulesPage(chatId) {
+async function loadRulesPage(/** @type {any} */ chatId) {
   const id = String(chatId);
   if (!/^-?\d+$/.test(id)) return null;
   const info = await getChatInfo(id).catch(() => null);
@@ -16,7 +16,7 @@ async function loadRulesPage(chatId) {
   return { info, locale, rules };
 }
 
-export async function generateMetadata({ params }) {
+export async function generateMetadata(/** @type {any} */ { params }) {
   const { chatId } = await params;
   const page = await loadRulesPage(chatId);
   const locale = page?.locale || 'en';
@@ -27,7 +27,7 @@ export async function generateMetadata({ params }) {
   };
 }
 
-export default async function RulesPage({ params }) {
+export default async function RulesPage(/** @type {any} */ { params }) {
   const { chatId } = await params;
   const page = await loadRulesPage(chatId);
   if (!page) notFound();

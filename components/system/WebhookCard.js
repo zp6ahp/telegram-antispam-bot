@@ -4,7 +4,7 @@ import { Card, Field, TextInput } from '../ui';
 import WebhookStatus from './WebhookStatus';
 import { useI18n } from '../i18n/I18nProvider';
 
-export default function WebhookCard({ system, sysDraft, setSysField, onApplyWebhook, onRefresh, webhookBusy }) {
+export default function WebhookCard(/** @type {any} */ { system, sysDraft, setSysField, onApplyWebhook, onRefresh, webhookBusy }) {
   const { t } = useI18n();
   const bot = system.bot || {};
   const ws = system.webhookSecret || {};
@@ -37,7 +37,7 @@ export default function WebhookCard({ system, sysDraft, setSysField, onApplyWebh
       >
         <TextInput
           value={sysDraft.appUrl}
-          onChange={(v) => setSysField('appUrl', v)}
+          onChange={(/** @type {any} */ v) => setSysField('appUrl', v)}
           placeholder={system.detectedAppUrl || 'https://my-bot.vercel.app'}
           mono
         />

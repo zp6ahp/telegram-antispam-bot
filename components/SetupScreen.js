@@ -4,7 +4,7 @@ import SetupForm from './setup/SetupForm';
 import LanguageSwitcher from './i18n/LanguageSwitcher';
 import { useI18n } from './i18n/I18nProvider';
 
-export default function SetupScreen({ onDone, onSwitchToLogin, setupCodeConfigured = true }) {
+export default function SetupScreen(/** @type {any} */ { onDone, onSwitchToLogin, setupCodeConfigured = true }) {
   const { t } = useI18n();
   return (
     <main className="login-page">

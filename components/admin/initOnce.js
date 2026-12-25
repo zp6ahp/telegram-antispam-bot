@@ -1,5 +1,6 @@
 import { DEFAULT_LOCALE, t as translate } from '@/lib/i18n/client';
 
+/** @type {any} */
 let initPromise = null;
 
 /** Сбрасывает кэш инициализации (используется в тестах). */
@@ -7,9 +8,9 @@ export function resetInitOnce() {
   initPromise = null;
 }
 
-export function initOnce(t) {
+export function initOnce(/** @type {any} */ t) {
   if (initPromise) return initPromise;
-  const tr = typeof t === 'function' ? t : (key) => translate(DEFAULT_LOCALE, key);
+  const tr = typeof t === 'function' ? t : (/** @type {any} */ key) => translate(DEFAULT_LOCALE, key);
   initPromise = (async () => {
     let authError = '';
     let preferredChat = null;

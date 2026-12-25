@@ -3,7 +3,7 @@
 import { useI18n } from '../i18n/I18nProvider';
 
 /** Поле кода первого входа. */
-export default function SetupCodeField({ value, onChange }) {
+export default function SetupCodeField(/** @type {any} */ { value, onChange }) {
   const { t } = useI18n();
   return (
     <>

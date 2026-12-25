@@ -45,6 +45,7 @@ const webhookRoute = await import(app('api/webhook/route.js'));
 const adsSendRoute = await import(app('api/admin/ads/send/route.js'));
 const chatRoute = await import(app('api/admin/chats/[chatId]/route.js'));
 const cronRoute = await import(app('api/cron/route.js'));
+const cronAdsRoute = await import(app('api/cron/ads/route.js'));
 
 const LOCALES = ['en', 'ru', 'es'];
 let fails = 0;
@@ -134,6 +135,21 @@ test('system handlers: readFailed, saveFailed and savedRereadFailed branches', a
           `handlers GET ${locale}: readFailed localized 500`,
           res.status === 500 && body.code === 'api.system.readFailed' &&
             body.error === t(locale, 'api.system.readFailed'),
+          JSON.stringify(body)
+        );
+      }
+    });
+
+    // PUT с JSON-строкой вместо объекта -> api.expectedJson (ветка typeof body !== 'object').
+    await withRedisMock(() => ({ result: null }), async () => {
+      for (const locale of LOCALES) {
+        const res = await systemHandlers.handleSystemPut(makeReq('https://example.test/api/admin/system', {
+          method: 'PUT', locale, cookie, body: JSON.stringify('not-an-object'),
+        }));
+        const body = await res.json();
+        check(
+          `handlers PUT ${locale}: non-object JSON body -> expectedJson`,
+          res.status === 400 && body.code === 'api.expectedJson' && body.error === t(locale, 'api.expectedJson'),
           JSON.stringify(body)
         );
       }
@@ -327,6 +343,38 @@ test('ads send route: success 200, uncoded send failure 400 and catch 500', asyn
         JSON.stringify(body)
       );
     });
+
+    // Валидный chatId, но пустой id -> ветка !id.
+    {
+      const res = await adsSendRoute.POST(makeReq('https://example.test/api/admin/ads/send', {
+        method: 'POST', locale: 'en', cookie, body: { chatId, id: '' },
+      }));
+      const body = await res.json();
+      check(
+        'ads send: valid chatId but empty id -> chatOrPostIdRequired',
+        res.status === 400 && body.code === 'api.chatOrPostIdRequired',
+        JSON.stringify(body)
+      );
+    }
+
+    // ADS_BUSY: блокировка удерживается -> result.busy=true -> 409 api.ads.busy.
+    await store.kvDel('ads:lock');
+    await store.kvSet('ads:lock', 'held-by-test', 120);
+    try {
+      await withApi({ sendMessage: async () => ({ message_id: 1 }) }, async () => {
+        const res = await adsSendRoute.POST(makeReq('https://example.test/api/admin/ads/send', {
+          method: 'POST', locale: 'en', cookie, body: { chatId, id: ad.id },
+        }));
+        const body = await res.json();
+        check(
+          'ads send: busy lock -> 409 api.ads.busy',
+          res.status === 409 && body.code === 'api.ads.busy' && body.error === t('en', 'api.ads.busy'),
+          JSON.stringify(body)
+        );
+      });
+    } finally {
+      await store.kvDel('ads:lock');
+    }
 
     // Ошибка отправки без кода (Telegram вернул ошибку) -> 400 с сообщением результата.
     await withApi({ sendMessage: async () => { throw new Error('chat not found'); } }, async () => {
@@ -543,6 +591,105 @@ test('setup init: rate limit 429 and successful webhook setup branch', async () 
   }
 });
 
+test('setup init: initFirstConfig failure sets completed.cause and returns saveFailed', async () => {
+  const env = snapshotEnv();
+  process.env.SETUP_SECRET = 'setup_12345678';
+  delete process.env.ADMIN_IDS;
+  delete process.env.ADMIN_PASSWORD;
+  delete process.env.BOT_TOKEN;
+  delete process.env.TELEGRAM_BOT_TOKEN;
+  await store.kvDel('app:config');
+  const prevError = console.error;
+  const errors = [];
+  console.error = (...args) => errors.push(args.join(' '));
+  try {
+    await withRedisMock((cmd) => {
+      const [op, key] = cmd;
+      if (op === 'GET') return { result: null };
+      if (op === 'SET' && key === 'app:config') return { error: 'E2E_SETUP_SAVE_FAILED' };
+      return { result: 'OK' };
+    }, async () => {
+      for (const locale of LOCALES) {
+        await clearRateLimit('setuprate:10.70.0.1');
+        const res = await setupInitRoute.POST(makeReq('https://example.test/api/setup/init', {
+          method: 'POST', locale,
+          headers: { 'x-forwarded-for': '10.70.0.1' },
+          body: { setupCode: 'setup_12345678', password: 'password123', adminIds: '123456' },
+        }));
+        const body = await res.json();
+        check(
+          `setup init ${locale}: initFirstConfig throw -> saveFailed 500 with logged cause`,
+          res.status === 500 && body.code === 'api.setup.saveFailed' &&
+            body.error === t(locale, 'api.setup.saveFailed') &&
+            errors.some((line) => line.includes('E2E_SETUP_SAVE_FAILED')),
+          JSON.stringify({ body, errors })
+        );
+      }
+    });
+  } finally {
+    console.error = prevError;
+    await clearRateLimit('setuprate:10.70.0.1');
+    await store.kvDel('app:config');
+    restoreEnv(env);
+  }
+});
+
+test('cron/ads route: forbidden, success and runFailed catch branches', async () => {
+  const env = snapshotEnv();
+  process.env.SETUP_SECRET = 'setup_12345678';
+  process.env.BOT_TOKEN = '123:test';
+  delete process.env.ADMIN_IDS;
+  delete process.env.ADMIN_PASSWORD;
+  delete process.env.UPSTASH_REDIS_REST_URL;
+  delete process.env.UPSTASH_REDIS_REST_TOKEN;
+  const prevError = console.error;
+  console.error = () => {};
+  await store.kvDel('app:config');
+  await store.kvDel('ads:lock');
+  try {
+    const forbidden = await cronAdsRoute.GET(makeReq('https://example.test/api/cron/ads', { locale: 'en' }));
+    const forbiddenBody = await forbidden.json();
+    check(
+      'cron/ads: forbidden without secret localized',
+      forbidden.status === 403 && forbiddenBody.code === 'api.forbidden',
+      JSON.stringify(forbiddenBody)
+    );
+
+    await withApi({
+      sendMessage: async () => ({ message_id: 1 }),
+      deleteMessage: async () => true,
+    }, async () => {
+      const res = await cronAdsRoute.GET(makeReq('https://example.test/api/cron/ads?secret=setup_12345678', { locale: 'en' }));
+      const body = await res.json();
+      check(
+        'cron/ads: authorized success returns summary',
+        res.status === 200 && body.ok === true && typeof body.chats === 'number',
+        JSON.stringify(body)
+      );
+      const post = await cronAdsRoute.POST(makeReq('https://example.test/api/cron/ads?secret=setup_12345678', {
+        method: 'POST', locale: 'ru', body: {},
+      }));
+      const postBody = await post.json();
+      check('cron/ads: POST success works', post.status === 200 && postBody.ok === true, JSON.stringify(postBody));
+    });
+
+    delete process.env.BOT_TOKEN;
+    delete process.env.TELEGRAM_BOT_TOKEN;
+    const failed = await cronAdsRoute.GET(makeReq('https://example.test/api/cron/ads?secret=setup_12345678', { locale: 'en' }));
+    const failedBody = await failed.json();
+    check(
+      'cron/ads: missing token -> runFailed localized',
+      failed.status === 500 && failedBody.code === 'api.cron.runFailed',
+      JSON.stringify(failedBody)
+    );
+  } finally {
+    console.error = prevError;
+    await store.kvDel('ads:lock');
+    await store.kvDel('app:config');
+    restoreEnv(env);
+  }
+});
+
 test('cron route: runFailed catch for GET/POST with localized code', async () => {
   const env = snapshotEnv();
   process.env.SETUP_SECRET = 'setup_12345678';
@@ -575,6 +722,21 @@ test('cron route: runFailed catch for GET/POST with localized code', async () =>
         postBody.error === t('ru', 'api.cron.runFailed'),
       JSON.stringify(postBody)
     );
+
+    // Не-Error причина (null): ветка e?.message || err fallback.
+    await withRedisMock((cmd) => {
+      if (cmd[0] === 'GET' && cmd[1] === 'cron:ads:last') throw null;
+      if (cmd[0] === 'GET') return { result: null };
+      return { result: 1 };
+    }, async () => {
+      const res = await cronRoute.GET(makeReq('https://example.test/api/cron?secret=setup_12345678', { locale: 'en' }));
+      const body = await res.json();
+      check(
+        'cron GET: non-Error rejection fallback localized 500',
+        res.status === 500 && body.code === 'api.cron.runFailed',
+        JSON.stringify(body)
+      );
+    });
   } finally {
     console.error = prevError;
     await store.kvDel('app:config');
@@ -638,6 +800,67 @@ test('chat route: second getChatInfo race returns 404 and direct body patch is s
     );
   } finally {
     await chatdata.removeChat(chatId).catch(() => {});
+    await store.kvDel('app:config');
+    restoreEnv(env);
+  }
+});
+
+test('system handlers: password change sets fresh session cookie and unreadable secrets reset branch', async () => {
+  const env = snapshotEnv();
+  process.env.ADMIN_IDS = '123456';
+  delete process.env.ADMIN_PASSWORD;
+  const cookie = cookieFor();
+  const kv = new Map();
+  const stateful = async (decide, fn) => {
+    await store.kvDel('app:config');
+    kv.clear();
+    return withRedisMock((cmd) => {
+      const [op, key, value] = cmd;
+      if (op === 'GET') return { result: kv.has(key) ? kv.get(key) : null };
+      if (op === 'SET') { kv.set(key, String(value)); return { result: 'OK' }; }
+      if (op === 'DEL') { kv.delete(key); return { result: 1 }; }
+      return decide(cmd);
+    }, fn);
+  };
+  try {
+    await stateful(() => ({ result: 1 }), async () => {
+      const res = await systemHandlers.handleSystemPut(makeReq('https://example.test/api/admin/system', {
+        method: 'PUT', locale: 'en', cookie, body: { newPassword: 'newpassword123', skipWebhook: true },
+      }));
+      const body = await res.json();
+      check(
+        'handlers PUT: password change appends Set-Cookie and flags passwordChanged',
+        res.status === 200 && body.ok === true && body.passwordChanged === true && body.secretsReset === false &&
+          /asb_session=/.test(res.headers.get('set-cookie') || ''),
+        JSON.stringify({ body, setCookie: res.headers.get('set-cookie') })
+      );
+    });
+
+    // Существующий app:config с нечитаемыми секретами + новые секреты -> secretsReset=true.
+    const unreadable = {
+      version: 1, updatedAt: 1, updatedBy: 'x', adminIds: [123456], adminIdsConfigured: true,
+      appUrl: '', botUsername: '', botId: 0, authVersion: 1,
+      secrets: { v: 99, iv: 'aaa', tag: 'bbb', data: 'ccc' },
+    };
+    kv.set('app:config', JSON.stringify(unreadable));
+    const res = await withRedisMock((cmd) => {
+      const [op, key, value] = cmd;
+      if (op === 'GET') return { result: kv.has(key) ? kv.get(key) : null };
+      if (op === 'SET') { kv.set(key, String(value)); return { result: 'OK' }; }
+      if (op === 'DEL') { kv.delete(key); return { result: 1 }; }
+      return { result: 1 };
+    }, async () => systemHandlers.handleSystemPut(makeReq('https://example.test/api/admin/system', {
+      method: 'PUT', locale: 'ru', cookie, body: { newPassword: 'newpassword123', skipWebhook: true },
+    })));
+    const body = await res.json();
+    const saved = JSON.parse(kv.get('app:config'));
+    check(
+      'handlers PUT: unreadable secrets reset with new password -> secretsReset=true',
+      res.status === 200 && body.ok === true && body.passwordChanged === true && body.secretsReset === true &&
+        saved.authVersion >= 2,
+      JSON.stringify(body)
+    );
+  } finally {
     await store.kvDel('app:config');
     restoreEnv(env);
   }

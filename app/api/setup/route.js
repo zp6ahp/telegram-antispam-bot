@@ -48,13 +48,8 @@ export async function GET(req) {
 
 /** @param {Request} req */
 export async function POST(req) {
-  let drop = false;
-  try {
-    const url = new URL(req.url);
-    drop = url.searchParams.get('drop') === '1';
-  } catch {
-    /* ignore */
-  }
+  const url = new URL(req.url);
+  const drop = url.searchParams.get('drop') === '1';
   return runSetup(req, drop);
 }
 
