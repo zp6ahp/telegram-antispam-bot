@@ -162,13 +162,14 @@ scripts/
   ads-inflight.mjs            диагностика/сброс зависших inFlight/manualInFlight (npm run ads:inflight)
   load-env.mjs                загрузка .env.local/.env для CLI-скриптов
   check-contracts.mjs         проверка после сборки: коды ошибок в словарях, сканирование исходников, документация api-errors и клиентский бандл (npm run check:contracts)
-  build-api-errors.mjs        генерация/проверка docs/api-errors{.md,.ru.md,.es.md} из lib/error-codes.js + словарей (npm run docs:errors[:check])
+  build-api-errors.mjs        генерация/проверка docs/api-errors{.md,.ru.md,.es.md} из lib/error-codes.js, словарей и шаблонов (npm run docs:errors[:check])
+  api-errors-templates/       markdown-шаблоны по локалям для генератора документации ошибок API
   lib/error-code-scan.mjs     общий сканер исходников и проверки документации/каталога для check-contracts и tests/error-codes.test.mjs
   check-scope.cjs             статическая проверка импортов/переменных (npm run lint)
 tests/                        автотесты node --test (npm test; JSX-компоненты через tests/jsx-loader.mjs; интерактивные UI-тесты разбиты на tests/ui-interactive-{admin,admin-hooks,ads,setup,i18n,webhook}.test.mjs; route-тесты ошибок — tests/api-route-errors*.test.mjs)
-e2e/                          Playwright smoke-тесты (desktop + mobile): мастер/неверный код + переключение языка, вход/неверный пароль/блокировка 429, отозванная/истёкшая сессия, сохранение EN/RU/ES, настройки, ошибка вебхука при Apply и при Save; фейковый Telegram API
+e2e/                          Playwright smoke-тесты (desktop + mobile Chromium + WebKit iPhone 13): мастер/неверный код + переключение языка, вход/неверный пароль/блокировка 429, отозванная/истёкшая сессия, сохранение EN/RU/ES, настройки, ошибка вебхука при Apply и при Save; фейковый Telegram API + общие helpers.mjs
 e2e/fake-telegram-server.mjs  управляемый фейковый Telegram Bot API (ошибки, /state, /reset)
-playwright.config.mjs         конфиг Playwright: проекты desktop + Pixel 7 mobile, у каждого свой чистый next start + фейковый Telegram API (npm run test:e2e)
+playwright.config.mjs         конфиг Playwright: проекты desktop, Pixel 7 mobile Chromium и iPhone 13 WebKit, у каждого свой чистый next start + фейковый Telegram API (npm run test:e2e)
 tsconfig.json, types/         tsc --noEmit (строгие JSDoc/checkJs-типы для apiError, AppError, API_ERROR_CODES; npm run typecheck)
 ```
 
@@ -643,8 +644,8 @@ ALLOW_REDIS_CAS_FALLBACK=1
 
 Проверка сборки: `npm run build`.
 Проверка кода и тесты: `npm run lint`, `npm run typecheck`, `npm test`, `npm run test:coverage`, `npm run test:coverage:components` (автотесты лежат в `tests/` и запускаются
-через встроенный `node --test` + JSX-loader; общий отчёт — пороги 80/80/80, компоненты — 80/80/80; CI — `.github/workflows/ci.yml`).
-E2E smoke: `npm run test:e2e` (Playwright, проекты desktop + Pixel 7 mobile; нужен предварительный `npm run build`; локально без установленного Chromium — `PLAYWRIGHT_CHANNEL=chrome`; в CI Chromium ставится автоматически, кэш браузера привязан к `package-lock.json`, а при падении загружаются `playwright-report/` и `test-results/`). Проверка контрактов/бандла: `npm run check:contracts` (после сборки). Документация ошибок: `npm run docs:errors` / `npm run docs:errors:check` (также в CI).
+через встроенный `node --test` + JSX-loader; общий отчёт — пороги 80/85/80, компоненты — 80/85/80; CI — `.github/workflows/ci.yml`).
+E2E smoke: `npm run test:e2e` (Playwright, проекты desktop + Pixel 7 mobile Chromium + iPhone 13 WebKit; нужен предварительный `npm run build`; локально ставьте браузеры через `npx playwright install chromium webkit`, для Chromium-проектов можно `PLAYWRIGHT_CHANNEL=chrome`; в CI Chromium и WebKit ставятся автоматически, кэш привязан к `package-lock.json`, а при падении загружаются `playwright-report/` и `test-results/`). Проверка контрактов/бандла: `npm run check:contracts` (после сборки). Документация ошибок: `npm run docs:errors` / `npm run docs:errors:check` (также в CI).
 
 ## Диагностика рекламы и капч
 

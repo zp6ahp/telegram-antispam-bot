@@ -112,6 +112,9 @@ export function checkApiErrorDocs({ rootDir = process.cwd(), codes, docs = DOC_F
     }
     docsChecked++;
     const text = fs.readFileSync(full, 'utf8');
+    if (!text.startsWith('<!-- AUTO-GENERATED')) {
+      problems.push(`${file}: missing AUTO-GENERATED header`);
+    }
     for (const code of codes || []) {
       if (!text.includes(code)) problems.push(`${file}: missing code ${code}`);
     }

@@ -164,13 +164,14 @@ scripts/
   ads-inflight.mjs            inspect/reset stuck inFlight/manualInFlight markers (npm run ads:inflight)
   load-env.mjs                load .env.local/.env for CLI scripts
   check-contracts.mjs         post-build check: error codes in dictionaries, source scan, api-errors docs and client bundle (npm run check:contracts)
-  build-api-errors.mjs        generates/re-checks docs/api-errors{.md,.ru.md,.es.md} from lib/error-codes.js + dictionaries (npm run docs:errors[:check])
+  build-api-errors.mjs        generates/re-checks docs/api-errors{.md,.ru.md,.es.md} from lib/error-codes.js, dictionaries and templates (npm run docs:errors[:check])
+  api-errors-templates/       per-locale markdown templates for the API error docs generator
   lib/error-code-scan.mjs     shared source scan + docs/catalog checks used by check-contracts and tests/error-codes.test.mjs
   check-scope.cjs             static check of imports/variables (npm run lint)
 tests/                        node --test autotests (npm test; JSX components via tests/jsx-loader.mjs; interactive UI tests split into tests/ui-interactive-{admin,admin-hooks,ads,setup,i18n,webhook}.test.mjs; route error tests in tests/api-route-errors*.test.mjs)
-e2e/                          Playwright smoke tests (desktop + mobile): wizard/wrong code + language switch, login/wrong password/429 lockout, revoked/expired session, EN/RU/ES persistence, save settings, webhook error toast on apply and on save; fake Telegram API
+e2e/                          Playwright smoke tests (desktop + mobile Chromium + WebKit iPhone 13): wizard/wrong code + language switch, login/wrong password/429 lockout, revoked/expired session, EN/RU/ES persistence, save settings, webhook error toast on apply and on save; fake Telegram API + shared helpers.mjs
 e2e/fake-telegram-server.mjs  controllable fake Telegram Bot API (errors, /state, /reset)
-playwright.config.mjs         Playwright config: desktop + Pixel 7 mobile projects, each with its own clean next start + fake Telegram API (npm run test:e2e)
+playwright.config.mjs         Playwright config: desktop, Pixel 7 mobile Chromium and iPhone 13 WebKit projects, each with its own clean next start + fake Telegram API (npm run test:e2e)
 tsconfig.json, types/         tsc --noEmit (strict JSDoc/checkJs types for apiError, AppError, API_ERROR_CODES; npm run typecheck)
 ```
 
@@ -650,8 +651,8 @@ API error contract: [`docs/api-errors.md`](docs/api-errors.md) — response shap
 
 Build check: `npm run build`.
 Code checks and tests: `npm run lint`, `npm run typecheck`, `npm test`, `npm run test:coverage`, `npm run test:coverage:components` (autotests live in `tests/` and run
-via built-in `node --test` + JSX loader; overall report thresholds 80/80/80, components — 80/80/80; CI — `.github/workflows/ci.yml`).
-E2E smoke: `npm run test:e2e` (Playwright desktop + Pixel 7 mobile projects; requires a prior `npm run build`; use `PLAYWRIGHT_CHANNEL=chrome` locally if Chromium is not installed; in CI Chromium is installed automatically and its cache is keyed by `package-lock.json`, while failed runs upload `playwright-report/` and `test-results/`). Contract/bundle check: `npm run check:contracts` (after build). API docs regenerate/check: `npm run docs:errors` / `npm run docs:errors:check` (also in CI).
+via built-in `node --test` + JSX loader; overall report thresholds 80/85/80, components — 80/85/80; CI — `.github/workflows/ci.yml`).
+E2E smoke: `npm run test:e2e` (Playwright desktop + Pixel 7 mobile Chromium + iPhone 13 WebKit projects; requires a prior `npm run build`; locally install browsers with `npx playwright install chromium webkit` and optionally use `PLAYWRIGHT_CHANNEL=chrome` for Chromium projects; in CI Chromium and WebKit are installed automatically, their cache is keyed by `package-lock.json`, and failed runs upload `playwright-report/` and `test-results/`). Contract/bundle check: `npm run check:contracts` (after build). API docs regenerate/check: `npm run docs:errors` / `npm run docs:errors:check` (also in CI).
 
 ## Advertising and captcha diagnostics
 

@@ -1,23 +1,19 @@
 import { test, expect } from '@playwright/test';
 import { t } from '../lib/i18n/index.js';
+import {
+  BOT_TOKEN,
+  LOCALES,
+  resetTg,
+  switchLocale,
+  tgBaseFor,
+  tgState,
+} from './helpers.mjs';
 
-const TG_BASE = `http://127.0.0.1:${process.env.E2E_TG_MOBILE_PORT || 3998}`;
-const PASSWORD = 'e2e-mobile-password-123';
-const BOT_TOKEN = '123456:ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghi';
-const LOCALES = ['ru', 'es', 'en'];
+const MOBILE_PASSWORD = 'e2e-mobile-password-123';
 
-async function switchLocale(page, locale) {
-  await page.locator('.lang-trigger').first().click();
-  await page
-    .getByRole('option')
-    .filter({ has: page.locator('.lang-option-name', { hasText: locale.toUpperCase() }) })
-    .click();
-  await expect(page.locator('.lang-trigger .lang-code').first()).toHaveText(locale.toUpperCase());
-  await expect(page.locator('html')).toHaveAttribute('lang', locale);
-}
-
-test('admin mobile: wizard inputs 16px (no iOS zoom), sticky topbar, visible buttons, language switch and save', async ({ page, request }) => {
-  await request.post(`${TG_BASE}/reset`);
+test('admin mobile: wizard inputs 16px (no iOS zoom), sticky topbar, visible buttons, language switch and save', async ({ page, request }, testInfo) => {
+  const tgBase = tgBaseFor(testInfo);
+  await resetTg(request, tgBase);
   const pageErrors = [];
   page.on('pageerror', (error) => pageErrors.push(String(error)));
 
@@ -38,8 +34,8 @@ test('admin mobile: wizard inputs 16px (no iOS zoom), sticky topbar, visible but
   }));
   expect(setupFontSizes).toEqual({ password: '16px', code: '16px', token: '16px' });
 
-  await page.fill('#setup-password', PASSWORD);
-  await page.fill('#setup-password2', PASSWORD);
+  await page.fill('#setup-password', MOBILE_PASSWORD);
+  await page.fill('#setup-password2', MOBILE_PASSWORD);
   await page.fill('#setup-token', BOT_TOKEN);
   await page.fill('#setup-code', '2468');
   const setupSubmit = page.getByRole('button', { name: t('en', 'setup.form.submit') });
@@ -81,10 +77,21 @@ test('admin mobile: wizard inputs 16px (no iOS zoom), sticky topbar, visible but
   expect(noOverflow).toBe(true);
 
   // Прокрутка вниз: sticky-шапка остаётся у верхнего края.
-  await page.evaluate(() => window.scrollTo(0, document.body.scrollHeight));
+  // Не до самого конца: в WebKit iOS overscroll уводит scrollY за максимум и искажает top.
+  await page.evaluate(() => {
+    const max = document.documentElement.scrollHeight - window.innerHeight;
+    window.scrollTo(0, Math.max(0, Math.min(1200, max - 80)));
+  });
   await page.waitForTimeout(150);
-  const headerTop = await header.evaluate((el) => el.getBoundingClientRect().top);
-  expect(Math.abs(headerTop)).toBeLessThanOrEqual(1);
+  const sticky = await header.evaluate((el) => ({
+    top: el.getBoundingClientRect().top,
+    visualTop: window.visualViewport?.offsetTop || 0,
+    scrollY: window.scrollY,
+  }));
+  // В WebKit/iPhone visualViewport может иметь offsetTop (safe-area), поэтому проверяем
+  // положение шапки относительно видимой области, а не только layout viewport.
+  expect(sticky.scrollY).toBeGreaterThan(200);
+  expect(Math.abs(sticky.top + sticky.visualTop)).toBeLessThanOrEqual(1);
   await page.evaluate(() => window.scrollTo(0, 0));
 
   // Переключение EN/RU/ES на мобильном и сохранение выбора после reload.
@@ -104,7 +111,7 @@ test('admin mobile: wizard inputs 16px (no iOS zoom), sticky topbar, visible but
   await mobileSave.click();
   await expect(page.locator('.toast')).toContainText(t('en', 'toast.savedWebhookApplied'));
   await expect(page.getByText(t('en', 'system.webhookStatus.connected'))).toBeVisible();
-  const state = await (await request.get(`${TG_BASE}/state`)).json();
+  const state = await tgState(request, tgBase);
   expect(state.webhookUrl).toBe('https://mobile.example/api/webhook');
   expect(pageErrors).toEqual([]);
 });

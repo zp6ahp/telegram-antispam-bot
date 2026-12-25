@@ -12,7 +12,7 @@
       "ES2022",
       "DOM"
     ],
-    "types": [],
+    "types": ["node"],
     "paths": {
       "@/*": [
         "./*"
@@ -33,6 +33,8 @@
     "lib/error-codes.js",
     "lib/errors.js",
     "lib/api-response.js",
+    "lib/api-auth.js",
+    "lib/api/chat-access.js",
     "types/**/*.ts",
     ".next/types/**/*.ts",
     ".next/dev/types/**/*.ts"

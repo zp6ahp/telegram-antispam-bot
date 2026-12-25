@@ -2,8 +2,10 @@ import { defineConfig, devices } from '@playwright/test';
 
 const DESKTOP_PORT = Number(process.env.E2E_PORT || 3100);
 const MOBILE_PORT = Number(process.env.E2E_MOBILE_PORT || 3101);
+const WEBKIT_PORT = Number(process.env.E2E_WEBKIT_PORT || 3102);
 const TG_DESKTOP_PORT = Number(process.env.E2E_TG_PORT || 3999);
 const TG_MOBILE_PORT = Number(process.env.E2E_TG_MOBILE_PORT || 3998);
+const TG_WEBKIT_PORT = Number(process.env.E2E_TG_WEBKIT_PORT || 3997);
 const channel = process.env.PLAYWRIGHT_CHANNEL || '';
 
 // Явно перекрываем .env.local и внешние переменные: E2E работает только с памятью процесса
@@ -25,6 +27,7 @@ const serverEnv = (tgPort) => ({
   ADMIN_PASSWORD: '',
   TELEGRAM_WEBHOOK_SECRET: 'secret_12345678',
   SESSION_SECRET: 'e2e-session-secret-fixed',
+  ASB_INSECURE_COOKIES: '1',
   UPSTASH_REDIS_REST_URL: '',
   UPSTASH_REDIS_REST_TOKEN: '',
   KV_REST_API_URL: '',
@@ -49,9 +52,13 @@ const nextServer = (port, tgPort) => ({
   env: serverEnv(tgPort),
 });
 
-const baseBrowserUse = {
+const browserUse = {
   trace: 'retain-on-failure',
   video: 'off',
+};
+
+const chromiumUse = {
+  ...browserUse,
   ...(channel ? { channel } : {}),
 };
 
@@ -69,7 +76,7 @@ export default defineConfig({
       testMatch: /admin-smoke\.spec\.mjs/,
       use: {
         ...devices['Desktop Chrome'],
-        ...baseBrowserUse,
+        ...chromiumUse,
         baseURL: `http://127.0.0.1:${DESKTOP_PORT}`,
       },
     },
@@ -78,8 +85,17 @@ export default defineConfig({
       testMatch: /admin-mobile\.spec\.mjs/,
       use: {
         ...devices['Pixel 7'],
-        ...baseBrowserUse,
+        ...chromiumUse,
         baseURL: `http://127.0.0.1:${MOBILE_PORT}`,
+      },
+    },
+    {
+      name: 'webkit-mobile',
+      testMatch: /admin-mobile\.spec\.mjs/,
+      use: {
+        ...devices['iPhone 13'],
+        ...browserUse,
+        baseURL: `http://127.0.0.1:${WEBKIT_PORT}`,
       },
     },
   ],
@@ -88,5 +104,7 @@ export default defineConfig({
     nextServer(DESKTOP_PORT, TG_DESKTOP_PORT),
     tgServer(TG_MOBILE_PORT),
     nextServer(MOBILE_PORT, TG_MOBILE_PORT),
+    tgServer(TG_WEBKIT_PORT),
+    nextServer(WEBKIT_PORT, TG_WEBKIT_PORT),
   ],
 });

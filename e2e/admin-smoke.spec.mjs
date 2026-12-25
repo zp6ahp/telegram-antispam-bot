@@ -1,55 +1,24 @@
 import { test, expect } from '@playwright/test';
 import { t } from '../lib/i18n/index.js';
-
-const TG_BASE = `http://127.0.0.1:${process.env.E2E_TG_PORT || 3999}`;
-const PASSWORD = 'e2e-password-123';
-const BOT_TOKEN = '123456:ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghi';
-const LOCALES = ['ru', 'es', 'en'];
-const E2E_SESSION_SECRET = 'e2e-session-secret-fixed';
+import {
+  BOT_TOKEN,
+  LOCALES,
+  PASSWORD,
+  controlTg,
+  expiredSessionValue,
+  loginIfNeeded,
+  logoutIfNeeded,
+  resetTg,
+  switchLocale,
+  tgBaseFor,
+  tgState,
+} from './helpers.mjs';
 
 test.describe.configure({ mode: 'serial' });
 
-/** Переключает язык через компактный дропдаун и проверяет код/aria в шапке. */
-async function switchLocale(page, locale) {
-  await page.locator('.lang-trigger').first().click();
-  await page
-    .getByRole('option')
-    .filter({ has: page.locator('.lang-option-name', { hasText: locale.toUpperCase() }) })
-    .click();
-  await expect(page.locator('.lang-trigger .lang-code').first()).toHaveText(locale.toUpperCase());
-  await expect(page.locator('html')).toHaveAttribute('lang', locale);
-}
-
-/** Подписанная cookie с истёкшим exp (сервер E2E использует тот же SESSION_SECRET). */
-async function expiredSessionValue() {
-  const prev = process.env.SESSION_SECRET;
-  process.env.SESSION_SECRET = E2E_SESSION_SECRET;
-  try {
-    const { hmac } = await import('../lib/auth/session-token.js');
-    const payload = {
-      uid: 0, name: 'Admin', via: 'password', av: 1,
-      sid: 'e2e-expired-sid', exp: Date.now() - 60000,
-    };
-    const body = Buffer.from(JSON.stringify(payload)).toString('base64url');
-    return `${body}.${hmac(body)}`;
-  } finally {
-    if (prev === undefined) delete process.env.SESSION_SECRET;
-    else process.env.SESSION_SECRET = prev;
-  }
-}
-
-async function loginIfNeeded(page) {
-  await page.goto('/admin');
-  await page.waitForSelector('#login-password, .app-shell');
-  if (await page.locator('#login-password').isVisible().catch(() => false)) {
-    await page.fill('#login-password', PASSWORD);
-    await page.getByRole('button', { name: t('en', 'login.signIn') }).click();
-  }
-  await expect(page.getByText('Webhook and application URL')).toBeVisible();
-}
-
-test('admin smoke: wizard language switch EN/RU/ES persisted, wrong code localized, then setup succeeds', async ({ page, request }) => {
-  await request.post(`${TG_BASE}/reset`);
+test('admin smoke: wizard language switch EN/RU/ES persisted, wrong code localized, then setup succeeds', async ({ page, request }, testInfo) => {
+  const tgBase = tgBaseFor(testInfo);
+  await resetTg(request, tgBase);
   const pageErrors = [];
   page.on('pageerror', (error) => pageErrors.push(String(error)));
 
@@ -82,19 +51,13 @@ test('admin smoke: wizard language switch EN/RU/ES persisted, wrong code localiz
   await expect(page.getByText('Webhook and application URL')).toBeVisible();
   await expect(page.getByText('@e2e_bot')).toBeVisible();
   await expect(page.getByText('Webhook is not connected to this application')).toBeVisible();
-  const state = await (await request.get(`${TG_BASE}/state`)).json();
+  const state = await tgState(request, tgBase);
   expect(state.getMeCalls).toBeGreaterThanOrEqual(1);
   expect(pageErrors).toEqual([]);
 });
 
 test('admin smoke: logout, localized wrong password, EN/RU/ES switch persisted on reload, then login', async ({ page }) => {
-  await page.goto('/admin');
-  // Новый контекст Playwright не хранит cookie, но если сессия есть — выходим на экран входа.
-  await page.waitForSelector('#login-password, .app-shell');
-  if (await page.getByRole('button', { name: t('en', 'sidebar.logout') }).isVisible().catch(() => false)) {
-    await page.getByRole('button', { name: t('en', 'sidebar.logout') }).click();
-  }
-  await expect(page.locator('#login-password')).toBeVisible();
+  await logoutIfNeeded(page);
 
   for (const locale of LOCALES) {
     await switchLocale(page, locale);
@@ -120,7 +83,8 @@ test('admin smoke: logout, localized wrong password, EN/RU/ES switch persisted o
   await expect(page.getByText('Webhook and application URL')).toBeVisible();
 });
 
-test('admin smoke: save settings applies webhook; fake API error shows toast with code, retry succeeds', async ({ page, request }) => {
+test('admin smoke: save settings applies webhook; fake API error shows toast with code, retry succeeds', async ({ page, request }, testInfo) => {
+  const tgBase = tgBaseFor(testInfo);
   await loginIfNeeded(page);
   await expect(page.locator('.lang-trigger .lang-code').first()).toHaveText('EN');
 
@@ -135,16 +99,14 @@ test('admin smoke: save settings applies webhook; fake API error shows toast wit
   await expect(page.getByText(t('en', 'system.webhookStatus.connected'))).toBeVisible();
   await expect(page.getByText('https://e2e.example/api/webhook')).toBeVisible();
 
-  const stateAfterSave = await (await request.get(`${TG_BASE}/state`)).json();
+  const stateAfterSave = await tgState(request, tgBase);
   expect(stateAfterSave.webhookUrl).toBe('https://e2e.example/api/webhook');
   expect(stateAfterSave.secretToken).toBe('secret_12345678');
   expect(stateAfterSave.setWebhookCalls).toBeGreaterThanOrEqual(1);
   expect(stateAfterSave.commands.map((c) => c.language_code).sort()).toEqual(['', 'es', 'ru']);
 
   // Фейковый Telegram API возвращает ошибку: ответ API содержит код, toast — текст ошибки.
-  await request.post(`${TG_BASE}/control`, {
-    data: { failSetWebhook: true, failDescription: 'Bad Request: E2E_WEBHOOK_FAILED' },
-  });
+  await controlTg(request, tgBase, { failSetWebhook: true, failDescription: 'Bad Request: E2E_WEBHOOK_FAILED' });
   const applyButton = page.getByRole('button', { name: t('en', 'system.webhook.apply'), exact: true });
   const [failedResponse] = await Promise.all([
     page.waitForResponse((r) => r.url().includes('/api/admin/system/webhook') && r.request().method() === 'POST'),
@@ -158,12 +120,12 @@ test('admin smoke: save settings applies webhook; fake API error shows toast wit
   await expect(page.locator('.toast.toast-error')).toBeVisible();
   await expect(page.locator('.toast.toast-error')).toContainText('E2E_WEBHOOK_FAILED');
   await expect(page.locator('.toast.toast-error')).toContainText(t('en', 'api.webhook.apiError', { desc: '' }).trim());
-  const failedState = await (await request.get(`${TG_BASE}/state`)).json();
+  const failedState = await tgState(request, tgBase);
   expect(failedState.failedSetWebhookCalls).toBe(1);
   expect(failedState.webhookUrl).toBe('https://e2e.example/api/webhook');
 
   // Снимаем ошибку: повторное применение вебхука проходит успешно.
-  await request.post(`${TG_BASE}/control`, { data: { failSetWebhook: false } });
+  await controlTg(request, tgBase, { failSetWebhook: false });
   const [okResponse] = await Promise.all([
     page.waitForResponse((r) => r.url().includes('/api/admin/system/webhook') && r.request().method() === 'POST'),
     applyButton.click(),
@@ -172,15 +134,14 @@ test('admin smoke: save settings applies webhook; fake API error shows toast wit
   expect(okResponse.status()).toBe(200);
   expect(okBody.ok).toBe(true);
   await expect(page.locator('.toast.toast-ok')).toHaveText(t('en', 'toast.webhookApplied'));
-  const stateAfterRetry = await (await request.get(`${TG_BASE}/state`)).json();
+  const stateAfterRetry = await tgState(request, tgBase);
   expect(stateAfterRetry.setWebhookCalls).toBeGreaterThan(stateAfterSave.setWebhookCalls);
   expect(stateAfterRetry.failedSetWebhookCalls).toBe(1);
 });
 
-test('admin smoke: save with webhook failure shows warning toast and keeps settings saved', async ({ page, request }) => {
-  await request.post(`${TG_BASE}/control`, {
-    data: { failSetWebhook: true, failDescription: 'Bad Request: E2E_SAVE_WEBHOOK_FAILED' },
-  });
+test('admin smoke: save with webhook failure shows warning toast and keeps settings saved', async ({ page, request }, testInfo) => {
+  const tgBase = tgBaseFor(testInfo);
+  await controlTg(request, tgBase, { failSetWebhook: true, failDescription: 'Bad Request: E2E_SAVE_WEBHOOK_FAILED' });
   try {
     await loginIfNeeded(page);
 
@@ -204,7 +165,7 @@ test('admin smoke: save with webhook failure shows warning toast and keeps setti
     await expect(toast).toContainText('Bad Request: E2E_SAVE_WEBHOOK_FAILED');
     await expect(page.locator('.topbar-save-btn')).toHaveText(t('en', 'topbar.saved'));
   } finally {
-    await request.post(`${TG_BASE}/control`, { data: { failSetWebhook: false } });
+    await controlTg(request, tgBase, { failSetWebhook: false });
   }
 });
 
@@ -241,12 +202,9 @@ test('admin smoke: revoked and expired session redirect to login and /api/auth/m
 });
 
 test('admin smoke: 429 after 10 failed logins is localized and blocks correct password', async ({ page }) => {
-  await page.goto('/admin');
-  await page.waitForSelector('#login-password, .app-shell');
-  if (await page.getByRole('button', { name: t('en', 'sidebar.logout') }).isVisible().catch(() => false)) {
-    await page.getByRole('button', { name: t('en', 'sidebar.logout') }).click();
-  }
-  await expect(page.locator('#login-password')).toBeVisible();
+  // Уникальный IP, чтобы лимит не пересекался с другими тестами и не зависел от порядка.
+  await page.setExtraHTTPHeaders({ 'x-forwarded-for': '10.99.0.1' });
+  await logoutIfNeeded(page);
 
   for (let attempt = 1; attempt <= 10; attempt++) {
     await page.fill('#login-password', `wrong-password-${attempt}`);

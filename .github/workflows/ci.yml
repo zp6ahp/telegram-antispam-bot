@@ -21,7 +21,7 @@ jobs:
         run: npm run docs:errors:check
       - run: npm test
       - run: npm run test:coverage
-      - name: Components coverage (80/80/80)
+      - name: Components coverage (80/85/80)
         run: npm run test:coverage:components
       - name: Redis CAS check (if secrets configured)
         env:
@@ -47,8 +47,8 @@ jobs:
           restore-keys: |
             playwright-${{ runner.os }}-
       - name: Install Playwright Chromium
-        run: npx playwright install --with-deps chromium
-      - name: 'E2E smoke (admin desktop + mobile: wizard -> login -> languages -> settings -> webhook)'
+        run: npx playwright install --with-deps chromium webkit
+      - name: 'E2E smoke (admin desktop + mobile Chromium + mobile WebKit)'
         run: npm run test:e2e
         env:
           NEXT_TELEMETRY_DISABLED: '1'
