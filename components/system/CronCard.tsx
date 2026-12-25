@@ -1,4 +1,5 @@
 'use client';
+import type { AsbCronHeartbeat } from '@/types/domain.ts';
 
 import { useState } from 'react';
 import { Card } from '../ui';

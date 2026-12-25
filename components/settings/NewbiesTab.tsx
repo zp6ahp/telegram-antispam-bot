@@ -1,4 +1,5 @@
 'use client';
+import type { AsbSettingsCardProps } from '@/types/ui.ts';
 
 import CaptchaCard from './CaptchaCard';
 import SpamDbCard from './SpamDbCard';

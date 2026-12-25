@@ -1,4 +1,5 @@
 'use client';
+import type { AsbLogEntry } from '@/types/domain.ts';
 
 import { Card } from './ui';
 import { filterLabel, logLabel } from '@/lib/labels';

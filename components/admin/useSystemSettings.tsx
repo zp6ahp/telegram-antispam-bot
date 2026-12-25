@@ -1,4 +1,5 @@
 'use client';
+import type { AsbShowToast, AsbSysDraft, AsbSystemView } from '@/types/ui.ts';
 
 import { useState } from 'react';
 import { randomSecretHex } from './constants';

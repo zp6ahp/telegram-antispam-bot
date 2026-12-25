@@ -25,7 +25,7 @@ function luaError(error: unknown): Error & { code?: string } {
 }
 
 /** Атомарно удаляет ключ, только если его значение совпадает с expected. */
-export async function kvCompareAndDel(key: any, expected: any): Promise<number> {
+export async function kvCompareAndDel(key: string, expected: unknown): Promise<number> {
   const exp = String(expected ?? '');
   if (useRedis()) {
     const script =
@@ -48,7 +48,7 @@ export async function kvCompareAndDel(key: any, expected: any): Promise<number> 
 }
 
 /** Атомарно продлевает TTL ключа, только если его значение совпадает с expected. */
-export async function kvCompareAndExpire(key: string, expected: any, ttlSec: number): Promise<number> {
+export async function kvCompareAndExpire(key: string, expected: unknown, ttlSec: number): Promise<number> {
   const exp = String(expected ?? '');
   const ttl = String(Math.floor(ttlSec));
   if (useRedis()) {

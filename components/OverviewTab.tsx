@@ -1,4 +1,6 @@
 'use client';
+import type { AsbSettings } from '@/types/domain.ts';
+import type { AsbChatData, AsbSetField } from '@/types/ui.ts';
 
 import StatsGrid from './overview/StatsGrid';
 import OverviewToggles from './overview/OverviewToggles';

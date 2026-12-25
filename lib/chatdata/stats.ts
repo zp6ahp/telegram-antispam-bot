@@ -1,8 +1,9 @@
+import type { AsbChatId, AsbChatStats, AsbStatField } from '@/types/domain.ts';
 import { getJSON, setJSON, withLock, isLockTimeout } from '../store.ts';
 import { sanitizeStats, pruneDaily, DEFAULT_STATS } from '../stats.ts';
 
-export async function getStats(chatId: any): Promise<AsbChatStats> {
-  return sanitizeStats((await getJSON(`chat:stats:${chatId}`, null)) || DEFAULT_STATS());
+export async function getStats(chatId: AsbChatId): Promise<AsbChatStats> {
+  return sanitizeStats((await getJSON<AsbChatStats>(`chat:stats:${chatId}`, null)) || DEFAULT_STATS());
 }
 
 /**
@@ -10,12 +11,12 @@ export async function getStats(chatId: any): Promise<AsbChatStats> {
  * Поддерживаемые поля: messages, spam, warns, punishments, captchaPass, captchaFail.
  */
 export async function bumpStats(
-  chatId: any,
+  chatId: AsbChatId,
   fields: Partial<Record<AsbStatField, number>> = {}
 ): Promise<AsbChatStats> {
   try {
     return await withLock(`lock:stats:${String(chatId)}`, async () => {
-      const stats = sanitizeStats((await getJSON(`chat:stats:${chatId}`, null)) || DEFAULT_STATS());
+      const stats = sanitizeStats((await getJSON<AsbChatStats>(`chat:stats:${chatId}`, null)) || DEFAULT_STATS());
       const today = new Date().toISOString().slice(0, 10);
       if (!stats.daily[today]) stats.daily[today] = { messages: 0, spam: 0, warns: 0, punishments: 0 };
       const day = stats.daily[today];

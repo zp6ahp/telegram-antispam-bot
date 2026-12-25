@@ -1,3 +1,4 @@
+import type { AsbChatId, AsbPunishResult, AsbSettings, AsbTelegramApi } from '@/types/domain.ts';
 import { tg } from '../telegram.ts';
 import { bumpStats } from '../chatdata.ts';
 import { getSettings } from '../settings-store.ts';
@@ -8,10 +9,6 @@ import { CAPTCHA_MAX_RETRY_ATTEMPTS, buildRetryCaptchaRecord } from './retry-pol
 import { settingsLocale } from '../bot/helpers/locale.ts';
 import { t } from '../i18n/index.ts';
 
-/**
- * @param {{ api: AsbTelegramApi, chatId: any, chatTitle: string, settings: AsbSettings, uid: string }} input
- * @returns {Promise<boolean>}
- */
 async function processExpiredUser({
   api,
   chatId,
@@ -20,7 +17,7 @@ async function processExpiredUser({
   uid,
 }: {
   api: AsbTelegramApi;
-  chatId: any;
+  chatId: AsbChatId;
   chatTitle: string;
   settings: AsbSettings;
   uid: string;
@@ -123,10 +120,6 @@ async function processExpiredUser({
  * Завершает просроченные капчи: кикает/банит (или просто размучивает) тех,
  * кто не прошёл проверку. Вызывается лениво при каждом обновлении и из /api/cron.
  */
-/**
- * @param {{ api: AsbTelegramApi, chatId: any, chatTitle: string, settings: AsbSettings }} input
- * @returns {Promise<number>}
- */
 export async function processExpiredCaptchas({
   api,
   chatId,
@@ -134,7 +127,7 @@ export async function processExpiredCaptchas({
   settings,
 }: {
   api: AsbTelegramApi;
-  chatId: any;
+  chatId: AsbChatId;
   chatTitle: string;
   settings: AsbSettings;
 }): Promise<number> {

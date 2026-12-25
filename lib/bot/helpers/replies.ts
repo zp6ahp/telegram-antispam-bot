@@ -1,7 +1,9 @@
+import type { AsbMessageContext, AsbSettings, AsbTelegramUser } from '@/types/domain.ts';
 import { fullName } from '../../format.ts';
 import { getChatAdminStatus } from '../../telegram.ts';
 import { t } from '../../i18n/index.ts';
 import { resolveCtxLocale, ctxLocale, settingsLocale } from './locale.ts';
+import { errorMessage } from '../../errors.ts';
 
 /** @param {AsbTelegramUser | null | undefined} user @returns {string} */
 export function moderatorName(user: AsbTelegramUser | null | undefined): string {
@@ -9,12 +11,11 @@ export function moderatorName(user: AsbTelegramUser | null | undefined): string 
   return user?.username ? `${name} (@${user.username})` : name;
 }
 
-/** @param {AsbMessageContext} ctx @param {string} html @param {Record<string, any>} [extra] @returns {Promise<any>} */
 export async function replyHtml(
   ctx: AsbMessageContext,
   html: string,
-  extra: Record<string, any> = {}
-): Promise<any> {
+  extra: Record<string, unknown> = {}
+): Promise<unknown> {
   try {
     return await ctx.api.sendMessage(ctx.chat.id, html, {
       parse_mode: 'HTML',
@@ -23,8 +24,7 @@ export async function replyHtml(
       ...extra,
     });
   } catch (error) {
-    const e = (error as any);
-    console.warn('[reply]', e?.description || e?.message);
+    console.warn('[reply]', errorMessage(error));
     return null;
   }
 }

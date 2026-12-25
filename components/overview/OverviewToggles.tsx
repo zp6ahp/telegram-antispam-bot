@@ -1,4 +1,5 @@
 'use client';
+import type { AsbSettingsCardProps } from '@/types/ui.ts';
 
 import { Card, Toggle, Field, TextInput, TextArea, Select } from '../ui';
 import { listText } from '@/lib/format';

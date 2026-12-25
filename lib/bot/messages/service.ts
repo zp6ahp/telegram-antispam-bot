@@ -1,5 +1,7 @@
+import type { AsbBotContext, AsbTelegramChat, AsbTelegramMessage } from '@/types/domain.ts';
 import { handleNewMember } from '../join.ts';
 import { handleChatMigration } from './migration.ts';
+import { errorMessage } from '../../errors.ts';
 
 /** Обрабатывает сервисные сообщения (вход, миграция, служебные события). */
 /**
@@ -19,8 +21,8 @@ export async function handleServiceMessage({
     for (const user of msg.new_chat_members) {
       try {
         await handleNewMember({ api: ctx.api, chat, user, replyTo: msg.message_id });
-      } catch (error: any) {
-        console.warn('[new member]', error?.message || error);
+      } catch (error) {
+        console.warn('[new member]', errorMessage(error));
       }
     }
     return true;

@@ -1,3 +1,4 @@
+import type { AsbPublicSystemInfo, AsbRuntimeConfig } from '@/types/domain.ts';
 /**
  * Первичная настройка нужна, когда нет ни одного способа войти:
  * нет пароля в панели, нет ADMIN_PASSWORD в окружении и нет пары BOT_TOKEN + ADMIN_IDS

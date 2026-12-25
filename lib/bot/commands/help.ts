@@ -1,3 +1,4 @@
+import type { AsbBotRegistrar, AsbMessageContext } from '@/types/domain.ts';
 import { isGlobalAdmin } from '../../telegram.ts';
 import { replyHtml, ensureAdmin, openChatPanel, openAdminPanelPrivate } from '../helpers.ts';
 import { resolveCtxState } from '../helpers/locale.ts';

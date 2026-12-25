@@ -1,9 +1,9 @@
+import type { AsbChatId } from '@/types/domain.ts';
 import { kvGet, kvSet, kvDel } from '../store.ts';
 import { recordCaptchaCleanupMetric } from './metrics.ts';
 
 const cache: Map<string, number> =
-  (globalThis.__asbCaptchaCleanupCache as Map<string, number> | undefined) ||
-  (globalThis.__asbCaptchaCleanupCache = new Map<string, number>());
+  globalThis.__asbCaptchaCleanupCache || (globalThis.__asbCaptchaCleanupCache = new Map<string, number>());
 
 export const CAPTCHA_CLEANUP_CACHE_MS = 15000;
 const INVALIDATION_TTL_SEC = 60;
@@ -12,30 +12,30 @@ function distributedEnabled(): boolean {
   return process.env.CAPTCHA_CLEANUP_DISTRIBUTED === '1';
 }
 
-function invalidationKey(chatId: any): string {
+function invalidationKey(chatId: AsbChatId): string {
   return `captcha:cleanup:invalidate:${String(chatId)}`;
 }
 
 /** Пора ли проверять карту капч чата (локальный кэш «проверено недавно»). */
-export function shouldCheckCaptchaCleanup(chatId: any, now = Date.now()): boolean {
+export function shouldCheckCaptchaCleanup(chatId: AsbChatId, now = Date.now()): boolean {
   const until = cache.get(String(chatId)) || 0;
   return until <= now;
 }
 
 /** Запоминает, что до указанного момента проверять чат не нужно. */
-export function markCaptchaCleanupChecked(chatId: any, until: any): void {
+export function markCaptchaCleanupChecked(chatId: AsbChatId, until: number | null | undefined): void {
   const id = String(chatId);
   if (!until || until <= Date.now()) cache.delete(id);
   else cache.set(id, until);
 }
 
 /** Сбрасывает локальный кэш для чата. */
-export function invalidateCaptchaCleanupCache(chatId: any): void {
+export function invalidateCaptchaCleanupCache(chatId: AsbChatId): void {
   cache.delete(String(chatId));
 }
 
 /** Сбрасывает локальный кэш и (в распределённом режиме) публикует флаг в Redis. */
-export async function publishCaptchaCleanupInvalidation(chatId: any): Promise<void> {
+export async function publishCaptchaCleanupInvalidation(chatId: AsbChatId): Promise<void> {
   invalidateCaptchaCleanupCache(chatId);
   if (!distributedEnabled()) return;
   try {
@@ -47,7 +47,7 @@ export async function publishCaptchaCleanupInvalidation(chatId: any): Promise<vo
 }
 
 /** Проверяет и сбрасывает распределённый флаг инвалидации (только при CAPTCHA_CLEANUP_DISTRIBUTED=1). */
-export async function consumeCaptchaCleanupInvalidation(chatId: any): Promise<boolean> {
+export async function consumeCaptchaCleanupInvalidation(chatId: AsbChatId): Promise<boolean> {
   if (!distributedEnabled()) return false;
   try {
     const value = await kvGet(invalidationKey(chatId));

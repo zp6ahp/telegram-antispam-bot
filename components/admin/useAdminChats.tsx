@@ -1,6 +1,9 @@
 'use client';
+import type { AsbSettings } from '@/types/domain.ts';
+import type { AsbChatData, AsbFieldValue, AsbPhase, AsbShowToast } from '@/types/ui.ts';
 
 import { useEffect, useState, type Dispatch, type SetStateAction } from 'react';
+import type { AsbChatId } from '@/types/domain.ts';
 import useChatActions from './useChatActions';
 import { useI18n } from '../i18n/I18nProvider';
 import { swapDefaultTemplates } from '@/lib/settings/templates.ts';
@@ -8,7 +11,7 @@ import { swapDefaultTemplates } from '@/lib/settings/templates.ts';
 interface UseAdminChatsInput {
   phase: AsbPhase;
   activeChatId: string | number | null;
-  setActiveChatId: (id: any) => void;
+  setActiveChatId: (id: AsbChatId | null) => void;
   showToast: AsbShowToast;
   loadMe: (preferred?: string | null) => Promise<void>;
   sysDirty: boolean;
@@ -79,8 +82,8 @@ export default function useAdminChats({
       if (!prev) return prev;
       let next: AsbSettings = structuredClone(prev);
       const keys = path.split('.');
-      let cur: Record<string, any> = next as unknown as Record<string, any>;
-      for (let i = 0; i < keys.length - 1; i++) cur = cur[keys[i]];
+      let cur = next as unknown as Record<string, unknown>;
+      for (let i = 0; i < keys.length - 1; i++) cur = cur[keys[i]] as Record<string, unknown>;
       cur[keys[keys.length - 1]] = value;
       if (path === 'language') {
         next = swapDefaultTemplates(next, value as string) || next;

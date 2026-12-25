@@ -1,4 +1,5 @@
 'use client';
+import type { AsbSettingsCardProps } from '@/types/ui.ts';
 
 import LinksCard from './LinksCard';
 import StopWordsCard from './StopWordsCard';

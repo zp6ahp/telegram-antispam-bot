@@ -1,7 +1,8 @@
-import { applyWebhook, getWebhookStatus, sanitizeTelegramError, type WebhookStatus } from '../webhook-setup.ts';
+import type { AsbRuntimeConfig } from '@/types/domain.ts';
+import { applyWebhook, getWebhookStatus, sanitizeTelegramError, type WebhookStatus, type WebhookStatusInfo } from '../webhook-setup.ts';
 
 export type WebhookSyncResult =
-  | { ok: true; webhookUrl: string; webhook: any }
+  | { ok: true; webhookUrl: string; webhook: WebhookStatusInfo | null }
   | { ok: false; skipped: boolean; code?: string; params?: Record<string, unknown>; message?: string };
 
 /**
@@ -12,7 +13,7 @@ export type WebhookSyncResult =
 export async function syncWebhookAfterSave(
   freshConfig: AsbRuntimeConfig,
   { skipWebhook = false }: { skipWebhook?: boolean } = {}
-): Promise<{ webhookResult: WebhookSyncResult | null; webhook: WebhookStatus | Record<string, any> }> {
+): Promise<{ webhookResult: WebhookSyncResult | null; webhook: WebhookStatus }> {
   let webhookResult: WebhookSyncResult | null = null;
   if (freshConfig.botToken && !skipWebhook) {
     try {
@@ -29,13 +30,13 @@ export async function syncWebhookAfterSave(
       };
     }
   }
-  const webhook = webhookResult
+  const webhook: WebhookStatus = webhookResult
     ? webhookResult.ok
       ? {
           ok: true,
           expectedUrl: webhookResult.webhookUrl,
           connected: true,
-          info: webhookResult.webhook,
+          info: webhookResult.webhook || undefined,
           hasSecret: Boolean(freshConfig.webhookSecret),
         }
       : {

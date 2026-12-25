@@ -1,4 +1,5 @@
 'use client';
+import type { AsbShowToast, AsbSysDraft, AsbSystemView, AsbWebhookResult } from '@/types/ui.ts';
 
 import { useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { fetchSystem, putSystem, applyWebhookRequest } from './systemApi';
@@ -57,7 +58,7 @@ export default function useSystemActions({ system, sysDraft, setSystem, setSysDr
 
   /** Сохраняет системные настройки, если есть изменения. Возвращает {ok, data} или {ok:false, error}. */
   async function saveSystem(): Promise<
-    { ok: true; skipped?: boolean; data?: { system: AsbSystemView; webhookResult?: any } } | { ok: false; error: string }
+    { ok: true; skipped?: boolean; data?: { system: AsbSystemView; webhookResult?: AsbWebhookResult } } | { ok: false; error: string }
   > {
     const currentSystem = systemRef.current;
     const draft = sysDraftRef.current;
@@ -74,7 +75,10 @@ export default function useSystemActions({ system, sysDraft, setSystem, setSysDr
     const saved = result.data.system as AsbSystemView;
     setSystem((prev) => ({ ...(prev || {}), ...saved }) as AsbSystemView);
     setSysDraft(makeSysDraft(saved));
-    return { ok: true, data: { system: saved, webhookResult: result.data.webhookResult } };
+    return {
+      ok: true,
+      data: { system: saved, webhookResult: result.data.webhookResult as AsbWebhookResult | undefined },
+    };
   }
 
   const applyWebhook = async (): Promise<void> => {

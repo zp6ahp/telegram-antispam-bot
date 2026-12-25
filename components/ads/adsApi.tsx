@@ -1,3 +1,5 @@
+import type { AsbAd } from '@/types/domain.ts';
+import type { AsbAdDraft, AsbApiResult } from '@/types/ui.ts';
 import { apiRequest } from '../apiRequest.tsx';
 import { adToPayload, draftToPayload } from './adsSerialize.tsx';
 

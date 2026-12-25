@@ -1,10 +1,12 @@
 'use client';
+import type { ComponentType } from 'react';
+import type { AsbSettingsCardProps } from '@/types/ui.ts';
 
 import StopTab from './settings/StopTab';
 import NewbiesTab from './settings/NewbiesTab';
 import RulesTab from './settings/RulesTab';
 import WarningsTab from './settings/WarningsTab';
-const TAB_COMPONENTS: Record<string, (props: AsbSettingsCardProps) => any> = {
+const TAB_COMPONENTS: Record<string, ComponentType<AsbSettingsCardProps>> = {
   text: StopTab,
   newbies: NewbiesTab,
   rules: RulesTab,

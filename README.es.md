@@ -76,7 +76,7 @@ lo devuelve al panel, a la API ni a los registros.
 
 ## Stack tecnológico
 
-- [Next.js 16](https://nextjs.org/) (App Router, JavaScript) — frontend del panel y API.
+- [Next.js 16](https://nextjs.org/) (App Router, TypeScript) + [Valibot](https://valibot.dev/) — frontend del panel y API.
 - [grammY](https://grammy.dev/) — Telegram Bot API.
 - [Upstash Redis REST](https://upstash.com/) / Vercel KV — almacenamiento de configuración,
   ajustes de chats, estadísticas, registros, captchas y contadores antiflood.
@@ -89,6 +89,8 @@ pero en Vercel sin Redis los datos no se conservan entre solicitudes. Las claves
 guardar en el propio Redis.
 
 ## Estructura del proyecto
+
+Todos los módulos de `app/`, `components/`, `lib/` y `types/` están en TypeScript (`.ts`/`.tsx`); las pruebas y los scripts CLI siguen en `.mjs`. El árbol siguiente conserva nombres `.js` por brevedad.
 
 ```
 app/
@@ -164,15 +166,15 @@ scripts/
   ads-inflight.mjs            diagnóstico/reset de marcadores inFlight/manualInFlight atascados (npm run ads:inflight)
   load-env.mjs                carga .env.local/.env para scripts CLI
   check-contracts.mjs         comprobación tras el build: códigos en diccionarios, escaneo de fuentes, docs api-errors y bundle cliente (npm run check:contracts)
-  build-api-errors.mjs        genera/comprueba docs/api-errors{.md,.ru.md,.es.md} desde lib/error-codes.js, diccionarios y plantillas (npm run docs:errors[:check])
+  build-api-errors.mjs        genera/comprueba docs/api-errors{.md,.ru.md,.es.md} desde lib/error-codes.ts, diccionarios y plantillas (npm run docs:errors[:check])
   api-errors-templates/       plantillas markdown por idioma para el generador de docs de errores de API
   lib/error-code-scan.mjs     escáner común de fuentes y comprobaciones de docs/catálogo para check-contracts y tests/error-codes.test.mjs
-  check-scope.cjs             comprobación estática de imports/variables (npm run lint)
+  check-scope.cjs             comprobación estática de imports/variables + Biome noExplicitAny para TS (npm run lint)
 tests/                        autotests node --test (npm test; componentes JSX mediante tests/jsx-loader.mjs; tests interactivos de UI divididos en tests/ui-interactive-{admin,admin-hooks,ads,setup,i18n,webhook}.test.mjs; tests de errores de rutas en tests/api-route-errors*.test.mjs)
 e2e/                          smoke tests de Playwright: admin-auth.spec.mjs (asistente/código incorrecto + idioma, login/contraseña incorrecta/429, sesión revocada/caducada) y admin-settings.spec.mjs (guardar/webhook con sembrado independiente vía setup API), más móvil Chromium + WebKit iPhone 13; API falsa de Telegram + helpers.mjs
 e2e/fake-telegram-server.mjs  API falsa de Telegram Bot controlable (errores, /state, /reset)
 playwright.config.mjs         configuración de Playwright: proyectos escritorio, Pixel 7 móvil Chromium e iPhone 13 WebKit, cada uno con su propio next start limpio + API falsa de Telegram (npm run test:e2e)
-tsconfig.json, types/         tsc --noEmit con checkJs: true para lib/, app/, components/ (tipos JSDoc estrictos, declaraciones globalThis/Window/Telegram, contratos apiError/AppError/auth; npm run typecheck)
+tsconfig.json, types/         tsc --noEmit (strict) para lib/, app/, components/ — TypeScript (.ts/.tsx), esquemas Valibot (Settings/ConfigDoc/Ad), tipos modulares types/domain.ts y types/ui.ts, declaraciones globalThis/Window, contratos apiError/AppError/auth; npm run typecheck
 ```
 
 ## Inicio rápido: GitHub → Vercel
@@ -644,10 +646,10 @@ SESSION_REVOKE_CACHE_TTL_MS=0
 ALLOW_REDIS_CAS_FALLBACK=1
 ```
 
-Contrato de errores de la API: [`docs/api-errors.es.md`](docs/api-errors.es.md) — formato de respuesta `{ ok: false, code, error }`, reglas de localización, respuestas de servicio no localizables y catálogo completo en `lib/error-codes.js`. CI lo comprueba con `npm run check:contracts` tras el build.
+Contrato de errores de la API: [`docs/api-errors.es.md`](docs/api-errors.es.md) — formato de respuesta `{ ok: false, code, error }`, reglas de localización, respuestas de servicio no localizables y catálogo completo en `lib/error-codes.ts`. CI lo comprueba con `npm run check:contracts` tras el build.
 
 Comprobación de build: `npm run build`.
-Comprobación de código y pruebas: `npm run lint`, `npm run typecheck`, `npm test`, `npm run test:coverage`, `npm run test:coverage:components` (los autotests están en `tests/` y se ejecutan
+Comprobación de código y pruebas: `npm run lint` (check-scope para tests/scripts + Biome `noExplicitAny` para TypeScript), `npm run typecheck`, `npm test`, `npm run test:coverage`, `npm run test:coverage:components` (los autotests están en `tests/` y se ejecutan
 con `node --test` integrado + JSX-loader; informe general — umbrales 80/90/80, componentes — 80/90/80; CI — `.github/workflows/ci.yml`).
 E2E smoke: `npm run test:e2e` (Playwright, proyectos escritorio + Pixel 7 móvil Chromium + iPhone 13 WebKit; requiere `npm run build` previo; en local instala navegadores con `npx playwright install chromium webkit` y para proyectos Chromium puedes usar `PLAYWRIGHT_CHANNEL=chrome`; en CI Chromium y WebKit se instalan automáticamente, su caché depende de `package-lock.json` y los fallos suben `playwright-report/` y `test-results/`). Comprobación de contratos/bundle: `npm run check:contracts` (después del build). Docs de errores: `npm run docs:errors` / `npm run docs:errors:check` (también en CI).
 

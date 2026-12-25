@@ -1,3 +1,4 @@
+import type { AsbChatId, AsbSettings, AsbTelegramApi, AsbTelegramMessageRef } from '@/types/domain.ts';
 import { Api } from 'grammy';
 import { getConfig } from '../runtime-config.ts';
 import { telegramApiRoot } from '../config.ts';
@@ -26,7 +27,7 @@ export async function getApi(): Promise<AsbTelegramApi> {
     g.__asbApi = new Api(botToken, { apiRoot: telegramApiRoot() });
     g.__asbApiToken = botToken;
   }
-  return g.__asbApi as AsbTelegramApi;
+  return g.__asbApi as unknown as AsbTelegramApi;
 }
 
 /** Обёртка над вызовом Telegram API: принимает promise или функцию-вызов. */
@@ -47,10 +48,10 @@ export async function tg<T>(
 
 export async function sendHtml(
   api: AsbTelegramApi,
-  chatId: any,
+  chatId: AsbChatId,
   html: string,
-  extra: Record<string, any> = {}
-): Promise<any> {
+  extra: Record<string, unknown> = {}
+): Promise<AsbTelegramMessageRef | null> {
   const res = await tg(() => api.sendMessage(chatId, html, {
       parse_mode: 'HTML',
       link_preview_options: { is_disabled: true },
@@ -63,11 +64,11 @@ export async function sendHtml(
 
 export async function sendNotice(
   api: AsbTelegramApi,
-  chatId: any,
+  chatId: AsbChatId,
   html: string,
   settings: AsbSettings | null | undefined,
-  extra: Record<string, any> = {}
-): Promise<any> {
+  extra: Record<string, unknown> = {}
+): Promise<AsbTelegramMessageRef | null> {
   if (settings && settings.silentMode) return null;
   return sendHtml(api, chatId, html, extra);
 }

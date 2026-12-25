@@ -14,6 +14,16 @@ export class AppError extends Error {
   }
 }
 
+/** Извлекает человекочитаемое сообщение из неизвестной ошибки. */
+export function errorMessage(error: unknown): string {
+  if (error && typeof error === 'object') {
+    const e = error as { description?: unknown; message?: unknown };
+    if (e.description) return String(e.description);
+    if (e.message) return String(e.message);
+  }
+  return String(error);
+}
+
 /** Результат-ошибка с кодом перевода (без локализованной строки). */
 export function errorCode(code: ApiErrorCode | string, params: Record<string, unknown> = {}) {
   return Object.keys(params).length ? { ok: false as const, code, params } : { ok: false as const, code };

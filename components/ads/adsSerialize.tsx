@@ -1,3 +1,5 @@
+import type { AsbAd } from '@/types/domain.ts';
+import type { AsbAdDraft } from '@/types/ui.ts';
 function pad2(n: number): string {
   return String(n).padStart(2, '0');
 }

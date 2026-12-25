@@ -1,3 +1,4 @@
+import type { AsbChatId } from '@/types/domain.ts';
 import { getJSON, setJSON } from '../store.ts';
 import { getApi } from './api.ts';
 
@@ -17,9 +18,9 @@ export interface MemberCacheRecord {
  * чтобы не дёргать Telegram API на каждое сообщение.
  * Неопределённый статус (ошибка API) кэшируется только на 10 секунд.
  */
-export async function getMemberCached(chatId: any, userId: any): Promise<MemberCacheRecord> {
+export async function getMemberCached(chatId: AsbChatId, userId: number): Promise<MemberCacheRecord> {
   const key = `member:${chatId}:${userId}`;
-  const cached = (await getJSON(key, null)) as MemberCacheRecord | null;
+  const cached = await getJSON<MemberCacheRecord>(key, null);
   if (cached && cached.freshUntil > Date.now()) return cached;
 
   let status = 'unknown';

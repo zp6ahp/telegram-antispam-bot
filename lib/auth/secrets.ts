@@ -1,3 +1,4 @@
+import type { AsbPublicUser, AsbSession } from '@/types/domain.ts';
 import { safeEqualStr, verifyPasswordHash } from '../config.ts';
 import { getConfig } from '../runtime-config.ts';
 

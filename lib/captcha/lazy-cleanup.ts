@@ -1,3 +1,4 @@
+import type { AsbProcessExpiredFn, AsbSettings, AsbTelegramApi, AsbTelegramChat } from '@/types/domain.ts';
 import { getCaptchaMap } from './store.ts';
 import { getSettings } from '../settings-store.ts';
 import { getApi } from '../telegram.ts';

@@ -1,3 +1,4 @@
+import type { AsbBotContext, AsbTelegramMessage, AsbTelegramUser } from '@/types/domain.ts';
 import { parseDuration } from '../../format.ts';
 
 /** @param {unknown} text @returns {string[]} */

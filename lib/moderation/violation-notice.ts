@@ -1,3 +1,4 @@
+import type { AsbFilterAction, AsbResolvedViolationAction, AsbSettings, AsbSettingsSection, AsbTelegramUser, AsbViolation } from '@/types/domain.ts';
 // @ts-check
 import { escapeHtml, mention, truncate, formatDuration } from '../format.ts';
 import { t, DEFAULT_LOCALE} from '../i18n/index.ts';

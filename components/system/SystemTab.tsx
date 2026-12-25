@@ -1,4 +1,5 @@
 'use client';
+import type { AsbSetSysField, AsbSysDraft, AsbSystemView } from '@/types/ui.ts';
 
 import BotCard from './BotCard';
 import SecretsCard from './SecretsCard';

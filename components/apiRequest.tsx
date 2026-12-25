@@ -1,3 +1,4 @@
+import type { AsbApiResult } from '@/types/ui.ts';
 /** Единый JSON-клиент для API панели: { ok, status, data, network }. */
 export async function apiRequest(url: string, options?: RequestInit): Promise<AsbApiResult> {
   try {

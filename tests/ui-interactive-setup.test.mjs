@@ -225,6 +225,10 @@ test('useAdminSessionActions: loadMe, logout, handleSetupDone', async () => {
     check('useAdminSessionActions: setupDone webhook error toast', calls.toasts.at(-1)?.[1] === 'error' && /bad webhook/.test(calls.toasts.at(-1)?.[0] || ''));
     await act(async () => { await hook.result.current.handleSetupDone({}); });
     check('useAdminSessionActions: setupDone default toast', calls.toasts.at(-1)?.[0] === 'Панель настроена');
+    await act(async () => { await hook.result.current.handleSetupDone({ webhookResult: { ok: false, skipped: true } }); });
+    check('useAdminSessionActions: setupDone skipped webhook default toast', calls.toasts.at(-1)?.[0] === 'Панель настроена');
+    await act(async () => { await hook.result.current.handleSetupDone(null); });
+    check('useAdminSessionActions: setupDone non-object result default toast', calls.toasts.at(-1)?.[0] === 'Панель настроена');
     cleanup();
   } finally {
     globalThis.fetch = origFetch;

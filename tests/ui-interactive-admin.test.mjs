@@ -42,6 +42,21 @@ test('admin alerts and cron status refresh', async () => {
     await waitFor(() => assert.ok(screen.getByText(/Запусков:/)));
     check('CronCard: manual refresh updates status', Boolean(screen.getByText(/Запусков: 2/)));
     cleanup();
+
+    // CronCard: HTTP-ошибка и сетевая ошибка обновления
+    globalThis.fetch = async () => jsonRes({ ok: false, error: 'cron fail' }, false, 500);
+    render(React.createElement(CronCard, { initialCron: null, serverNow: Date.now(), appUrl: 'https://x' }));
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /Обновить/ })); });
+    await waitFor(() => assert.ok(screen.getByText('cron fail')));
+    check('CronCard: HTTP error shown', Boolean(screen.getByText('cron fail')));
+    cleanup();
+
+    globalThis.fetch = async () => { throw new Error('network down'); };
+    render(React.createElement(CronCard, { initialCron: null, serverNow: Date.now(), appUrl: 'https://x' }));
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: /Обновить/ })); });
+    await waitFor(() => assert.ok(screen.getByText(/Ошибка сети/)));
+    check('CronCard: network error shown', Boolean(screen.getByText(/Ошибка сети/)));
+    cleanup();
   } finally {
     globalThis.fetch = origFetch;
   }

@@ -1,3 +1,4 @@
+import type { AsbCaptchaRecord } from '@/types/domain.ts';
 import { computeBackoffDelay } from '../backoff.ts';
 
 export const CAPTCHA_RETRY_BASE_MS = 60 * 1000;

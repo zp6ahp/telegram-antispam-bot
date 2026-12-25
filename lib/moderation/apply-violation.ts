@@ -1,3 +1,4 @@
+import type { AsbChatId, AsbSettings, AsbTelegramApi, AsbTelegramChat, AsbTelegramMessage, AsbTelegramUser, AsbViolation, AsbWarnResult } from '@/types/domain.ts';
 // @ts-check
 import { bumpStats } from '../chatdata.ts';
 import { tg, sendNotice } from '../telegram.ts';
@@ -12,7 +13,7 @@ import { resolveViolationAction, buildPunishmentNotice } from './violation-notic
 
 export interface ApplyViolationInput {
   api: AsbTelegramApi;
-  chatId: any;
+  chatId: AsbChatId;
   chat: AsbTelegramChat | null | undefined;
   settings: AsbSettings;
   message: AsbTelegramMessage | null | undefined;

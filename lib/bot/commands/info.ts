@@ -1,9 +1,11 @@
+import type { AsbBotRegistrar, AsbMessageContext } from '@/types/domain.ts';
 import { getConfig } from '../../runtime-config.ts';
 import { getSettings, saveSettings } from '../../settings-store.ts';
 import { escapeHtml } from '../../format.ts';
 import { replyHtml, ensureAdmin, logManual } from '../helpers.ts';
 import { resolveCtxState, settingsLocale } from '../helpers/locale.ts';
 import { t } from '../../i18n/index.ts';
+import { errorMessage } from '../../errors.ts';
 
 export function registerInfoCommands(bot: AsbBotRegistrar) {
   bot.command('id', async (ctx: AsbMessageContext) => {
@@ -30,7 +32,7 @@ export function registerInfoCommands(bot: AsbBotRegistrar) {
       return;
     }
     const { appUrl } = await getConfig();
-    const extra: Record<string, any> = {};
+    const extra: Record<string, unknown> = {};
     if (appUrl) {
       extra.reply_markup = {
         inline_keyboard: [
@@ -51,11 +53,11 @@ export function registerInfoCommands(bot: AsbBotRegistrar) {
     }
     try {
       await saveSettings(ctx.chat.id, { rules: { text } });
-    } catch (error: any) {
+    } catch (error) {
       await replyHtml(
         ctx,
         t(locale, 'bot.rules.saveFailed', {
-          error: escapeHtml(String(error?.message || error).slice(0, 200)),
+          error: escapeHtml(errorMessage(error).slice(0, 200)),
         })
       );
       return;

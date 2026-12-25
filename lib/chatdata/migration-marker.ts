@@ -1,3 +1,4 @@
+import type { AsbChatId } from '@/types/domain.ts';
 import { setJSON } from '../store.ts';
 
 export const MIGRATION_MARKER_TTL_SEC = 24 * 3600;
@@ -17,9 +18,9 @@ export interface MigrationReport {
 }
 
 export interface MigrationFailureMarkerInput {
-  oldId: any;
-  newId: any;
-  startedAt: any;
+  oldId: AsbChatId;
+  newId: AsbChatId;
+  startedAt: number;
   error: unknown;
   rollbackReport: MigrationReport | null | undefined;
 }

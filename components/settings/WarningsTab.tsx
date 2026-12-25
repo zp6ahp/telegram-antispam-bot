@@ -1,4 +1,5 @@
 'use client';
+import type { AsbSettingsCardProps } from '@/types/ui.ts';
 
 import { Card, Field, NumberInput, Select } from '../ui';
 import { useOptions } from './shared';

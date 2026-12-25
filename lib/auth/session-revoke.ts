@@ -1,3 +1,4 @@
+import type { AsbSession } from '@/types/domain.ts';
 import { kvGet, kvSet } from '../store.ts';
 import { SESSION_TTL_SEC } from './session-token.ts';
 
@@ -40,7 +41,7 @@ function setRevokedCache(sid: string, entry: { revoked: boolean; expiresAt: numb
 
 /** Проверяет sid в denylist Redis с негативным кэшем (fresh=true обходит кэш). */
 export async function isSessionRevoked(
-  sid: any,
+  sid: string,
   { fresh = false, exp }: { fresh?: boolean; exp?: number | string } = {}
 ): Promise<boolean> {
   const cached = fresh ? null : revokedCache.get(sid);

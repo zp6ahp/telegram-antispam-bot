@@ -1,4 +1,6 @@
 'use client';
+import type { AsbChatStats, AsbDailyStats } from '@/types/domain.ts';
+import type { AsbChatData } from '@/types/ui.ts';
 
 import { Card, StatCard } from '../ui';
 import { useI18n } from '../i18n/I18nProvider';

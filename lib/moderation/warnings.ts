@@ -1,3 +1,4 @@
+import type { AsbChatId, AsbSettings, AsbTelegramApi, AsbTelegramUser, AsbWarnResult } from '@/types/domain.ts';
 // @ts-check
 import { getWarns, saveWarns, bumpStats } from '../chatdata.ts';
 import { withLock } from '../store.ts';
@@ -20,7 +21,7 @@ export async function warnUser({
   locale = DEFAULT_LOCALE as string,
 }: {
   api: AsbTelegramApi;
-  chatId: any;
+  chatId: AsbChatId;
   settings: AsbSettings;
   user: AsbTelegramUser;
   reason?: string;

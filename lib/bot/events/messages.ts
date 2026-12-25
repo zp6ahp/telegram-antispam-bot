@@ -1,3 +1,4 @@
+import type { AsbBotRegistrar } from '@/types/domain.ts';
 import { handleMessage } from '../messages.ts';
 
 /** @param {AsbBotRegistrar} bot */

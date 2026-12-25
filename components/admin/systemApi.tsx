@@ -1,3 +1,4 @@
+import type { AsbApiResult } from '@/types/ui.ts';
 import { apiRequest } from '../apiRequest.tsx';
 
 export function fetchSystem() {

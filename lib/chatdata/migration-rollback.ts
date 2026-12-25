@@ -3,14 +3,12 @@ import { ADS_CHATS_KEY, AD_DELETIONS_KEY } from '../ads/keys.ts';
 import type { MigrationReport, MigrationRollbackError } from './migration-marker.ts';
 import type { MigrationSnapshot } from './migration-snapshot.ts';
 
-type RollbackOp = (...args: any[]) => Promise<any>;
-
 export interface RollbackOps {
-  setJSON: RollbackOp;
-  setAdd: RollbackOp;
-  setRemove: RollbackOp;
-  kvDel: RollbackOp;
-  kvRename: RollbackOp;
+  setJSON(key: string, value: unknown, ttlSec?: number): Promise<unknown>;
+  setAdd(key: string, member: string | number): Promise<unknown>;
+  setRemove(key: string, member: string | number): Promise<unknown>;
+  kvDel(...keys: string[]): Promise<unknown>;
+  kvRename(oldKey: string, newKey: string): Promise<unknown>;
 }
 
 const defaultOps: RollbackOps = { setJSON, setAdd, setRemove, kvDel, kvRename };
@@ -37,7 +35,7 @@ export async function rollbackMigration(
   }: { ops?: RollbackOps; retries?: number; retryDelayMs?: number } = {}
 ): Promise<MigrationReport> {
   const errors: MigrationRollbackError[] = [];
-  const run = async (operation: string, target: string, fn: () => Promise<any>): Promise<boolean> => {
+  const run = async (operation: string, target: string, fn: () => Promise<unknown>): Promise<boolean> => {
     let lastError: unknown;
     for (let attempt = 1; attempt <= retries + 1; attempt++) {
       try {
@@ -85,7 +83,7 @@ export async function rollbackMigration(
   }
 
   // 3. Восстанавливаем membership-сеты.
-  const restoreSet = async (setKey: string, before: unknown, ids: any[]): Promise<void> => {
+  const restoreSet = async (setKey: string, before: unknown, ids: unknown[]): Promise<void> => {
     if (!Array.isArray(before)) return;
     for (const id of ids) {
       const target = String(id);
@@ -108,7 +106,7 @@ export async function rollbackMigration(
     captchas: `captchas:${oldId}`,
     ads: `ads:${oldId}`,
   };
-  const oldRecord = old as Record<string, any>;
+  const oldRecord = old as Record<string, unknown>;
   for (const [name, key] of Object.entries(oldKeys)) {
     const value = oldRecord[name];
     if (value === null || value === undefined) {

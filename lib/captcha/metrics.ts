@@ -9,15 +9,14 @@ interface CaptchaCleanupMetrics {
 }
 
 const metrics: CaptchaCleanupMetrics =
-  (globalThis.__asbCaptchaCleanupMetrics as CaptchaCleanupMetrics | undefined) ||
-  (globalThis.__asbCaptchaCleanupMetrics = { published: 0, consumed: 0 });
+  globalThis.__asbCaptchaCleanupMetrics || (globalThis.__asbCaptchaCleanupMetrics = { published: 0, consumed: 0 });
 
 function distributedEnabled(): boolean {
   return process.env.CAPTCHA_CLEANUP_DISTRIBUTED === '1';
 }
 
 /** Ключ суточного бакета метрик (автоматическая ротация по дате + TTL 7 дней). */
-export function captchaMetricsKey(kind: any, now = Date.now()): string {
+export function captchaMetricsKey(kind: string, now = Date.now()): string {
   const day = new Date(now).toISOString().slice(0, 10);
   return `captcha:cleanup:metrics:${day}:${kind}`;
 }
@@ -32,7 +31,7 @@ export function resetCaptchaCleanupMetrics(): void {
 }
 
 /** Увеличивает локальный счётчик и (в распределённом режиме) суточный Redis-счётчик. */
-export async function recordCaptchaCleanupMetric(kind: any): Promise<number> {
+export async function recordCaptchaCleanupMetric(kind: string): Promise<number> {
   if (kind === 'published' || kind === 'consumed') metrics[kind]++;
   const local = metrics[kind] || 0;
   if (!distributedEnabled()) return local;

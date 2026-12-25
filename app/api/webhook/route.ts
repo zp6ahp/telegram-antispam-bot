@@ -1,7 +1,9 @@
 import { getConfig } from '../../../lib/runtime-config.ts';
 import { safeEqualStr } from '../../../lib/config.ts';
 import { handleUpdate } from '../../../lib/bot.ts';
+import type { Update } from 'grammy/types';
 import { NO_STORE, readJsonBody } from '../../../lib/http.ts';
+import { errorMessage } from '../../../lib/errors.ts';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -13,8 +15,7 @@ export async function POST(request: Request) {
   try {
     config = await getConfig();
   } catch (error) {
-    const e = (error as any);
-    console.error('[webhook] config error:', e?.message || error);
+    console.error('[webhook] config error:', errorMessage(error));
     return new Response('service unavailable', { status: 503 });
   }
 
@@ -28,7 +29,7 @@ export async function POST(request: Request) {
     return new Response('forbidden', { status: 403 });
   }
 
-  const update = await readJsonBody(request);
+  const update = await readJsonBody<Update>(request);
   if (!update) {
     return Response.json({ ok: true }, { headers: NO_STORE });
   }
@@ -42,8 +43,7 @@ export async function POST(request: Request) {
     await handleUpdate(update);
   } catch (error) {
     // Логируем только описание ошибки: грамМатические ошибки не содержат токен.
-    const e = (error as any);
-    console.error('[webhook] error:', e?.description || e?.message || error);
+    console.error('[webhook] error:', errorMessage(error));
   }
   return Response.json({ ok: true }, { headers: NO_STORE });
 }

@@ -1,11 +1,13 @@
 'use client';
+import type { AsbChatId, AsbPublicUser } from '@/types/domain.ts';
+import type { AsbChatSummary } from '@/types/ui.ts';
 
 import { useI18n } from '../i18n/I18nProvider';
 
 export interface SidebarProps {
   chats: AsbChatSummary[];
   activeChatId: string | number | null;
-  onSelectChat: (id: any) => void;
+  onSelectChat: (id: AsbChatId) => void;
   user: AsbPublicUser | null;
   onLogout: () => void | Promise<void>;
   open: boolean;

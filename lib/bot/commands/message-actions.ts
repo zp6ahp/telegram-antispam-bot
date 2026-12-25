@@ -1,3 +1,4 @@
+import type { AsbBotRegistrar, AsbMessageContext } from '@/types/domain.ts';
 import { tg } from '../../telegram.ts';
 import { escapeHtml, truncate } from '../../format.ts';
 import { replyHtml, ensureAdmin, logManual, deleteMessagesBatched } from '../helpers.ts';

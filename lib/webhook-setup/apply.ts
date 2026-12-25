@@ -3,6 +3,7 @@ import { getApi } from '../telegram.ts';
 import { getBotCommands, ALLOWED_UPDATES } from './constants.ts';
 import { sanitizeTelegramError } from './api.ts';
 import { AppError } from '../errors.ts';
+import type { AsbWebhookInfo } from '@/types/domain.ts';
 
 /**
  * Устанавливает вебхук Telegram на ${appUrl}/api/webhook и меню команд
@@ -49,7 +50,7 @@ export async function applyWebhook({ dropPendingUpdates = false }: { dropPending
     commandsError = sanitizeTelegramError(error, config.botToken);
     console.warn('[webhook] setMyCommands failed:', commandsError);
   }
-  let info: any = null;
+  let info: AsbWebhookInfo | null = null;
   let webhookInfoError = '';
   try {
     info = await api.getWebhookInfo();

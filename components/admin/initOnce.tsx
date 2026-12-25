@@ -16,7 +16,7 @@ export function initOnce(t?: (key: string, vars?: Record<string, unknown>) => st
     try {
       if (typeof window !== 'undefined' && window.Telegram?.WebApp) {
         try {
-          window.Telegram.WebApp.ready();
+          window.Telegram.WebApp.ready?.();
           window.Telegram.WebApp.expand?.();
         } catch {
           /* ignore */

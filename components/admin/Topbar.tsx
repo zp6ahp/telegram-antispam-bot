@@ -1,4 +1,6 @@
 'use client';
+import type { AsbPublicUser } from '@/types/domain.ts';
+import type { AsbChatData } from '@/types/ui.ts';
 
 import LanguageSwitcher from '../i18n/LanguageSwitcher';
 import { useI18n } from '../i18n/I18nProvider';

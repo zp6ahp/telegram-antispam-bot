@@ -1,3 +1,4 @@
+import type { AsbBotRegistrar, AsbMessageContext, AsbTelegramMessage } from '@/types/domain.ts';
 import { kvSetNX } from '../../store.ts';
 import { getSettings } from '../../settings-store.ts';
 import { getWarns } from '../../chatdata.ts';
@@ -6,6 +7,7 @@ import { escapeHtml, mention, fullName, formatDateTime, truncate } from '../../f
 import { replyHtml, resolveTarget, moderatorName } from '../helpers.ts';
 import { resolveCtxState, settingsLocale } from '../helpers/locale.ts';
 import { t } from '../../i18n/index.ts';
+import { errorMessage } from '../../errors.ts';
 
 /** @param {AsbTelegramMessage} replied @param {string} locale @returns {string} */
 function mediaLabel(replied: AsbTelegramMessage, locale: string): string {
@@ -35,8 +37,8 @@ export function registerReportCommands(bot: AsbBotRegistrar) {
     let firstReport = false;
     try {
       firstReport = await kvSetNX(cdKey, '1', 30);
-    } catch (error: any) {
-      console.warn('[report] cooldown error:', error?.message || error);
+    } catch (error) {
+      console.warn('[report] cooldown error:', errorMessage(error));
       await replyHtml(ctx, t(locale, 'bot.report.storageError'));
       return;
     }

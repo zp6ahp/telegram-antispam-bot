@@ -1,4 +1,5 @@
 'use client';
+import type { AsbAdDraft, AsbSetDraftField } from '@/types/ui.ts';
 
 import { Field, Select, NumberInput } from '../ui';
 import { getWeekdays, getScheduleOptions } from './adsFormat';

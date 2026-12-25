@@ -1,3 +1,4 @@
+import type { AsbCaptchaRecord, AsbChatId, AsbSettings, AsbTelegramApi } from '@/types/domain.ts';
 import { tg } from '../telegram.ts';
 import { getSettings } from '../settings-store.ts';
 import { logEvent } from '../moderation.ts';
@@ -6,10 +7,6 @@ import { settingsLocale } from '../bot/helpers/locale.ts';
 import { t } from '../i18n/index.ts';
 
 /** Уведомляет администраторов чата о невозможности применить действие капчи. */
-/**
- * @param {{ api: AsbTelegramApi, chatId: any, chatTitle: string, settings: AsbSettings | null | undefined, userId: any, rec: AsbCaptchaRecord, failAction: string, error?: any, fallbackNote?: string, locale?: string }} input
- * @returns {Promise<void>}
- */
 export async function notifyGivingUp({
   api,
   chatId,
@@ -22,13 +19,13 @@ export async function notifyGivingUp({
   fallbackNote,
 }: {
   api: AsbTelegramApi;
-  chatId: any;
+  chatId: AsbChatId;
   chatTitle: string;
   settings: AsbSettings | null | undefined;
-  userId: any;
+  userId: number;
   rec: AsbCaptchaRecord;
   failAction: string;
-  error?: any;
+  error?: unknown;
   fallbackNote?: string;
   locale?: string;
 }): Promise<void> {

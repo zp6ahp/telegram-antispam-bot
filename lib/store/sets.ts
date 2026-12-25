@@ -1,7 +1,7 @@
 import { useRedis, warnMemory, mem } from './memory.ts';
 import { redisCommand } from './redis.ts';
 
-export async function setAdd(key: any, member: any): Promise<any> {
+export async function setAdd(key: string, member: string | number): Promise<unknown> {
   if (useRedis()) return redisCommand(['SADD', key, String(member)]);
   warnMemory();
   if (!mem.sets.has(key)) mem.sets.set(key, new Set());
@@ -9,7 +9,7 @@ export async function setAdd(key: any, member: any): Promise<any> {
   return 1;
 }
 
-export async function setRemove(key: any, member: any): Promise<any> {
+export async function setRemove(key: string, member: string | number): Promise<unknown> {
   if (useRedis()) return redisCommand(['SREM', key, String(member)]);
   warnMemory();
   const s = mem.sets.get(key);
@@ -19,8 +19,8 @@ export async function setRemove(key: any, member: any): Promise<any> {
   return had ? 1 : 0;
 }
 
-export async function setMembers(key: any): Promise<string[]> {
-  if (useRedis()) return (await redisCommand(['SMEMBERS', key])) || [];
+export async function setMembers(key: string): Promise<string[]> {
+  if (useRedis()) return (await redisCommand<string[] | null>(['SMEMBERS', key])) || [];
   warnMemory();
   return Array.from(mem.sets.get(key) || []);
 }

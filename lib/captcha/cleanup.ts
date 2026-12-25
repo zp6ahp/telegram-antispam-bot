@@ -1,13 +1,14 @@
+import type { AsbCaptchaRecord, AsbChatId, AsbTelegramApi } from '@/types/domain.ts';
 import { getJSON } from '../store.ts';
 import { getApi } from '../telegram.ts';
 import { restorePermissions } from '../moderation/punishments.ts';
 
 /** Снимает ограничения с пользователей, у которых остались ожидающие капчи (например, перед удалением чата из панели). */
 export async function releasePendingCaptchaUsers(
-  chatId: any,
+  chatId: AsbChatId,
   { api = null }: { api?: AsbTelegramApi | null } = {}
 ): Promise<number> {
-  const map = await getJSON(`captchas:${chatId}`, null);
+  const map = await getJSON<Record<string, AsbCaptchaRecord>>(`captchas:${chatId}`, null);
   if (!map || typeof map !== 'object' || Array.isArray(map)) return 0;
   const userIds = Object.keys(map)
     .map(Number)

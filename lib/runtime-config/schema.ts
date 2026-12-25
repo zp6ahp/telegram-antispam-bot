@@ -80,8 +80,8 @@ export const ConfigDocSchema = v.pipe(
     ),
     secrets: v.pipe(
       v.unknown(),
-      v.transform((value): Record<string, any> | null =>
-        value && typeof value === 'object' ? (value as Record<string, any>) : null
+      v.transform((value): Record<string, unknown> | null =>
+        value && typeof value === 'object' ? (value as Record<string, unknown>) : null
       )
     ),
   })

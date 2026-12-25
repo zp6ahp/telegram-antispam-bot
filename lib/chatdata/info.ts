@@ -1,11 +1,12 @@
+import type { AsbChatId, AsbChatInfo } from '@/types/domain.ts';
 import { getJSON, setJSON, setAdd, setMembers, withLock } from '../store.ts';
 
 export async function getChatIds(): Promise<string[]> {
   return setMembers('chats');
 }
 
-export async function getChatInfo(chatId: any): Promise<AsbChatInfo | null> {
-  return getJSON(`chat:info:${chatId}`, null);
+export async function getChatInfo(chatId: AsbChatId): Promise<AsbChatInfo | null> {
+  return getJSON<AsbChatInfo>(`chat:info:${chatId}`, null);
 }
 
 export interface SaveChatInfoInput {
@@ -40,7 +41,7 @@ export async function saveChatInfo(
   });
 }
 
-export async function markChatInactive(chatId: any): Promise<AsbChatInfo | null> {
+export async function markChatInactive(chatId: AsbChatId): Promise<AsbChatInfo | null> {
   return withLock(`lock:chat:info:${String(chatId)}`, async () => {
     const info = await getChatInfo(chatId);
     if (!info) return null;

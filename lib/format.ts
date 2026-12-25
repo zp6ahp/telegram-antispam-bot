@@ -1,3 +1,4 @@
+import type { AsbTelegramUser } from '@/types/domain.ts';
 import { t, DEFAULT_LOCALE } from './i18n/client.ts';
 
 export function escapeHtml(value: unknown): string {

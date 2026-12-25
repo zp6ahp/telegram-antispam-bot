@@ -1,7 +1,6 @@
 /** Строит inline-клавиатуру капчи с callback_data `cap:<userId>:<index>`. */
-/** @param {any} userId @param {string[]} opts @returns {{ inline_keyboard: { text: string, callback_data: string }[][] }} */
 export function buildCaptchaKeyboard(
-  userId: any,
+  userId: number,
   opts: string[]
 ): { inline_keyboard: { text: string; callback_data: string }[][] } {
   return {
@@ -14,18 +13,25 @@ export function buildCaptchaKeyboard(
   };
 }
 
+export type CaptchaMessageOptions = {
+  parse_mode: string;
+  link_preview_options: { is_disabled: boolean };
+  reply_markup: { inline_keyboard: { text: string; callback_data: string }[][] };
+  reply_parameters?: { message_id: number; allow_sending_without_reply: boolean };
+  [key: string]: unknown;
+};
+
 /** Опции sendMessage для сообщения с капчей (HTML, без превью, reply на сообщение). */
-/** @param {{ userId: any, opts: string[], replyTo?: any }} input @returns {Record<string, any>} */
 export function buildCaptchaMessageOptions({
   userId,
   opts,
   replyTo,
 }: {
-  userId: any;
+  userId: number;
   opts: string[];
-  replyTo?: any;
-}): Record<string, any> {
-  const options: Record<string, any> = {
+  replyTo?: number;
+}): CaptchaMessageOptions {
+  const options: CaptchaMessageOptions = {
     parse_mode: 'HTML',
     link_preview_options: { is_disabled: true },
     reply_markup: buildCaptchaKeyboard(userId, opts),

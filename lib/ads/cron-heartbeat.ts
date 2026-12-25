@@ -1,3 +1,4 @@
+import type { AsbCronHeartbeat } from '@/types/domain.ts';
 import { getJSON, setJSON, withLock } from '../store.ts';
 import { t, DEFAULT_LOCALE} from '../i18n/index.ts';
 

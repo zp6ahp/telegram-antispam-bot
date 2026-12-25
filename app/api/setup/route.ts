@@ -31,10 +31,10 @@ async function runSetup(req: Request, dropPendingUpdates: boolean) {
       { headers: NO_STORE }
     );
   } catch (error) {
-    const e = (error as any);
-    if (e?.code) return apiError(locale, e.code, e.params, 500);
+    const e = error && typeof error === 'object' ? (error as { code?: string; params?: Record<string, unknown> }) : {};
+    if (e.code) return apiError(locale, e.code, e.params, 500);
     return NextResponse.json(
-      { ok: false, error: sanitizeTelegramError(e) },
+      { ok: false, error: sanitizeTelegramError(error) },
       { status: 500, headers: NO_STORE }
     );
   }
@@ -62,10 +62,10 @@ export async function DELETE(req: Request) {
     await removeWebhook();
     return NextResponse.json({ ok: true, webhook: 'removed' }, { headers: NO_STORE });
   } catch (error) {
-    const e = (error as any);
-    if (e?.code) return apiError(locale, e.code, e.params, 500);
+    const e = error && typeof error === 'object' ? (error as { code?: string; params?: Record<string, unknown> }) : {};
+    if (e.code) return apiError(locale, e.code, e.params, 500);
     return NextResponse.json(
-      { ok: false, error: sanitizeTelegramError(e) },
+      { ok: false, error: sanitizeTelegramError(error) },
       { status: 500, headers: NO_STORE }
     );
   }

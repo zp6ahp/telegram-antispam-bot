@@ -1,3 +1,4 @@
+import type { AsbBotRegistrar } from '@/types/domain.ts';
 import { registerPunishCommands } from './punish.ts';
 import { registerMessageActionCommands } from './message-actions.ts';
 

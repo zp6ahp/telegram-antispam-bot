@@ -2,7 +2,7 @@ import { useRedis, warnMemory, mem, memLive } from './memory.ts';
 import { redisCommand } from './redis.ts';
 
 /** Глоб-шаблон (`*`, `?`) → регулярное выражение для in-memory хранилища. */
-function globToRegExp(pattern: any): RegExp {
+function globToRegExp(pattern: string): RegExp {
   const escaped = String(pattern)
     .replace(/[.+^${}()|[\]\\]/g, '\\$&')
     .replace(/\*/g, '.*')
@@ -11,7 +11,7 @@ function globToRegExp(pattern: any): RegExp {
 }
 
 /** Возвращает ключи, подходящие под glob-шаблон (SCAN в Redis, перебор в памяти). */
-export async function kvKeys(pattern: any): Promise<string[]> {
+export async function kvKeys(pattern: string): Promise<string[]> {
   if (useRedis()) {
     const keys: string[] = [];
     let cursor = '0';

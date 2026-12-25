@@ -1,3 +1,4 @@
+import type { AsbSession } from '@/types/domain.ts';
 import { getConfig, isGlobalAdminInConfig } from '../runtime-config.ts';
 import { COOKIE_NAME, parseCookies, readSessionPayload } from './session-token.ts';
 import { isSessionRevoked } from './session-revoke.ts';

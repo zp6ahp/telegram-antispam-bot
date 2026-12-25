@@ -1,3 +1,4 @@
+import type { AsbRuntimeConfig } from '@/types/domain.ts';
 import { getEnvFallback, getStorageConfig, decryptSecrets } from '../config.ts';
 import { readConfigDoc, normalizeDoc } from './doc.ts';
 
@@ -11,7 +12,7 @@ export async function getConfig(): Promise<AsbRuntimeConfig> {
   const raw = await readConfigDoc();
   const doc = raw ? normalizeDoc(raw) : null;
 
-  let secrets: Record<string, any> = {};
+  let secrets: Record<string, unknown> = {};
   let secretsUnreadable = false;
   if (doc?.secrets) {
     const decrypted = decryptSecrets(doc.secrets);

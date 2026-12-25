@@ -1,9 +1,11 @@
+import type { AsbChatId, AsbSettings, AsbTelegramApi, AsbTelegramChat, AsbTelegramMessage, AsbTelegramUser, AsbTrustRecord } from '@/types/domain.ts';
 import { tg } from '../../telegram.ts';
 import { applyViolation } from '../../moderation.ts';
 import { checkSpamDb } from '../../spamdb.ts';
 import { saveTrust, analyzeSandboxMessage, analyzeBio } from '../../sandbox.ts';
 import { settingsLocale } from '../helpers/locale.ts';
 import { t } from '../../i18n/index.ts';
+import { errorMessage } from '../../errors.ts';
 
 /**
  * Усиленные проверки сообщения новичка в песочнице:
@@ -11,7 +13,6 @@ import { t } from '../../i18n/index.ts';
  * Возвращает true, если нарушение найдено и обработано.
  */
 /**
- * @param {{ api: AsbTelegramApi, chat: AsbTelegramChat, chatId: any, settings: AsbSettings, msg: AsbTelegramMessage, user: AsbTelegramUser, trust: AsbTrustRecord }} input
  * @returns {Promise<boolean>}
  */
 export async function handleSandboxMessage({
@@ -25,7 +26,7 @@ export async function handleSandboxMessage({
 }: {
   api: AsbTelegramApi;
   chat: AsbTelegramChat;
-  chatId: any;
+  chatId: AsbChatId;
   settings: AsbSettings;
   msg: AsbTelegramMessage;
   user: AsbTelegramUser;
@@ -53,8 +54,8 @@ export async function handleSandboxMessage({
         });
         return true;
       }
-    } catch (error: any) {
-      console.warn('[spamdb sandbox]', error?.message || error);
+    } catch (error) {
+      console.warn('[spamdb sandbox]', errorMessage(error));
     }
   }
 

@@ -1,3 +1,4 @@
+import type { AsbBotRegistrar, AsbSettings, AsbTelegramUser } from '@/types/domain.ts';
 import { getSettings } from '../../settings-store.ts';
 import { handleCaptchaCallback, processExpiredCaptchas } from '../../captcha.ts';
 import { settingsLocale, userLocale } from '../helpers/locale.ts';

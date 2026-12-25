@@ -1,9 +1,11 @@
+import type { AsbBotRegistrar } from '@/types/domain.ts';
 import { saveChatInfo, markChatInactive } from '../../chatdata.ts';
 import { sendHtml } from '../../telegram.ts';
 import { escapeHtml } from '../../format.ts';
 import { getSettings } from '../../settings-store.ts';
 import { settingsLocale } from '../helpers/locale.ts';
 import { t, DEFAULT_LOCALE} from '../../i18n/index.ts';
+import { errorMessage } from '../../errors.ts';
 
 /** @param {AsbBotRegistrar} bot */
 export function registerChatLifecycleEvents(bot: AsbBotRegistrar): void {
@@ -17,16 +19,16 @@ export function registerChatLifecycleEvents(bot: AsbBotRegistrar): void {
     if (newStatus === 'left' || newStatus === 'kicked') {
       try {
         await markChatInactive(chat.id);
-      } catch (error: any) {
-        console.warn('[my_chat_member] mark inactive failed:', error?.message || error);
+      } catch (error) {
+        console.warn('[my_chat_member] mark inactive failed:', errorMessage(error));
       }
       return;
     }
     if (newStatus === 'member' || newStatus === 'administrator' || newStatus === 'restricted') {
       try {
         await saveChatInfo(chat, { active: true });
-      } catch (error: any) {
-        console.warn('[my_chat_member] save chat info failed:', error?.message || error);
+      } catch (error) {
+        console.warn('[my_chat_member] save chat info failed:', errorMessage(error));
       }
       const wasAbsent = oldStatus === 'left' || oldStatus === 'kicked';
       if (wasAbsent) {

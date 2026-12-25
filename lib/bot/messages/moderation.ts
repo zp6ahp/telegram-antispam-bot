@@ -1,13 +1,11 @@
+import type { AsbChatId, AsbSettings, AsbTelegramApi, AsbTelegramChat, AsbTelegramMessage, AsbTelegramUser, AsbTrustRecord, AsbViolation } from '@/types/domain.ts';
 import { runFilters, applyViolation } from '../../moderation.ts';
 import { advanceTrust } from '../../sandbox.ts';
 import { handleSandboxMessage } from './sandbox.ts';
 import { settingsLocale } from '../helpers/locale.ts';
+import { errorMessage } from '../../errors.ts';
 
 /** Этап модерации обычного сообщения: песочница → фильтры → наказание/лог → доверие. */
-/**
- * @param {{ api: AsbTelegramApi, chat: AsbTelegramChat, chatId: any, settings: AsbSettings, msg: AsbTelegramMessage, user: AsbTelegramUser, trust: AsbTrustRecord | null, inSandbox: boolean, isEdited: boolean }} input
- * @returns {Promise<void>}
- */
 export async function moderateMessage({
   api,
   chat,
@@ -21,7 +19,7 @@ export async function moderateMessage({
 }: {
   api: AsbTelegramApi;
   chat: AsbTelegramChat;
-  chatId: any;
+  chatId: AsbChatId;
   settings: AsbSettings;
   msg: AsbTelegramMessage;
   user: AsbTelegramUser;
@@ -35,8 +33,7 @@ export async function moderateMessage({
     }
   }
 
-  /** @type {AsbViolation | null} */
-  let violation = null;
+  let violation: AsbViolation | null = null;
   try {
     violation = await runFilters({
       msg,
@@ -46,15 +43,15 @@ export async function moderateMessage({
       trackCounters: !isEdited,
       locale: settingsLocale(settings),
     });
-  } catch (error: any) {
-    console.warn('[filters]', error?.message || error);
+  } catch (error) {
+    console.warn('[filters]', errorMessage(error));
     return;
   }
   if (violation) {
     try {
       await applyViolation({ api, chatId, chat, settings, message: msg, user, violation });
-    } catch (error: any) {
-      console.warn('[applyViolation]', error?.message || error);
+    } catch (error) {
+      console.warn('[applyViolation]', errorMessage(error));
     }
     return;
   }

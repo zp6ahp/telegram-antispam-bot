@@ -1,3 +1,4 @@
+import type { AsbAd, AsbAdSendResult, AsbChatId, AsbManualSendResult, AsbStoredSendResult, AsbTelegramApi } from '@/types/domain.ts';
 // @ts-check
 import { getAds, saveAds } from './repository.ts';
 import { sendAd } from './delivery.ts';
@@ -15,13 +16,13 @@ export { MANUAL_IN_FLIGHT_TTL_MS };
 /** Ручная отправка поста из панели («Отправить сейчас»). */
 export async function sendAdNow(
   api: AsbTelegramApi,
-  chatId: any,
-  id: any,
+  chatId: AsbChatId,
+  id: string,
   {
     saveAdsFn = saveAds,
     force = false,
     now = Date.now(),
-  }: { saveAdsFn?: (chatId: any, ads: AsbAd[]) => Promise<any>; force?: boolean; now?: number } = {}
+  }: { saveAdsFn?: (chatId: AsbChatId, ads: AsbAd[]) => Promise<unknown>; force?: boolean; now?: number } = {}
 ): Promise<AsbManualSendResult> {
   const token = await acquireAdsLock(3000);
   if (!token) return { ok: false, busy: true, code: 'api.ads.busy' };
@@ -69,14 +70,14 @@ export async function sendAdNow(
           applyAdSendResult(ad, persisted, finishedAt, { manual: true });
           ads[idx] = ad;
           await saveAdsFn(chatId, ads);
-          await clearSendResult(chatId, ad.id, key);
+          await clearSendResult(chatId, ad.id, key ?? '');
           return { ok: true, ad, recovered: true };
         }
         // Известная ошибка прошлой попытки — фиксируем и разрешаем новую отправку.
         applyAdSendResult(ad, persisted, finishedAt, { manual: true });
         ads[idx] = ad;
         await saveAdsFn(chatId, ads);
-        await clearSendResult(chatId, ad.id, key);
+        await clearSendResult(chatId, ad.id, key ?? '');
       }
     }
 

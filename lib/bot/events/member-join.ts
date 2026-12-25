@@ -1,4 +1,6 @@
+import type { AsbBotRegistrar } from '@/types/domain.ts';
 import { handleNewMember } from '../join.ts';
+import { errorMessage } from '../../errors.ts';
 
 /** @param {AsbBotRegistrar} bot */
 export function registerMemberJoinEvents(bot: AsbBotRegistrar): void {
@@ -15,9 +17,9 @@ export function registerMemberJoinEvents(bot: AsbBotRegistrar): void {
       wasOut && (newM.status === 'member' || (newM.status === 'restricted' && newM.is_member));
     if (!joined) return;
     try {
-      await handleNewMember({ api: ctx.api, chat, user: newM.user, replyTo: null });
-    } catch (error: any) {
-      console.warn('[chat_member]', error?.message || error);
+      await handleNewMember({ api: ctx.api, chat, user: newM.user });
+    } catch (error) {
+      console.warn('[chat_member]', errorMessage(error));
     }
   });
 }

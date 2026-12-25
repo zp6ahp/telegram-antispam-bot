@@ -1,9 +1,11 @@
+import type { AsbBotRegistrar, AsbMessageContext, AsbSettings } from '@/types/domain.ts';
 import { getWarns, saveWarns, clearWarns } from '../../chatdata.ts';
 import { warnUser, buildWarnNotice, logEvent } from '../../moderation.ts';
 import { escapeHtml, mention, fullName, truncate } from '../../format.ts';
 import { replyHtml, ensureAdmin, resolveTarget, moderatorName } from '../helpers.ts';
 import { resolveCtxState } from '../helpers/locale.ts';
 import { t } from '../../i18n/index.ts';
+import { errorMessage } from '../../errors.ts';
 
 export function registerWarningCommands(bot: AsbBotRegistrar) {
   bot.command('warn', async (ctx: AsbMessageContext) => {
@@ -32,11 +34,11 @@ export function registerWarningCommands(bot: AsbBotRegistrar) {
         by: moderatorName(ctx.from),
         locale,
       });
-    } catch (error: any) {
+    } catch (error) {
       await replyHtml(
         ctx,
         t(locale, 'bot.warn.failed', {
-          error: escapeHtml(truncate(error?.message || t(locale, 'bot.errors.error'), 200)),
+          error: escapeHtml(truncate(errorMessage(error) || t(locale, 'bot.errors.error'), 200)),
         })
       );
       return;

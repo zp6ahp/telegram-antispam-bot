@@ -1,10 +1,32 @@
 import { t, DEFAULT_LOCALE} from '../i18n/index.ts';
+import type { SpamDbResult } from './check.ts';
+
+interface LolsResponse {
+  ok?: boolean;
+  error?: unknown;
+  banned?: boolean;
+  scammer?: boolean;
+  scamrsalert?: boolean;
+}
+
+interface CasResponse {
+  ok?: boolean;
+  description?: unknown;
+  error?: unknown;
+  result?: unknown;
+  banned?: boolean;
+  offender?: boolean;
+  spam?: boolean;
+}
+
+function asRecord<T>(value: unknown): T | null {
+  return value && typeof value === 'object' ? (value as T) : null;
+}
 
 const REQUEST_TIMEOUT_MS = 1800;
 
 
-/** @param {any} url @param {{ redirect?: RequestRedirect }} [options] @returns {Promise<any>} */
-async function fetchJson(url: any, { redirect = 'follow' as RequestRedirect }: { redirect?: RequestRedirect } = {}): Promise<any> {
+async function fetchJson(url: string, { redirect = 'follow' as RequestRedirect }: { redirect?: RequestRedirect } = {}): Promise<unknown> {
   const res = await fetch(url, {
     method: 'GET',
     redirect,
@@ -16,15 +38,13 @@ async function fetchJson(url: any, { redirect = 'follow' as RequestRedirect }: {
   return res.json();
 }
 
-/** @returns {Promise<{hit:boolean, checked?:boolean, source?:string, reason?:string, error?:string, skipped?:boolean}>} */
-/** @param {any} userId @param {string} [locale] @returns {Promise<{hit:boolean, checked?:boolean, source?:string, reason?:string, error?:string, skipped?:boolean}>} */
-export async function checkLols(userId: any, locale: string = DEFAULT_LOCALE): Promise<{ hit: boolean; checked?: boolean; source?: string; reason?: string; error?: string; skipped?: boolean }> {
+export async function checkLols(userId: number, locale: string = DEFAULT_LOCALE): Promise<SpamDbResult> {
   try {
-    const data = await fetchJson(
-      `https://api.lols.bot/account?id=${encodeURIComponent(userId)}&quick=1`
+    const data = asRecord<LolsResponse>(
+      await fetchJson(`https://api.lols.bot/account?id=${encodeURIComponent(userId)}&quick=1`)
     );
     if (!data || data.ok === false) {
-      return { hit: false, error: data?.error || 'api_error' };
+      return { hit: false, error: data?.error ? String(data.error) : 'api_error' };
     }
     const hit = data.banned === true || data.scammer === true || data.scamrsalert === true;
     return {
@@ -38,22 +58,21 @@ export async function checkLols(userId: any, locale: string = DEFAULT_LOCALE): P
   }
 }
 
-/** @param {any} userId @param {unknown} apiKey @param {string} [locale] @returns {Promise<{hit:boolean, checked?:boolean, source?:string, reason?:string, error?:string, skipped?:boolean}>} */
 export async function checkCas(
-  userId: any,
+  userId: number,
   apiKey: unknown,
   locale: string = DEFAULT_LOCALE
-): Promise<{ hit: boolean; checked?: boolean; source?: string; reason?: string; error?: string; skipped?: boolean }> {
+): Promise<SpamDbResult> {
   const key = String(apiKey || '').trim();
   if (!key) return { hit: false, skipped: true };
   try {
     const url = `https://api.cas.chat/check?user_id=${encodeURIComponent(userId)}&api_key=${encodeURIComponent(key)}`;
     // При неверном ключе CAS отвечает редиректом на combot.org — не идём по нему.
-    const data = await fetchJson(url, { redirect: 'manual' });
+    const data = asRecord<CasResponse>(await fetchJson(url, { redirect: 'manual' }));
     if (!data || data.ok !== true) {
-      return { hit: false, error: data?.description || data?.error || 'api_error' };
+      return { hit: false, error: data?.description ? String(data.description) : data?.error ? String(data.error) : 'api_error' };
     }
-    const r = data.result;
+    const r = data.result as CasResponse | boolean | null | undefined;
     const hit =
       r === true ||
       (r && typeof r === 'object' && (r.offender === true || r.banned === true || r.spam === true)) ||

@@ -1,14 +1,14 @@
 import { useRedis, warnMemory, mem, memLive, memSet } from './memory.ts';
 import { redisCommand } from './redis.ts';
 
-export async function kvGet(key: string): Promise<any> {
-  if (useRedis()) return (await redisCommand(['GET', key])) ?? null;
+export async function kvGet(key: string): Promise<string | null> {
+  if (useRedis()) return (await redisCommand<string | null>(['GET', key])) ?? null;
   warnMemory();
   const e = memLive(key);
   return e ? e.value : null;
 }
 
-export async function kvSet(key: string, value: unknown, ttlSec?: number): Promise<any> {
+export async function kvSet(key: string, value: unknown, ttlSec?: number): Promise<unknown> {
   if (useRedis()) {
     const cmd = ['SET', key, String(value)];
     if (ttlSec && ttlSec > 0) cmd.push('EX', String(Math.floor(ttlSec)));
@@ -33,7 +33,7 @@ export async function kvSetNX(key: string, value: unknown, ttlSec?: number): Pro
   return true;
 }
 
-export async function kvDel(...keys: string[]): Promise<any> {
+export async function kvDel(...keys: string[]): Promise<unknown> {
   if (!keys.length) return 0;
   if (useRedis()) return redisCommand(['DEL', ...keys]);
   warnMemory();
@@ -51,7 +51,7 @@ export async function kvIncr(key: string): Promise<number> {
   return next;
 }
 
-export async function kvExpire(key: string, ttlSec: number): Promise<any> {
+export async function kvExpire(key: string, ttlSec: number): Promise<unknown> {
   if (useRedis()) return redisCommand(['EXPIRE', key, String(Math.floor(ttlSec))]);
   warnMemory();
   const e = memLive(key);

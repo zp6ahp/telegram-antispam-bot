@@ -1,4 +1,6 @@
 'use client';
+import type { AsbPublicUser } from '@/types/domain.ts';
+import type { AsbNavItem } from '@/types/ui.ts';
 
 import { GROUPS, TABS } from './constants';
 import { useI18n } from '../i18n/I18nProvider';

@@ -1,3 +1,4 @@
+import type { AsbAdSendResult, AsbChatId, AsbStoredSendResult } from '@/types/domain.ts';
 import crypto from 'node:crypto';
 import { getJSON, setJSON, kvDel } from '../store.ts';
 
@@ -7,12 +8,12 @@ export function newIdempotencyKey(): string {
   return crypto.randomUUID();
 }
 
-export function sendResultKey(chatId: any, adId: any, key: any): string {
+export function sendResultKey(chatId: AsbChatId, adId: string, key: string): string {
   return `ads:send-result:${String(chatId)}:${String(adId)}:${String(key)}`;
 }
 
 /** Сохраняет результат отправки отдельно от ads:<chatId>, чтобы пережить сбой saveAds. */
-export async function saveSendResult(chatId: any, adId: any, key: any, result: AsbAdSendResult): Promise<void> {
+export async function saveSendResult(chatId: AsbChatId, adId: string, key: string, result: AsbAdSendResult): Promise<void> {
   await setJSON(
     sendResultKey(chatId, adId, key),
     {
@@ -25,13 +26,13 @@ export async function saveSendResult(chatId: any, adId: any, key: any, result: A
   );
 }
 
-export async function getSendResult(chatId: any, adId: any, key: any): Promise<AsbStoredSendResult | null> {
+export async function getSendResult(chatId: AsbChatId, adId: string, key: string): Promise<AsbStoredSendResult | null> {
   if (!key) return null;
-  const raw = await getJSON(sendResultKey(chatId, adId, key), null);
-  return raw && typeof raw === 'object' ? (raw as AsbStoredSendResult) : null;
+  const raw = await getJSON<AsbStoredSendResult>(sendResultKey(chatId, adId, key), null);
+  return raw && typeof raw === 'object' ? raw : null;
 }
 
-export async function clearSendResult(chatId: any, adId: any, key: any): Promise<void> {
+export async function clearSendResult(chatId: AsbChatId, adId: string, key: string): Promise<void> {
   if (!key) return;
   try {
     await kvDel(sendResultKey(chatId, adId, key));

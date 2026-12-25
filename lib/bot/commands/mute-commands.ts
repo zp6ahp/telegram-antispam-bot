@@ -1,3 +1,4 @@
+import type { AsbBotRegistrar, AsbMessageContext } from '@/types/domain.ts';
 import { bumpStats } from '../../chatdata.ts';
 import { executePunishment, restorePermissions } from '../../moderation.ts';
 import { escapeHtml, mention, formatDuration, truncate } from '../../format.ts';

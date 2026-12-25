@@ -1,3 +1,4 @@
+import type { AsbRuntimeConfig, AsbSession, AsbTelegramUser } from '@/types/domain.ts';
 import crypto from 'node:crypto';
 import { safeEqualStr } from '../config.ts';
 import { getConfig } from '../runtime-config.ts';

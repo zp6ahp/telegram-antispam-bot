@@ -1,3 +1,4 @@
+import type { AsbAd, AsbChatAdsResult, AsbChatId, AsbStoredSendResult, AsbTelegramApi } from '@/types/domain.ts';
 import { setRemove } from '../store.ts';
 import { getAds } from './repository.ts';
 import { ADS_CHATS_KEY } from './keys.ts';
@@ -59,8 +60,8 @@ export async function processChatAds({
   api: AsbTelegramApi;
   chatIdStr: string;
   now: number;
-  saveAdsFn: (chatId: any, ads: AsbAd[]) => Promise<any>;
-  refreshLock: () => Promise<any>;
+  saveAdsFn: (chatId: AsbChatId, ads: AsbAd[]) => Promise<unknown>;
+  refreshLock: () => Promise<unknown>;
 }): Promise<AsbChatAdsResult> {
   const ads = await getAds(chatIdStr);
   if (!ads.length) {

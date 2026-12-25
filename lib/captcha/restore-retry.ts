@@ -1,13 +1,10 @@
+import type { AsbCaptchaRecord, AsbChatId, AsbPunishResult, AsbTelegramApi } from '@/types/domain.ts';
 import { restorePermissions } from '../moderation.ts';
 import { updateCaptchaMap } from './store.ts';
 
 /**
  * Пытается снять ограничения после сбоя отправки капчи.
  * Если restore не удался — сохраняет запись restoreOnly для cron/ленивой очистки.
- */
-/**
- * @param {{ api: AsbTelegramApi, chatId: any, userId: any, rec: AsbCaptchaRecord, key: string, sendError: string }} input
- * @returns {Promise<AsbPunishResult>}
  */
 export async function restoreAfterCaptchaSendFailure({
   api,
@@ -18,8 +15,8 @@ export async function restoreAfterCaptchaSendFailure({
   sendError,
 }: {
   api: AsbTelegramApi;
-  chatId: any;
-  userId: any;
+  chatId: AsbChatId;
+  userId: number;
   rec: AsbCaptchaRecord;
   key: string;
   sendError: string;

@@ -2,6 +2,21 @@ import { getJSON, setJSON, kvDel, withLock } from '../store.ts';
 import { migrationMarkerKey, migrationSnapshotKey } from './chat-keys.ts';
 import { rollbackMigration } from './migration-rollback.ts';
 import type { MigrationReport, MigrationRollbackError } from './migration-marker.ts';
+import type { MigrationSnapshot } from './migration-snapshot.ts';
+import type { AsbChatId } from '@/types/domain.ts';
+
+interface RecoveryMarker {
+  from?: unknown;
+  to?: unknown;
+  startedAt?: unknown;
+  failedAt?: unknown;
+  error?: unknown;
+  rollbackIncomplete?: boolean;
+  rollback?: MigrationReport;
+  recoveredAt?: number;
+  recoveryFailedAt?: number;
+  [key: string]: unknown;
+}
 
 const MARKER_TTL_SEC = 24 * 3600;
 const MAX_MARKER_ERRORS = 20;
@@ -20,21 +35,21 @@ function errorText(error: unknown): string {
  * `recoveredAt`; при ошибке отчёт обновляется, снимок остаётся для следующей попытки.
  */
 export async function recoverIncompleteMigration(
-  oldChatId: any,
-  { rollbackFn = rollbackMigration }: { rollbackFn?: (snapshot: any) => Promise<unknown> } = {}
-): Promise<any> {
+  oldChatId: AsbChatId,
+  { rollbackFn = rollbackMigration }: { rollbackFn?: (snapshot: MigrationSnapshot) => Promise<unknown> } = {}
+): Promise<Record<string, unknown>> {
   const oldId = String(oldChatId);
   const markerKey = migrationMarkerKey(oldId);
   const snapshotKey = migrationSnapshotKey(oldId);
   return withLock(`lock:migrate:${oldId}`, async () => {
-    const marker = await getJSON(markerKey, null);
+    const marker = await getJSON<RecoveryMarker>(markerKey, null);
     if (!marker || typeof marker !== 'object') {
       return { ok: false, error: 'Маркер миграции не найден.' };
     }
     if (!marker.rollbackIncomplete) {
       return { ok: false, error: 'Незавершённый откат миграции не требуется.' };
     }
-    const snapshot = await getJSON(snapshotKey, null);
+    const snapshot = await getJSON<MigrationSnapshot>(snapshotKey, null);
     if (!snapshot || typeof snapshot !== 'object') {
       return { ok: false, error: 'Снимок миграции не найден — восстановление невозможно.' };
     }

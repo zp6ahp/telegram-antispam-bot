@@ -1,4 +1,5 @@
 'use client';
+import type { AsbToastData } from '@/types/ui.ts';
 
 import { useCallback, useEffect, useState } from 'react';
 import useSystemSettings from './useSystemSettings';

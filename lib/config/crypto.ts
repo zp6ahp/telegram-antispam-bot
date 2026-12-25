@@ -51,6 +51,7 @@ export interface EncryptedSecretsBlob {
   iv: string;
   tag: string;
   data: string;
+  [key: string]: unknown;
 }
 
 export function encryptSecrets(obj: unknown): EncryptedSecretsBlob {
@@ -68,19 +69,20 @@ export function encryptSecrets(obj: unknown): EncryptedSecretsBlob {
   };
 }
 
-export function decryptSecrets(blob: any): Record<string, any> | null {
+export function decryptSecrets(blob: unknown): Record<string, unknown> | null {
   try {
-    if (!blob || blob.v !== 1 || !blob.iv || !blob.tag || !blob.data) return null;
+    const src = blob && typeof blob === 'object' ? (blob as Partial<EncryptedSecretsBlob>) : null;
+    if (!src || src.v !== 1 || !src.iv || !src.tag || !src.data) return null;
     const key = getEncryptionKey();
-    const decipher = crypto.createDecipheriv('aes-256-gcm', key, Buffer.from(blob.iv, 'base64url'));
+    const decipher = crypto.createDecipheriv('aes-256-gcm', key, Buffer.from(src.iv, 'base64url'));
     decipher.setAAD(SECRETS_AAD);
-    decipher.setAuthTag(Buffer.from(blob.tag, 'base64url'));
+    decipher.setAuthTag(Buffer.from(src.tag, 'base64url'));
     const out = Buffer.concat([
-      decipher.update(Buffer.from(blob.data, 'base64url')),
+      decipher.update(Buffer.from(src.data, 'base64url')),
       decipher.final(),
     ]);
-    const parsed = JSON.parse(out.toString('utf8'));
-    return parsed && typeof parsed === 'object' ? parsed : null;
+    const parsed: unknown = JSON.parse(out.toString('utf8'));
+    return parsed && typeof parsed === 'object' ? (parsed as Record<string, unknown>) : null;
   } catch {
     return null;
   }

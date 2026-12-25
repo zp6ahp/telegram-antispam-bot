@@ -1,3 +1,4 @@
+import type { AsbChatId, AsbSettings, AsbTelegramUser, AsbTrustRecord } from '@/types/domain.ts';
 import { getJSON, setJSON } from '../store.ts';
 import { getChatAdminStatus } from '../telegram.ts';
 
@@ -7,14 +8,14 @@ import { getChatAdminStatus } from '../telegram.ts';
 export const UNTRUSTED_TRUST_TTL_SEC = 7 * 24 * 3600;
 export const TRUSTED_TRUST_TTL_SEC = 30 * 24 * 3600;
 
-const trustKey = (chatId: any, userId: any): string => `trust:${chatId}:${userId}`;
+const trustKey = (chatId: AsbChatId, userId: number): string => `trust:${chatId}:${userId}`;
 
-export async function getTrust(chatId: any, userId: any): Promise<AsbTrustRecord | null> {
-  const rec = await getJSON(trustKey(chatId, userId), null);
-  return rec && typeof rec === 'object' ? (rec as AsbTrustRecord) : null;
+export async function getTrust(chatId: AsbChatId, userId: number): Promise<AsbTrustRecord | null> {
+  const rec = await getJSON<AsbTrustRecord>(trustKey(chatId, userId), null);
+  return rec && typeof rec === 'object' ? rec : null;
 }
 
-export async function saveTrust(chatId: any, userId: any, rec: Partial<AsbTrustRecord>): Promise<void> {
+export async function saveTrust(chatId: AsbChatId, userId: number, rec: Partial<AsbTrustRecord>): Promise<void> {
   const ttlSec = rec?.trusted ? TRUSTED_TRUST_TTL_SEC : UNTRUSTED_TRUST_TTL_SEC;
   await setJSON(
     trustKey(chatId, userId),
@@ -23,7 +24,7 @@ export async function saveTrust(chatId: any, userId: any, rec: Partial<AsbTrustR
   );
 }
 
-export async function startTrust(chatId: any, userId: any): Promise<AsbTrustRecord> {
+export async function startTrust(chatId: AsbChatId, userId: number): Promise<AsbTrustRecord> {
   const existing = await getTrust(chatId, userId);
   if (existing) {
     await saveTrust(chatId, userId, existing);
@@ -42,7 +43,7 @@ export async function startTrust(chatId: any, userId: any): Promise<AsbTrustReco
 
 /** Заводит запись песочницы для нового участника (если она включена и он не админ/доверенный). */
 export async function startTrustForNewMember(
-  chatId: any,
+  chatId: AsbChatId,
   user: AsbTelegramUser | null | undefined,
   settings: AsbSettings | null | undefined
 ): Promise<AsbTrustRecord | null> {
@@ -65,7 +66,7 @@ export async function advanceTrust({
   settings,
   trust,
 }: {
-  chatId: any;
+  chatId: AsbChatId;
   user: AsbTelegramUser;
   settings: AsbSettings;
   trust: AsbTrustRecord;

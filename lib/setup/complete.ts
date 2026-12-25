@@ -1,11 +1,11 @@
+import type { AsbRuntimeConfig } from '@/types/domain.ts';
+import type { WebhookSyncResult } from '../system-service/webhook.ts';
 import { getConfig, initFirstConfig } from '../runtime-config.ts';
 import { syncWebhookAfterSave } from '../system-service.ts';
 
 /**
  * Создаёт первичную конфигурацию и пытается применить вебхук.
  * Ошибки возвращает кодами (code/params); локализация — на границе API.
- * @param {{ password: string, adminIds: number[] | string, botToken?: string, botUsername?: string, botId?: number, updatedBy?: string }} input
- * @returns {Promise<{ok:true, freshConfig:any, webhookResult:any}|{ok:false, status:number, code:string, params?:Record<string, unknown>, cause?:Error}>}
  */
 export interface CompleteSetupInput {
   password: string;
@@ -17,7 +17,7 @@ export interface CompleteSetupInput {
 }
 
 export type CompleteSetupResult =
-  | { ok: true; freshConfig: AsbRuntimeConfig; webhookResult: any }
+  | { ok: true; freshConfig: AsbRuntimeConfig; webhookResult: WebhookSyncResult | { ok: false; skipped: true; code: string } }
   | { ok: false; status: number; code: string; params?: Record<string, unknown>; cause?: Error };
 
 export async function completeSetup({
@@ -63,7 +63,7 @@ export async function completeSetup({
     };
   }
 
-  let webhookResult: any;
+  let webhookResult: WebhookSyncResult | { ok: false; skipped: true; code: string };
   if (freshConfig.botToken) {
     const synced = await syncWebhookAfterSave(freshConfig);
     webhookResult = synced.webhookResult || {

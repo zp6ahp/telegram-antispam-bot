@@ -1,23 +1,24 @@
 import { Bot } from 'grammy';
+import type { Update } from 'grammy/types';
+import type { AsbBotRegistrar, AsbTelegramChat } from '@/types/domain.ts';
 import { getConfig } from './runtime-config.ts';
 import { cleanupExpiredCaptchasIfNeeded } from './captcha/lazy-cleanup.ts';
+import { errorMessage } from './errors.ts';
 import { registerCommands } from './bot/commands.ts';
 import { registerEvents } from './bot/events.ts';
 
 const g = globalThis;
 
-function registerHandlers(bot: any) {
-  bot.catch((err: any) => {
-    console.error(
-      '[bot] unhandled error:',
-      err?.error?.description || err?.error?.message || err?.message || err
-    );
+function registerHandlers(bot: Bot) {
+  bot.catch((err) => {
+    const e = err as { error?: { description?: string; message?: string }; message?: string };
+    console.error('[bot] unhandled error:', e?.error?.description || e?.error?.message || e?.message || err);
   });
-  registerCommands(bot);
-  registerEvents(bot);
+  registerCommands(bot as unknown as AsbBotRegistrar);
+  registerEvents(bot as unknown as AsbBotRegistrar);
 }
 
-export async function getBot() {
+export async function getBot(): Promise<Bot> {
   const { botToken } = await getConfig();
   if (!botToken) throw new Error('Токен бота не задан. Укажите его в админке: «Настройки бота».');
   if (!g.__asbBot || g.__asbBotToken !== botToken) {
@@ -29,17 +30,19 @@ export async function getBot() {
       .init()
       .then(() => bot)
       .catch((error) => {
-        g.__asbBot = null;
+        g.__asbBot = undefined;
         g.__asbBotToken = null;
+        g.__asbBotInit = undefined;
         throw error;
       });
   }
-  return g.__asbBotInit;
+  const init = g.__asbBotInit;
+  if (!init) throw new Error('Не удалось инициализировать бота.');
+  return init;
 }
 
 /** Точка входа для вебхука Telegram. */
-/** @param {Record<string, any>} update @returns {Promise<void>} */
-export async function handleUpdate(update: Record<string, any>): Promise<void> {
+export async function handleUpdate(update: Update): Promise<void> {
   const bot = await getBot();
 
   // Ленивая очистка просроченных капч при любом обновлении в чате
@@ -54,9 +57,9 @@ export async function handleUpdate(update: Record<string, any>): Promise<void> {
   const isCaptchaCallback = Boolean(update?.callback_query?.data?.startsWith?.('cap:'));
   if (chat && ['group', 'supergroup'].includes(chat.type) && !isCaptchaCallback) {
     try {
-      await cleanupExpiredCaptchasIfNeeded({ chat });
-    } catch (error: any) {
-      console.warn('[cleanup]', error?.message || error);
+      await cleanupExpiredCaptchasIfNeeded({ chat: chat as unknown as AsbTelegramChat });
+    } catch (error) {
+      console.warn('[cleanup]', errorMessage(error));
     }
   }
 

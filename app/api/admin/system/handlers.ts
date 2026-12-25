@@ -6,6 +6,7 @@ import { buildSystemPatch, syncWebhookAfterSave } from '@/lib/system-service';
 import { getCronHeartbeat } from '@/lib/ads';
 import { getWebhookStatus, localizeWebhookResult, localizeWebhookStatus } from '@/lib/webhook-setup';
 import { readJsonBody } from '@/lib/http';
+import { errorMessage } from '@/lib/errors';
 import { resolveRequestLocale } from '@/lib/i18n';
 import { apiError } from '@/lib/api-response';
 
@@ -24,8 +25,7 @@ export async function handleSystemGet(req: Request) {
       { headers: NO_STORE }
     );
   } catch (err) {
-    const e = (err as any);
-    console.error('[system] GET error:', e?.message || err);
+    console.error('[system] GET error:', errorMessage(err));
     return apiError(locale, 'api.system.readFailed', undefined, 500);
   }
 }
@@ -53,8 +53,7 @@ export async function handleSystemPut(req: Request) {
       updatedBy: session.name,
     });
   } catch (err) {
-    const e = (err as any);
-    console.error('[system] save error:', e?.message || err);
+    console.error('[system] save error:', errorMessage(err));
     return apiError(locale, 'api.system.saveFailed', undefined, 500);
   }
   if (!result.ok) {

@@ -2,6 +2,18 @@ import { setJSON, withLock } from '../store.ts';
 import { encryptSecrets, decryptSecrets, parseAdminIdList, hashPassword } from '../config.ts';
 import { CONFIG_KEY, readConfigDoc, normalizeDoc } from './doc.ts';
 
+export interface SystemConfigPatch {
+  adminIds?: unknown;
+  appUrl?: unknown;
+  botToken?: string;
+  botUsername?: string;
+  webhookSecret?: string;
+  setupSecret?: string;
+  casApiKey?: string;
+  newPassword?: string;
+  [key: string]: unknown;
+}
+
 export type UpdateSystemConfigResult =
   | { ok: true; passwordChanged: boolean; secretsReset: boolean }
   | { ok: false; code: string; params?: Record<string, unknown> };
@@ -11,7 +23,7 @@ export type UpdateSystemConfigResult =
  * Секретные поля передаются как есть и сразу шифруются; пустые значения игнорируются.
  */
 export async function updateSystemConfig(
-  patch: Record<string, any> = {},
+  patch: SystemConfigPatch = {},
   { updatedBy = '' }: { updatedBy?: string } = {}
 ): Promise<UpdateSystemConfigResult> {
   return withLock('lock:config', async (): Promise<UpdateSystemConfigResult> => {
@@ -21,7 +33,7 @@ export async function updateSystemConfig(
     const hasNewSecrets = Boolean(
       patch.botToken || patch.webhookSecret || patch.setupSecret || patch.casApiKey || patch.newPassword
     );
-    let secrets: Record<string, any> = {};
+    let secrets: Record<string, unknown> = {};
     let secretsReset = false;
     if (doc.secrets) {
       const decrypted = decryptSecrets(doc.secrets);

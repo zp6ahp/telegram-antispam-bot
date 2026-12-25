@@ -1,3 +1,4 @@
+import type { AsbChatStats, AsbDailyStats } from '@/types/domain.ts';
 export function DEFAULT_STATS(): AsbChatStats {
   return {
     messages: 0,

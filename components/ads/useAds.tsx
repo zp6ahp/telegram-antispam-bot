@@ -1,4 +1,6 @@
 'use client';
+import type { AsbAd } from '@/types/domain.ts';
+import type { AsbAdDraft, AsbAdNotice, AsbSetDraftField } from '@/types/ui.ts';
 
 import { useCallback, useEffect, useState, type Dispatch, type SetStateAction } from 'react';
 import { makeDraft } from './adsSerialize';

@@ -1,11 +1,12 @@
+import type { AsbChatId, AsbLogEntry, AsbLogEntryInput } from '@/types/domain.ts';
 import { getJSON, setJSON, withLock, isLockTimeout } from '../store.ts';
 
-export async function getLogs(chatId: any): Promise<AsbLogEntry[]> {
-  const logs = await getJSON(`chat:logs:${chatId}`, []);
+export async function getLogs(chatId: AsbChatId): Promise<AsbLogEntry[]> {
+  const logs = await getJSON<AsbLogEntry[]>(`chat:logs:${chatId}`, []);
   return Array.isArray(logs) ? logs : [];
 }
 
-export async function addLog(chatId: any, entry: AsbLogEntryInput): Promise<AsbLogEntry | null> {
+export async function addLog(chatId: AsbChatId, entry: AsbLogEntryInput): Promise<AsbLogEntry | null> {
   try {
     return await withLock(`lock:logs:${String(chatId)}`, async () => {
       const logs = await getLogs(chatId);

@@ -1,3 +1,4 @@
+import type { AsbCapsSettings, AsbEmojiSettings, AsbTelegramMessage } from '@/types/domain.ts';
 // @ts-check
 import { t, DEFAULT_LOCALE} from '../../i18n/index.ts';
 

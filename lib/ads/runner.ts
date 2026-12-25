@@ -1,3 +1,4 @@
+import type { AsbAd, AsbChatAdsResult, AsbChatId, AsbDueAdsResult, AsbTelegramApi } from '@/types/domain.ts';
 import { setMembers } from '../store.ts';
 import { saveAds } from './repository.ts';
 import { ADS_CHATS_KEY } from './keys.ts';
@@ -14,7 +15,7 @@ export { RETRY_BASE_MS, MAX_RETRY_DELAY_MS, MAX_AD_RETRIES } from './result.ts';
  */
 export async function processDueAds(
   api: AsbTelegramApi,
-  { now = Date.now(), saveAdsFn = saveAds }: { now?: number; saveAdsFn?: (chatId: any, ads: AsbAd[]) => Promise<any> } = {}
+  { now = Date.now(), saveAdsFn = saveAds }: { now?: number; saveAdsFn?: (chatId: AsbChatId, ads: AsbAd[]) => Promise<unknown> } = {}
 ): Promise<AsbDueAdsResult> {
   const token = await acquireAdsLock(0);
   if (!token) {
@@ -22,7 +23,7 @@ export async function processDueAds(
   }
 
   try {
-    const chatIds = (await setMembers(ADS_CHATS_KEY)) as string[];
+    const chatIds = await setMembers(ADS_CHATS_KEY);
     let sent = 0;
     let failed = 0;
     let skipped = 0;

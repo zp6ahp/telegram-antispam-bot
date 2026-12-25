@@ -1,12 +1,15 @@
 'use client';
+import type { AsbPublicUser } from '@/types/domain.ts';
+import type { AsbChatSummary, AsbPhase, AsbShowToast } from '@/types/ui.ts';
 
 import type { Dispatch, SetStateAction } from 'react';
+import type { AsbChatId } from '@/types/domain.ts';
 import { useI18n } from '../i18n/I18nProvider';
 
 interface UseAdminSessionActionsInput {
   setUser: Dispatch<SetStateAction<AsbPublicUser | null>>;
   setChats: Dispatch<SetStateAction<AsbChatSummary[]>>;
-  setActiveChatId: (id: any) => void;
+  setActiveChatId: (id: AsbChatId | null) => void;
   setNotices: Dispatch<SetStateAction<string[]>>;
   setSetupRequired: Dispatch<SetStateAction<boolean>>;
   setSetupCodeConfigured: Dispatch<SetStateAction<boolean>>;
@@ -113,14 +116,18 @@ export default function useAdminSessionActions({
     await loadMe();
   };
 
-  const handleSetupDone = async (result: any): Promise<void> => {
+  const handleSetupDone = async (result: unknown): Promise<void> => {
     setNotices([]);
     setPhase('checking');
     await loadMe();
-    if (result?.webhookResult?.ok) {
+    const webhookResult =
+      result && typeof result === 'object'
+        ? (result as { webhookResult?: { ok?: boolean; skipped?: boolean; message?: string } }).webhookResult
+        : undefined;
+    if (webhookResult?.ok) {
       showToast(t('toast.setupDoneWebhook'));
-    } else if (result?.webhookResult && !result.webhookResult.skipped && result.webhookResult.message) {
-      showToast(t('toast.setupDoneWebhookFailed', { message: result.webhookResult.message }), 'error');
+    } else if (webhookResult && !webhookResult.skipped && webhookResult.message) {
+      showToast(t('toast.setupDoneWebhookFailed', { message: webhookResult.message }), 'error');
     } else {
       showToast(t('toast.setupDone'));
     }

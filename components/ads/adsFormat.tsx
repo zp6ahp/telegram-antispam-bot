@@ -1,3 +1,4 @@
+import type { AsbAd, AsbAdSchedule } from '@/types/domain.ts';
 import { formatDateTime as formatDateTimeBase } from '../../lib/format.ts';
 import { t, DEFAULT_LOCALE } from '../../lib/i18n/client.ts';
 

@@ -1,3 +1,4 @@
+import type { AsbAd, AsbChatId, AsbStoredSendResult } from '@/types/domain.ts';
 import { setMembers } from '../store.ts';
 import { getAds, saveAds } from './repository.ts';
 import { ADS_CHATS_KEY } from './keys.ts';
@@ -5,7 +6,7 @@ import { getSendResult, clearSendResult } from './send-state.ts';
 import { t, DEFAULT_LOCALE} from '../i18n/index.ts';
 
 export interface InflightAdInfo {
-  chatId: any;
+  chatId: string;
   adId: string;
   name: string;
   kind: 'cron' | 'manual';
@@ -13,11 +14,11 @@ export interface InflightAdInfo {
   idempotencyKey: string;
   hasResult: boolean;
   resultOk: boolean | null;
-  messageId: any;
+  messageId: number | null;
 }
 
 /** Возвращает список постов с незавершёнными маркерами inFlight/manualInFlight. */
-export async function listInflightAds({ chatId = null }: { chatId?: any } = {}): Promise<InflightAdInfo[]> {
+export async function listInflightAds({ chatId = null }: { chatId?: AsbChatId | null } = {}): Promise<InflightAdInfo[]> {
   const ids: string[] = chatId !== null && chatId !== undefined ? [String(chatId)] : await setMembers(ADS_CHATS_KEY);
   const items: InflightAdInfo[] = [];
   for (const id of ids) {
@@ -51,9 +52,9 @@ export async function listInflightAds({ chatId = null }: { chatId?: any } = {}):
 
 /** Сбрасывает маркеры inFlight/manualInFlight и связанные ключи результата у поста. */
 export async function clearAdInflight(
-  chatId: any,
-  adId: any,
-  { saveAdsFn = saveAds }: { saveAdsFn?: (chatId: any, ads: AsbAd[]) => Promise<any> } = {}
+  chatId: AsbChatId,
+  adId: string,
+  { saveAdsFn = saveAds }: { saveAdsFn?: (chatId: AsbChatId, ads: AsbAd[]) => Promise<unknown> } = {}
 ): Promise<{ ok: boolean; code?: string; cleared?: boolean; ad?: AsbAd }> {
   const ads = await getAds(chatId);
   const idx = ads.findIndex((a) => a.id === adId);

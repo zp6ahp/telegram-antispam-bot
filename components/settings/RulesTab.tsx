@@ -1,4 +1,5 @@
 'use client';
+import type { AsbSettingsCardProps } from '@/types/ui.ts';
 
 import { Card, Toggle, Field, TextArea } from '../ui';
 import { useI18n } from '../i18n/I18nProvider';

@@ -5,6 +5,7 @@ import { ADS_CHATS_KEY } from '../ads/keys.ts';
 import { updateAdDeletions } from './ad-deletions.ts';
 import { saveChatInfo } from './info.ts';
 import { CHAT_SCOPED_PREFIXES } from './chat-keys.ts';
+import type { AsbAd, AsbChatId } from '@/types/domain.ts';
 import type { MigrationSnapshot } from './migration-snapshot.ts';
 
 /**
@@ -18,9 +19,9 @@ export async function applyMigrationSteps({
   snapshot,
   movedKeys,
 }: {
-  oldId: any;
-  newId: any;
-  chat?: { title?: string; username?: string; [key: string]: any };
+  oldId: AsbChatId;
+  newId: AsbChatId;
+  chat?: { title?: string; username?: string; [key: string]: unknown };
   snapshot: MigrationSnapshot;
   movedKeys: { from: string; to: string }[];
 }): Promise<void> {
@@ -43,7 +44,7 @@ export async function applyMigrationSteps({
     await setJSON(`captchas:${newId}`, old.captchas);
   }
   if (Array.isArray(old.ads) && old.ads.length) {
-    const movedAds = old.ads.map((ad: any) => ({ ...ad, chatId: Number(newId) }));
+    const movedAds = old.ads.map((ad: AsbAd) => ({ ...ad, chatId: Number(newId) }));
     await setJSON(`ads:${newId}`, movedAds);
     await setAdd(ADS_CHATS_KEY, newId);
   }

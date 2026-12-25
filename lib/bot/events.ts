@@ -1,3 +1,4 @@
+import type { AsbBotRegistrar } from '@/types/domain.ts';
 import { registerCaptchaCallback } from './events/captcha-callback.ts';
 import { registerChatLifecycleEvents } from './events/chat-lifecycle.ts';
 import { registerMemberJoinEvents } from './events/member-join.ts';

@@ -74,7 +74,7 @@ Vercel. Токен бота работает «только на запись»:
 
 ## Стек
 
-- [Next.js 16](https://nextjs.org/) (App Router, JavaScript) — фронтенд админки и API.
+- [Next.js 16](https://nextjs.org/) (App Router, TypeScript) + [Valibot](https://valibot.dev/) — фронтенд админки и API.
 - [grammY](https://grammy.dev/) — Telegram Bot API.
 - [Upstash Redis REST](https://upstash.com/) / Vercel KV — хранилище конфигурации,
   настроек чатов, статистики, журналов, капч и счётчиков антифлуда.
@@ -87,6 +87,8 @@ Vercel. Токен бота работает «только на запись»:
 хранить в самом Redis.
 
 ## Структура проекта
+
+Все исходники в `app/`, `components/`, `lib/` и `types/` — на TypeScript (`.ts`/`.tsx`); тесты и CLI-скрипты остаются `.mjs`. В дереве ниже имена с `.js` оставлены для краткости.
 
 ```
 app/
@@ -162,15 +164,15 @@ scripts/
   ads-inflight.mjs            диагностика/сброс зависших inFlight/manualInFlight (npm run ads:inflight)
   load-env.mjs                загрузка .env.local/.env для CLI-скриптов
   check-contracts.mjs         проверка после сборки: коды ошибок в словарях, сканирование исходников, документация api-errors и клиентский бандл (npm run check:contracts)
-  build-api-errors.mjs        генерация/проверка docs/api-errors{.md,.ru.md,.es.md} из lib/error-codes.js, словарей и шаблонов (npm run docs:errors[:check])
+  build-api-errors.mjs        генерация/проверка docs/api-errors{.md,.ru.md,.es.md} из lib/error-codes.ts, словарей и шаблонов (npm run docs:errors[:check])
   api-errors-templates/       markdown-шаблоны по локалям для генератора документации ошибок API
   lib/error-code-scan.mjs     общий сканер исходников и проверки документации/каталога для check-contracts и tests/error-codes.test.mjs
-  check-scope.cjs             статическая проверка импортов/переменных (npm run lint)
+  check-scope.cjs             статическая проверка импортов/переменных + Biome noExplicitAny для TS (npm run lint)
 tests/                        автотесты node --test (npm test; JSX-компоненты через tests/jsx-loader.mjs; интерактивные UI-тесты разбиты на tests/ui-interactive-{admin,admin-hooks,ads,setup,i18n,webhook}.test.mjs; route-тесты ошибок — tests/api-route-errors*.test.mjs)
 e2e/                          Playwright smoke-тесты: admin-auth.spec.mjs (мастер/неверный код + язык, вход/неверный пароль/429, отозванная/истёкшая сессия) и admin-settings.spec.mjs (сохранение/вебхук с независимым сидированием через setup API), плюс mobile Chromium + WebKit iPhone 13; фейковый Telegram API + helpers.mjs
 e2e/fake-telegram-server.mjs  управляемый фейковый Telegram Bot API (ошибки, /state, /reset)
 playwright.config.mjs         конфиг Playwright: проекты desktop, Pixel 7 mobile Chromium и iPhone 13 WebKit, у каждого свой чистый next start + фейковый Telegram API (npm run test:e2e)
-tsconfig.json, types/         tsc --noEmit с checkJs: true для lib/, app/, components/ (строгие JSDoc-типы, декларации globalThis/Window/Telegram, контракты apiError/AppError/auth; npm run typecheck)
+tsconfig.json, types/         tsc --noEmit (strict) для lib/, app/, components/ — TypeScript (.ts/.tsx), Valibot-схемы (Settings/ConfigDoc/Ad), модульные types/domain.ts и types/ui.ts, декларации globalThis/Window, контракты apiError/AppError/auth; npm run typecheck
 ```
 
 ## Быстрый старт: GitHub → Vercel
@@ -640,10 +642,10 @@ SESSION_REVOKE_CACHE_TTL_MS=0
 ALLOW_REDIS_CAS_FALLBACK=1
 ```
 
-Контракт ошибок API: [`docs/api-errors.ru.md`](docs/api-errors.ru.md) — формат ответа `{ ok: false, code, error }`, правила локализации, нелокализуемые служебные ответы и полный каталог из `lib/error-codes.js`. В CI проверяется через `npm run check:contracts` после сборки.
+Контракт ошибок API: [`docs/api-errors.ru.md`](docs/api-errors.ru.md) — формат ответа `{ ok: false, code, error }`, правила локализации, нелокализуемые служебные ответы и полный каталог из `lib/error-codes.ts`. В CI проверяется через `npm run check:contracts` после сборки.
 
 Проверка сборки: `npm run build`.
-Проверка кода и тесты: `npm run lint`, `npm run typecheck`, `npm test`, `npm run test:coverage`, `npm run test:coverage:components` (автотесты лежат в `tests/` и запускаются
+Проверка кода и тесты: `npm run lint` (check-scope для tests/scripts + Biome `noExplicitAny` для TypeScript), `npm run typecheck`, `npm test`, `npm run test:coverage`, `npm run test:coverage:components` (автотесты лежат в `tests/` и запускаются
 через встроенный `node --test` + JSX-loader; общий отчёт — пороги 80/90/80, компоненты — 80/90/80; CI — `.github/workflows/ci.yml`).
 E2E smoke: `npm run test:e2e` (Playwright, проекты desktop + Pixel 7 mobile Chromium + iPhone 13 WebKit; нужен предварительный `npm run build`; локально ставьте браузеры через `npx playwright install chromium webkit`, для Chromium-проектов можно `PLAYWRIGHT_CHANNEL=chrome`; в CI Chromium и WebKit ставятся автоматически, кэш привязан к `package-lock.json`, а при падении загружаются `playwright-report/` и `test-results/`). Проверка контрактов/бандла: `npm run check:contracts` (после сборки). Документация ошибок: `npm run docs:errors` / `npm run docs:errors:check` (также в CI).
 

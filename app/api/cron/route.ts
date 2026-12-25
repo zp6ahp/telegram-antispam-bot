@@ -4,6 +4,7 @@ import { NO_STORE } from '@/lib/http';
 import { runCaptchaCron } from '@/lib/cron/run-captcha-cron';
 import { resolveRequestLocale } from '@/lib/i18n';
 import { apiError } from '@/lib/api-response';
+import { errorMessage } from '@/lib/errors';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -16,8 +17,7 @@ async function runCron(req: Request) {
     const result = await runCaptchaCron();
     return NextResponse.json(result, { headers: NO_STORE });
   } catch (err) {
-    const e = (err as any);
-    console.error('[cron] captcha run error:', e?.message || err);
+    console.error('[cron] captcha run error:', errorMessage(err));
     return apiError(resolveRequestLocale(req), 'api.cron.runFailed', undefined, 500);
   }
 }

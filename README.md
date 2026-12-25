@@ -76,7 +76,7 @@ returned to the panel, API, or logs.
 
 ## Stack
 
-- [Next.js 16](https://nextjs.org/) (App Router, JavaScript) — admin frontend and API.
+- [Next.js 16](https://nextjs.org/) (App Router, TypeScript) + [Valibot](https://valibot.dev/) — admin frontend and API.
 - [grammY](https://grammy.dev/) — Telegram Bot API.
 - [Upstash Redis REST](https://upstash.com/) / Vercel KV — storage for configuration,
   chat settings, statistics, logs, captchas, and anti-flood counters.
@@ -89,6 +89,8 @@ but on Vercel data is not preserved between requests without Redis. Redis REST k
 Redis itself.
 
 ## Project structure
+
+All source modules under `app/`, `components/`, `lib/` and `types/` are TypeScript (`.ts`/`.tsx`); tests and CLI scripts stay `.mjs`. The tree below keeps historical `.js` names for brevity.
 
 ```
 app/
@@ -164,15 +166,15 @@ scripts/
   ads-inflight.mjs            inspect/reset stuck inFlight/manualInFlight markers (npm run ads:inflight)
   load-env.mjs                load .env.local/.env for CLI scripts
   check-contracts.mjs         post-build check: error codes in dictionaries, source scan, api-errors docs and client bundle (npm run check:contracts)
-  build-api-errors.mjs        generates/re-checks docs/api-errors{.md,.ru.md,.es.md} from lib/error-codes.js, dictionaries and templates (npm run docs:errors[:check])
+  build-api-errors.mjs        generates/re-checks docs/api-errors{.md,.ru.md,.es.md} from lib/error-codes.ts, dictionaries and templates (npm run docs:errors[:check])
   api-errors-templates/       per-locale markdown templates for the API error docs generator
   lib/error-code-scan.mjs     shared source scan + docs/catalog checks used by check-contracts and tests/error-codes.test.mjs
-  check-scope.cjs             static check of imports/variables (npm run lint)
+  check-scope.cjs             static check of imports/variables + Biome noExplicitAny for TS (npm run lint)
 tests/                        node --test autotests (npm test; JSX components via tests/jsx-loader.mjs; interactive UI tests split into tests/ui-interactive-{admin,admin-hooks,ads,setup,i18n,webhook}.test.mjs; route error tests in tests/api-route-errors*.test.mjs)
 e2e/                          Playwright smoke tests: admin-auth.spec.mjs (wizard/wrong code + language switch, login/wrong password/429, revoked/expired session) and admin-settings.spec.mjs (save/webhook, independent setup-API seeding), plus mobile Chromium + WebKit iPhone 13; fake Telegram API + helpers.mjs
 e2e/fake-telegram-server.mjs  controllable fake Telegram Bot API (errors, /state, /reset)
 playwright.config.mjs         Playwright config: desktop, Pixel 7 mobile Chromium and iPhone 13 WebKit projects, each with its own clean next start + fake Telegram API (npm run test:e2e)
-tsconfig.json, types/         tsc --noEmit with checkJs: true for lib/, app/, components/ (strict JSDoc types, globalThis/Window/Telegram declarations, apiError/AppError/auth contracts; npm run typecheck)
+tsconfig.json, types/         tsc --noEmit (strict) for lib/, app/, components/ — TypeScript (.ts/.tsx), Valibot schemas (Settings/ConfigDoc/Ad), modular types/domain.ts and types/ui.ts, globalThis/Window declarations, apiError/AppError/auth contracts; npm run typecheck
 ```
 
 ## Quick start: GitHub → Vercel
@@ -647,10 +649,10 @@ SESSION_REVOKE_CACHE_TTL_MS=0
 ALLOW_REDIS_CAS_FALLBACK=1
 ```
 
-API error contract: [`docs/api-errors.md`](docs/api-errors.md) — response shape `{ ok: false, code, error }`, localization rules, non-localizable service responses and the full catalog from `lib/error-codes.js`. CI checks it with `npm run check:contracts` after the build.
+API error contract: [`docs/api-errors.md`](docs/api-errors.md) — response shape `{ ok: false, code, error }`, localization rules, non-localizable service responses and the full catalog from `lib/error-codes.ts`. CI checks it with `npm run check:contracts` after the build.
 
 Build check: `npm run build`.
-Code checks and tests: `npm run lint`, `npm run typecheck`, `npm test`, `npm run test:coverage`, `npm run test:coverage:components` (autotests live in `tests/` and run
+Code checks and tests: `npm run lint` (check-scope for tests/scripts + Biome `noExplicitAny` for TypeScript), `npm run typecheck`, `npm test`, `npm run test:coverage`, `npm run test:coverage:components` (autotests live in `tests/` and run
 via built-in `node --test` + JSX loader; overall report thresholds 80/90/80, components — 80/90/80; CI — `.github/workflows/ci.yml`).
 E2E smoke: `npm run test:e2e` (Playwright desktop + Pixel 7 mobile Chromium + iPhone 13 WebKit projects; requires a prior `npm run build`; locally install browsers with `npx playwright install chromium webkit` and optionally use `PLAYWRIGHT_CHANNEL=chrome` for Chromium projects; in CI Chromium and WebKit are installed automatically, their cache is keyed by `package-lock.json`, and failed runs upload `playwright-report/` and `test-results/`). Contract/bundle check: `npm run check:contracts` (after build). API docs regenerate/check: `npm run docs:errors` / `npm run docs:errors:check` (also in CI).
 

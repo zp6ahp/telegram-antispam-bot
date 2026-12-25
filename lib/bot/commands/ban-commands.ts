@@ -1,3 +1,4 @@
+import type { AsbBotRegistrar, AsbMessageContext } from '@/types/domain.ts';
 import { bumpStats } from '../../chatdata.ts';
 import { tg } from '../../telegram.ts';
 import { executePunishment, logEvent } from '../../moderation.ts';

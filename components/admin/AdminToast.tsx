@@ -1,4 +1,5 @@
 'use client';
+import type { AsbToastData } from '@/types/ui.ts';
 
 export interface AdminToastProps {
   toast: AsbToastData | null;

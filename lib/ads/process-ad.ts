@@ -1,3 +1,4 @@
+import type { AsbAd, AsbAdSendResult, AsbProcessAdInput, AsbStoredSendResult } from '@/types/domain.ts';
 import { computeNextRun } from './schedule.ts';
 import { sendAd } from './delivery.ts';
 import {

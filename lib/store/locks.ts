@@ -3,8 +3,10 @@ import { kvSetNX, kvCompareAndDel } from './primitives.ts';
 /** Короткая распределённая блокировка для read-modify-write операций (SET NX + TTL). */
 export const LOCK_TIMEOUT_CODE = 'LOCK_TIMEOUT';
 
-export function isLockTimeout(error: any): boolean {
-  return error?.code === LOCK_TIMEOUT_CODE;
+export function isLockTimeout(error: unknown): boolean {
+  return Boolean(
+    error && typeof error === 'object' && (error as { code?: unknown }).code === LOCK_TIMEOUT_CODE
+  );
 }
 
 export async function withLock<T>(

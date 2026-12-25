@@ -1,3 +1,4 @@
+import type { AsbChatId, AsbSettings, AsbTelegramApi, AsbTelegramChat, AsbTelegramMessage } from '@/types/domain.ts';
 import { tg } from '../../telegram.ts';
 import { bumpStats } from '../../chatdata.ts';
 import { logEvent } from '../../moderation.ts';
@@ -10,7 +11,6 @@ import { t } from '../../i18n/index.ts';
  * Возвращает true, если сообщение обработано/проигнорировано этим путём.
  */
 /**
- * @param {{ api: AsbTelegramApi, chat: AsbTelegramChat, chatId: any, settings: AsbSettings, msg: AsbTelegramMessage }} input
  * @returns {Promise<boolean>}
  */
 export async function handleChannelSender({
@@ -22,7 +22,7 @@ export async function handleChannelSender({
 }: {
   api: AsbTelegramApi;
   chat: AsbTelegramChat;
-  chatId: any;
+  chatId: AsbChatId;
   settings: AsbSettings;
   msg: AsbTelegramMessage;
 }): Promise<boolean> {

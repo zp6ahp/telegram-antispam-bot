@@ -26,7 +26,7 @@ export async function initFirstConfig({
 }: InitFirstConfigInput): Promise<{ ok: true } | { ok: false; code: string }> {
   const env = getEnvFallback();
   const webhookSecret = env.webhookSecret || crypto.randomBytes(24).toString('hex');
-  const secrets: Record<string, any> = {
+  const secrets: Record<string, unknown> = {
     webhookSecret,
     adminPasswordHash: hashPassword(password),
   };

@@ -10,7 +10,7 @@ import { useI18n } from '../i18n/I18nProvider';
 
 export interface SetupFormProps {
   setupCodeConfigured?: boolean;
-  onDone?: (result: any) => void | Promise<void>;
+  onDone?: (result: unknown) => void | Promise<void>;
 }
 
 export default function SetupForm({ setupCodeConfigured = true, onDone }: SetupFormProps) {

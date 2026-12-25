@@ -1,3 +1,4 @@
+import type { AsbMessageEntity, AsbSettings, AsbTelegramMessage } from '@/types/domain.ts';
 import { analyzeLinks } from '../moderation/text/links.ts';
 import { t, DEFAULT_LOCALE} from '../i18n/index.ts';
 

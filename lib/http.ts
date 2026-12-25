@@ -5,9 +5,10 @@ export interface JsonBodyRequest {
 }
 
 /** Безопасно читает JSON-тело запроса; при ошибке разбора возвращает null. */
-export async function readJsonBody(req: JsonBodyRequest): Promise<any> {
+export async function readJsonBody<T = Record<string, unknown>>(req: JsonBodyRequest): Promise<T | null> {
   try {
-    return await req.json();
+    const data = await req.json();
+    return data && typeof data === 'object' ? (data as T) : null;
   } catch {
     return null;
   }

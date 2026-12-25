@@ -1,11 +1,14 @@
 'use client';
+import type { AsbSettings } from '@/types/domain.ts';
+import type { AsbChatData, AsbShowToast } from '@/types/ui.ts';
 
 import { useState, type Dispatch, type SetStateAction } from 'react';
+import type { AsbChatId } from '@/types/domain.ts';
 import { useI18n } from '../i18n/I18nProvider';
 
 interface UseChatActionsInput {
   activeChatId: string | number | null;
-  setActiveChatId: (id: any) => void;
+  setActiveChatId: (id: AsbChatId | null) => void;
   chatData: AsbChatData | null;
   setChatData: Dispatch<SetStateAction<AsbChatData | null>>;
   setDraft: Dispatch<SetStateAction<AsbSettings | null>>;
@@ -34,7 +37,7 @@ export default function useChatActions({
   const { t } = useI18n();
   const [refreshing, setRefreshing] = useState(false);
 
-  const selectChat = (id: any): void => {
+  const selectChat = (id: AsbChatId): void => {
     setSidebarOpen(false);
     if (String(id) === String(activeChatId)) return;
     if (dirty && !window.confirm(t('toast.unsavedSwitchConfirm'))) {

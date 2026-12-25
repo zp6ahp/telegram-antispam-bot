@@ -5,7 +5,7 @@ import LanguageSwitcher from './i18n/LanguageSwitcher';
 import { useI18n } from './i18n/I18nProvider';
 
 export interface SetupScreenProps {
-  onDone?: (result: any) => void | Promise<void>;
+  onDone?: (result: unknown) => void | Promise<void>;
   onSwitchToLogin: () => void;
   setupCodeConfigured?: boolean;
 }

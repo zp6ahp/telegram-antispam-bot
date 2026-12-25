@@ -1,3 +1,4 @@
+import type { AsbSession } from '@/types/domain.ts';
 import crypto from 'node:crypto';
 import { getSessionSigningKey, safeEqualStr } from '../config.ts';
 import { DEFAULT_LOCALE, t } from '../i18n/index.ts';

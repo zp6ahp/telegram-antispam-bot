@@ -1,3 +1,4 @@
+import type { AsbTelegramApi, AsbTelegramChat, AsbTelegramUser } from '@/types/domain.ts';
 import { kvSetNX } from '../store.ts';
 import { getSettings } from '../settings-store.ts';
 import { saveChatInfo, bumpStats } from '../chatdata.ts';
@@ -9,11 +10,8 @@ import { startTrustForNewMember } from '../sandbox.ts';
 import { fullName } from '../format.ts';
 import { settingsLocale } from './helpers/locale.ts';
 import { t } from '../i18n/index.ts';
+import { errorMessage } from '../errors.ts';
 
-/**
- * @param {{ api: AsbTelegramApi, chat: AsbTelegramChat | null | undefined, user: AsbTelegramUser | null | undefined, replyTo?: any }} input
- * @returns {Promise<void>}
- */
 export async function handleNewMember({
   api,
   chat,
@@ -23,7 +21,7 @@ export async function handleNewMember({
   api: AsbTelegramApi;
   chat: AsbTelegramChat | null | undefined;
   user: AsbTelegramUser | null | undefined;
-  replyTo?: any;
+  replyTo?: number;
 }): Promise<void> {
   if (!chat || chat.type === 'private' || !user || user.is_bot) return;
   const chatId = chat.id;
@@ -31,8 +29,8 @@ export async function handleNewMember({
   const locale = settingsLocale(settings);
   try {
     await saveChatInfo(chat, { active: true });
-  } catch (error: any) {
-    console.warn('[join] save chat info failed:', error?.message || error);
+  } catch (error) {
+    console.warn('[join] save chat info failed:', errorMessage(error));
   }
   // Если модерация чата выключена — не приветствуем, не выдаём капчу и не проверяем базы.
   if (!settings.enabled) return;
@@ -75,16 +73,16 @@ export async function handleNewMember({
         });
         return;
       }
-    } catch (error: any) {
-      console.warn('[spamdb join]', error?.message || error);
+    } catch (error) {
+      console.warn('[spamdb join]', errorMessage(error));
     }
   }
 
   if (settings.welcome.enabled) {
     try {
       await sendWelcome({ api, chat, chatId, user, settings, replyTo });
-    } catch (error: any) {
-      console.warn('[welcome]', error?.message || error);
+    } catch (error) {
+      console.warn('[welcome]', errorMessage(error));
     }
   }
   if (settings.captcha.enabled) {
@@ -94,14 +92,14 @@ export async function handleNewMember({
       if (res && !res.ok && !res.skipped && settings.sandbox?.enabled) {
         await startTrustForNewMember(chatId, user, settings);
       }
-    } catch (error: any) {
-      console.warn('[captcha]', error?.message || error);
+    } catch (error) {
+      console.warn('[captcha]', errorMessage(error));
     }
   } else if (settings.sandbox?.enabled) {
     try {
       await startTrustForNewMember(chatId, user, settings);
-    } catch (error: any) {
-      console.warn('[sandbox]', error?.message || error);
+    } catch (error) {
+      console.warn('[sandbox]', errorMessage(error));
     }
   }
 }

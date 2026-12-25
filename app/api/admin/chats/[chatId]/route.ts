@@ -5,6 +5,7 @@ import { getChatInfo, getSettings, saveSettings, getStats, getLogs, removeChat }
 import { readJsonBody } from '@/lib/http';
 import { resolveRequestLocale } from '@/lib/i18n';
 import { apiError } from '@/lib/api-response';
+import { errorMessage } from '@/lib/errors';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -71,8 +72,7 @@ export async function PUT(
     const settings = await saveSettings(chatId, patch);
     return NextResponse.json({ ok: true, settings }, { headers: NO_STORE });
   } catch (err) {
-    const e = (err as any);
-    return apiError(locale, 'api.saveChatSettingsFailed', { error: e?.message || err }, 500);
+    return apiError(locale, 'api.saveChatSettingsFailed', { error: errorMessage(err) }, 500);
   }
 }
 
@@ -104,7 +104,6 @@ export async function DELETE(
     await removeChat(chatId);
     return NextResponse.json({ ok: true, removed: Number(chatId) }, { headers: NO_STORE });
   } catch (err) {
-    const e = (err as any);
-    return apiError(locale, 'api.deleteChatFailed', { error: e?.message || err }, 500);
+    return apiError(locale, 'api.deleteChatFailed', { error: errorMessage(err) }, 500);
   }
 }

@@ -1,9 +1,14 @@
 import { getChatIds, getChatInfo, getSettings } from '../chatdata.ts';
 import { processExpiredCaptchas } from '../captcha.ts';
 import { getApi } from '../telegram.ts';
+import type { AsbProcessExpiredFn, AsbTelegramApi } from '@/types/domain.ts';
+import { errorMessage } from '../errors.ts';
 
 /** Обрабатывает просроченные капчи по всем активным чатам с изоляцией ошибок. */
-export async function runCaptchaCron({ api = null, processExpired = processExpiredCaptchas } = {}) {
+export async function runCaptchaCron({
+  api = null,
+  processExpired = processExpiredCaptchas,
+}: { api?: AsbTelegramApi | null; processExpired?: AsbProcessExpiredFn } = {}) {
   const botApi = api || (await getApi());
   const ids = await getChatIds();
   let processed = 0;
@@ -25,9 +30,9 @@ export async function runCaptchaCron({ api = null, processExpired = processExpir
         processed += count;
         details.push({ chatId: Number(id), processed: count });
       }
-    } catch (chatError: any) {
-      console.warn('[cron] chat processing failed:', id, chatError?.message || chatError);
-      errors.push({ chatId: Number(id), error: String(chatError?.message || chatError).slice(0, 200) });
+    } catch (chatError) {
+      console.warn('[cron] chat processing failed:', id, errorMessage(chatError));
+      errors.push({ chatId: Number(id), error: errorMessage(chatError).slice(0, 200) });
     }
   }
   return { ok: true, chats: ids.length, processed, details, ...(errors.length ? { errors } : {}) };

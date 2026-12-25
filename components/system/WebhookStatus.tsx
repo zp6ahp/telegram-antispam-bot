@@ -1,4 +1,6 @@
 'use client';
+import type { AsbPublicSystemInfo } from '@/types/domain.ts';
+import type { AsbWebhookView } from '@/types/ui.ts';
 
 import { useI18n } from '../i18n/I18nProvider';
 

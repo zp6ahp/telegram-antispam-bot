@@ -1,3 +1,4 @@
+import type { AsbChatId, AsbPunishResult, AsbTelegramApi } from '@/types/domain.ts';
 // @ts-check
 import { tg } from '../telegram.ts';
 
@@ -37,9 +38,9 @@ export const UNMUTE_PERMISSIONS = {
 
 export async function muteMember(
   api: AsbTelegramApi,
-  chatId: any,
-  userId: any,
-  minutes: any
+  chatId: AsbChatId,
+  userId: number,
+  minutes: number
 ): Promise<AsbPunishResult> {
   const safeMinutes = Math.max(1, Number(minutes) || 60);
   const untilDate = Math.floor((Date.now() + safeMinutes * 60000) / 1000);
@@ -55,10 +56,10 @@ export async function muteMember(
 /** Снимает ограничения, возвращая права по умолчанию для чата. */
 export async function restorePermissions(
   api: AsbTelegramApi,
-  chatId: any,
-  userId: any
+  chatId: AsbChatId,
+  userId: number
 ): Promise<AsbPunishResult> {
-  let permissions: Record<string, any> = UNMUTE_PERMISSIONS;
+  let permissions: Record<string, unknown> = UNMUTE_PERMISSIONS;
   try {
     const chat = await api.getChat(chatId);
     if (chat?.permissions && typeof chat.permissions === 'object') {
@@ -78,8 +79,8 @@ export async function restorePermissions(
 /** Выполняет наказание: mute | kick | ban. */
 export async function executePunishment(
   api: AsbTelegramApi,
-  chatId: any,
-  userId: any,
+  chatId: AsbChatId,
+  userId: number,
   action: string,
   minutes = 60
 ): Promise<AsbPunishResult> {

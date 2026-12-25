@@ -1,4 +1,5 @@
 'use client';
+import type { AsbSystemView } from '@/types/ui.ts';
 
 import { Card } from '../ui';
 import { formatDateTime } from './shared';

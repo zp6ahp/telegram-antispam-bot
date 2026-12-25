@@ -1,3 +1,13 @@
+import type {
+  AsbAd,
+  AsbAdDeletionEntry,
+  AsbCaptchaRecord,
+  AsbChatId,
+  AsbChatInfo,
+  AsbChatStats,
+  AsbLogEntry,
+  AsbSettings,
+} from '@/types/domain.ts';
 import { getJSON, setMembers } from '../store.ts';
 import { getSettings } from '../settings-store.ts';
 import { ADS_CHATS_KEY, AD_DELETIONS_KEY } from '../ads/keys.ts';
@@ -10,12 +20,12 @@ export interface MigrationMovedKey {
 
 export interface MigrationSnapshotOld {
   info: AsbChatInfo | null;
-  settings: AsbSettings;
-  stats: any;
-  logs: any;
-  captchas: any;
-  ads: any;
-  adDeletions: any;
+  settings: AsbSettings | null;
+  stats: AsbChatStats | null;
+  logs: AsbLogEntry[] | null;
+  captchas: Record<string, AsbCaptchaRecord> | null;
+  ads: AsbAd[] | null;
+  adDeletions: AsbAdDeletionEntry[] | null;
 }
 
 export interface MigrationSnapshot {
@@ -23,9 +33,9 @@ export interface MigrationSnapshot {
   newId: string;
   old: MigrationSnapshotOld;
   newKeys: Record<string, string>;
-  newBefore: Record<string, any>;
-  chatsBefore: any;
-  adsChatsBefore: any;
+  newBefore: Record<string, unknown>;
+  chatsBefore: string[];
+  adsChatsBefore: string[];
   movedKeys: MigrationMovedKey[];
   startedAt?: number;
 }
@@ -39,19 +49,19 @@ export async function captureMigrationSnapshot({
   newId,
   newKeys,
 }: {
-  oldId: any;
-  newId: any;
+  oldId: AsbChatId;
+  newId: AsbChatId;
   newKeys: Record<string, string>;
 }): Promise<MigrationSnapshot> {
   const [oldInfo, oldSettings, oldStats, oldLogs, oldCaptchas, oldAds, oldAdDeletions] =
     await Promise.all([
       getChatInfo(oldId),
       getSettings(oldId),
-      getJSON(`chat:stats:${oldId}`, null),
-      getJSON(`chat:logs:${oldId}`, null),
-      getJSON(`captchas:${oldId}`, null),
-      getJSON(`ads:${oldId}`, null),
-      getJSON(AD_DELETIONS_KEY, null),
+      getJSON<AsbChatStats>(`chat:stats:${oldId}`, null),
+      getJSON<AsbLogEntry[]>(`chat:logs:${oldId}`, null),
+      getJSON<Record<string, AsbCaptchaRecord>>(`captchas:${oldId}`, null),
+      getJSON<AsbAd[]>(`ads:${oldId}`, null),
+      getJSON<AsbAdDeletionEntry[]>(AD_DELETIONS_KEY, null),
     ]);
   const old: MigrationSnapshotOld = {
     info: oldInfo,

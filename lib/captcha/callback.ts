@@ -1,3 +1,4 @@
+import type { AsbCaptchaCallbackResult, AsbChatId, AsbSettings, AsbTelegramApi, AsbTelegramUser } from '@/types/domain.ts';
 import { tg } from '../telegram.ts';
 import { bumpStats } from '../chatdata.ts';
 import { getSettings } from '../settings-store.ts';
@@ -8,10 +9,6 @@ import { updateCaptchaMap } from './store.ts';
 import { settingsLocale } from '../bot/helpers/locale.ts';
 import { t } from '../i18n/index.ts';
 
-/**
- * @param {{ api: AsbTelegramApi, chatId: any, chatTitle: string, user: AsbTelegramUser, data: string, settings?: AsbSettings | null }} input
- * @returns {Promise<AsbCaptchaCallbackResult>}
- */
 export async function handleCaptchaCallback({
   api,
   chatId,
@@ -21,7 +18,7 @@ export async function handleCaptchaCallback({
   settings: preloadedSettings = null,
 }: {
   api: AsbTelegramApi;
-  chatId: any;
+  chatId: AsbChatId;
   chatTitle: string;
   user: AsbTelegramUser;
   data: string;

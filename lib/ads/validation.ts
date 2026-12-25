@@ -13,7 +13,7 @@ export interface NormalizeAdResult {
  * Нормализует сырые поля поста (trim, дефолты, fallback'и) и валидирует их
  * Valibot-схемой AdFieldsSchema; коды ошибок берутся из сообщений check-правил.
  */
-export function normalizeAdInput(input: Record<string, any> = {}): NormalizeAdResult {
+export function normalizeAdInput(input: Record<string, unknown> = {}): NormalizeAdResult {
   const name = String(input.name ?? '').trim().slice(0, 120) || t(DEFAULT_LOCALE, 'common.unnamed');
   const text = String(input.text ?? '')
     .replace(/\r\n/g, '\n')
@@ -23,9 +23,11 @@ export function normalizeAdInput(input: Record<string, any> = {}): NormalizeAdRe
   const buttonText = String(input.buttonText ?? '').trim();
   const buttonUrl = String(input.buttonUrl ?? '').trim();
 
-  const src = input.schedule && typeof input.schedule === 'object' ? (input.schedule as Record<string, any>) : {};
-  const type = (SCHEDULE_TYPES.includes(src.type) ? src.type : 'daily') as AdScheduleType;
-  const timezone = isValidTimeZone(src.timezone) ? src.timezone : 'UTC';
+  const src = input.schedule && typeof input.schedule === 'object' ? (input.schedule as Record<string, unknown>) : {};
+  const type = (typeof src.type === 'string' && (SCHEDULE_TYPES as readonly string[]).includes(src.type)
+    ? src.type
+    : 'daily') as AdScheduleType;
+  const timezone = typeof src.timezone === 'string' && isValidTimeZone(src.timezone) ? src.timezone : 'UTC';
   const time = /^([01]\d|2[0-3]):[0-5]\d$/.test(String(src.time || '')) ? String(src.time) : '12:00';
 
   let runAt = 0;
@@ -37,7 +39,7 @@ export function normalizeAdInput(input: Record<string, any> = {}): NormalizeAdRe
   }
   if (type === 'weekly') {
     days = Array.isArray(src.days)
-      ? [...new Set(src.days.map(Number).filter((d) => d >= 1 && d <= 7))].sort((a, b) => a - b)
+      ? [...new Set((src.days as unknown[]).map(Number).filter((d) => d >= 1 && d <= 7))].sort((a, b) => a - b)
       : [];
   }
   if (type === 'interval') {

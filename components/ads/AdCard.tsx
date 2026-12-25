@@ -1,4 +1,5 @@
 'use client';
+import type { AsbAd } from '@/types/domain.ts';
 
 import { adStatus, describeSchedule, formatDateTime } from './adsFormat';
 import { useI18n } from '../i18n/I18nProvider';

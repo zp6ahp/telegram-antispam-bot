@@ -5,6 +5,7 @@ import { sendAdNow } from '@/lib/ads';
 import { readJsonBody } from '@/lib/http';
 import { resolveRequestLocale } from '@/lib/i18n';
 import { apiError } from '@/lib/api-response';
+import { errorMessage } from '@/lib/errors';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -36,8 +37,7 @@ export async function POST(req: Request) {
     }
     return NextResponse.json({ ok: true, ad: result.ad }, { headers: NO_STORE });
   } catch (err) {
-    const e = (err as any);
-    console.error('[ads/send] error:', e?.message || err);
+    console.error('[ads/send] error:', errorMessage(err));
     return apiError(locale, 'api.sendPostFailed', undefined, 500);
   }
 }

@@ -1,3 +1,4 @@
+import type { AsbChatId, AsbLogEntry, AsbMessageContext, AsbSettings, AsbTelegramApi, AsbTelegramUser } from '@/types/domain.ts';
 import { getSettings } from '../../settings-store.ts';
 import { logEvent } from '../../moderation.ts';
 import { tg } from '../../telegram.ts';
@@ -38,8 +39,7 @@ export async function logManual(
   });
 }
 
-/** @param {AsbTelegramApi} api @param {any} chatId @param {number[]} ids @returns {Promise<number>} */
-export async function deleteMessagesBatched(api: AsbTelegramApi, chatId: any, ids: number[]): Promise<number> {
+export async function deleteMessagesBatched(api: AsbTelegramApi, chatId: AsbChatId, ids: number[]): Promise<number> {
   let deleted = 0;
   const batchSize = 15;
   for (let i = 0; i < ids.length; i += batchSize) {

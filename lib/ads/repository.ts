@@ -1,3 +1,4 @@
+import type { AsbAd, AsbAdFields, AsbChatId } from '@/types/domain.ts';
 // @ts-check
 import crypto from 'node:crypto';
 import { getJSON, setJSON, setAdd, setRemove } from '../store.ts';
@@ -22,21 +23,21 @@ async function withAdsLock<T>(fn: () => Promise<T>): Promise<T> {
   }
 }
 
-const adsKey = (chatId: any): string => `ads:${chatId}`;
+const adsKey = (chatId: AsbChatId): string => `ads:${chatId}`;
 
-export async function getAds(chatId: any): Promise<AsbAd[]> {
-  const raw = await getJSON(adsKey(String(chatId)), []);
+export async function getAds(chatId: AsbChatId): Promise<AsbAd[]> {
+  const raw = await getJSON<AsbAd[]>(adsKey(String(chatId)), []);
   return Array.isArray(raw) ? raw : [];
 }
 
-export async function saveAds(chatId: any, ads: AsbAd[]): Promise<void> {
+export async function saveAds(chatId: AsbChatId, ads: AsbAd[]): Promise<void> {
   const id = String(chatId);
   await setJSON(adsKey(id), ads);
   if (ads.length) await setAdd(ADS_CHATS_KEY, id);
   else await setRemove(ADS_CHATS_KEY, id);
 }
 
-export async function createAd(chatId: any, fields: AsbAdFields): Promise<AsbAd> {
+export async function createAd(chatId: AsbChatId, fields: AsbAdFields): Promise<AsbAd> {
   return withAdsLock(async () => {
     const ads = await getAds(chatId);
     const now = Date.now();
@@ -57,7 +58,7 @@ export async function createAd(chatId: any, fields: AsbAdFields): Promise<AsbAd>
   });
 }
 
-export async function updateAd(chatId: any, id: any, fields: AsbAdFields): Promise<AsbAd | null> {
+export async function updateAd(chatId: AsbChatId, id: string, fields: AsbAdFields): Promise<AsbAd | null> {
   return withAdsLock(async () => {
     const ads = await getAds(chatId);
     const idx = ads.findIndex((a) => a.id === id);
@@ -88,7 +89,7 @@ export async function updateAd(chatId: any, id: any, fields: AsbAdFields): Promi
   });
 }
 
-export async function deleteAd(chatId: any, id: any): Promise<boolean> {
+export async function deleteAd(chatId: AsbChatId, id: string): Promise<boolean> {
   return withAdsLock(async () => {
     const ads = await getAds(chatId);
     const next = ads.filter((a) => a.id !== id);

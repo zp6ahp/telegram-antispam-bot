@@ -1,3 +1,4 @@
+import type { AsbSettings } from '@/types/domain.ts';
 import { analyzeStopWords } from '../moderation/text/stopwords.ts';
 import { t, DEFAULT_LOCALE} from '../i18n/index.ts';
 

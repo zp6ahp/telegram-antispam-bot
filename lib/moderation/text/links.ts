@@ -1,3 +1,4 @@
+import type { AsbLinksSettings } from '@/types/domain.ts';
 // @ts-check
 import { truncate } from '../../format.ts';
 import { t, DEFAULT_LOCALE} from '../../i18n/index.ts';

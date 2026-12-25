@@ -1,3 +1,4 @@
+import type { AsbChatId, AsbTelegramApi } from '@/types/domain.ts';
 import { kvDel, kvKeys, setRemove } from '../store.ts';
 import { ADS_CHATS_KEY } from '../ads/keys.ts';
 import { updateAdDeletions } from './ad-deletions.ts';
@@ -5,12 +6,12 @@ import { releasePendingCaptchaUsers } from '../captcha/cleanup.ts';
 import { listChatScopedKeys, migrationMarkerKey, migrationSnapshotKey } from './chat-keys.ts';
 
 export async function removeChat(
-  chatId: any,
+  chatId: AsbChatId,
   {
     releaseCaptchaUsers = true,
     api = null,
     keepMigrationKeys = false,
-  }: { releaseCaptchaUsers?: boolean; api?: any; keepMigrationKeys?: boolean } = {}
+  }: { releaseCaptchaUsers?: boolean; api?: AsbTelegramApi | null; keepMigrationKeys?: boolean } = {}
 ): Promise<void> {
   const id = String(chatId);
   if (releaseCaptchaUsers) {

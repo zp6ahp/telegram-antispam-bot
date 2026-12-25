@@ -1,3 +1,4 @@
+import type { AsbAd, AsbAdSendResult } from '@/types/domain.ts';
 import { computeNextRun } from './schedule.ts';
 import { computeBackoffDelay } from '../backoff.ts';
 import { t, DEFAULT_LOCALE} from '../i18n/index.ts';

@@ -1,3 +1,4 @@
+import type { AsbChatId, AsbSettings, AsbTelegramApi, AsbTelegramChat, AsbTelegramUser } from '@/types/domain.ts';
 import { getConfig } from './runtime-config.ts';
 import { tg } from './telegram.ts';
 import { escapeHtml, mention } from './format.ts';
@@ -5,10 +6,6 @@ import { settingsLocale } from './bot/helpers/locale.ts';
 import { t } from './i18n/index.ts';
 
 /** Отправляет приветствие нового участника. */
-/**
- * @param {{ api: AsbTelegramApi, chat: AsbTelegramChat | null | undefined, chatId: any, user: AsbTelegramUser, settings: AsbSettings, replyTo?: any }} input
- * @returns {Promise<any>}
- */
 export async function sendWelcome({
   api,
   chat,
@@ -19,11 +16,11 @@ export async function sendWelcome({
 }: {
   api: AsbTelegramApi;
   chat: AsbTelegramChat | null | undefined;
-  chatId: any;
+  chatId: AsbChatId;
   user: AsbTelegramUser;
   settings: AsbSettings;
-  replyTo?: any;
-}): Promise<any> {
+  replyTo?: number;
+}): Promise<unknown> {
   if (!settings.welcome?.enabled) return null;
   const template = String(settings.welcome.text || '');
   if (!template.trim()) return null;
@@ -43,7 +40,12 @@ export async function sendWelcome({
   };
   const text = template.replace(/\{(?:name|chat|rules_url|rules)\}/g, (token) => replacements[token] ?? token);
 
-  const options: Record<string, any> = {
+  const options: {
+    parse_mode: string;
+    link_preview_options: { is_disabled: boolean };
+    reply_parameters?: { message_id: number; allow_sending_without_reply: boolean };
+    reply_markup?: { inline_keyboard: { text: string; url: string }[][] };
+  } = {
     parse_mode: 'HTML',
     link_preview_options: { is_disabled: true },
   };

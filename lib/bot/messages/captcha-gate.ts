@@ -1,8 +1,8 @@
+import type { AsbCaptchaRecord, AsbChatId, AsbTelegramApi, AsbTelegramMessage } from '@/types/domain.ts';
 import { tg } from '../../telegram.ts';
 
 /** Удаляет сообщение пользователя с активной капчей и сообщает, что сообщение заблокировано. */
 /**
- * @param {{ api: AsbTelegramApi, chatId: any, msg: AsbTelegramMessage, pending: (AsbCaptchaRecord & { expired: boolean }) | null }} input
  * @returns {Promise<boolean>}
  */
 export async function blockIfPendingCaptcha({
@@ -12,7 +12,7 @@ export async function blockIfPendingCaptcha({
   pending,
 }: {
   api: AsbTelegramApi;
-  chatId: any;
+  chatId: AsbChatId;
   msg: AsbTelegramMessage;
   pending: (AsbCaptchaRecord & { expired: boolean }) | null;
 }): Promise<boolean> {

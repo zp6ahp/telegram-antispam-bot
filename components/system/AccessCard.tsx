@@ -1,4 +1,6 @@
 'use client';
+import type { AsbPublicSystemInfo } from '@/types/domain.ts';
+import type { AsbSetSysField, AsbSysDraft, AsbSystemView } from '@/types/ui.ts';
 
 import { Card, Field, TextArea } from '../ui';
 import { useI18n } from '../i18n/I18nProvider';

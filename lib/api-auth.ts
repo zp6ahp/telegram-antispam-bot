@@ -1,3 +1,4 @@
+import type { AsbSession } from '@/types/domain.ts';
 import { getSession, getRequestSecret, checkSharedSecret } from './auth.ts';
 import { resolveRequestLocale } from './i18n/index.ts';
 import { apiError } from './api-response.ts';

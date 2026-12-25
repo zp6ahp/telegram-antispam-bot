@@ -1,8 +1,9 @@
+import type { AsbChatId, AsbChatInfo } from '@/types/domain.ts';
 import { getChatIds, getChatInfo } from '../chatdata.ts';
 import { getChatAdminStatus } from '../telegram.ts';
 import { mapLimit } from '../async.ts';
 
-type AccessSession = { uid: any; global?: boolean };
+type AccessSession = { uid: number; global?: boolean };
 
 export async function getAccessibleChats(
   session: AccessSession | null | undefined
@@ -35,7 +36,7 @@ export async function getAccessibleChats(
 
 export async function getChatAccess(
   session: AccessSession | null | undefined,
-  chatId: any
+  chatId: AsbChatId
 ): Promise<{ ok: boolean; reason?: string }> {
   if (!session) return { ok: false, reason: 'unauthenticated' };
   if (session.global) return { ok: true };
@@ -54,7 +55,7 @@ export async function getChatAccess(
 
 export async function canManageChat(
   session: AccessSession | null | undefined,
-  chatId: any
+  chatId: AsbChatId
 ): Promise<boolean> {
   return (await getChatAccess(session, chatId)).ok;
 }

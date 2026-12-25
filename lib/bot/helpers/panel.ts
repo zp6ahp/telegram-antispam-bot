@@ -1,3 +1,4 @@
+import type { AsbChatInfo, AsbMessageContext } from '@/types/domain.ts';
 import { getConfig } from '../../runtime-config.ts';
 import { getAccessibleChats } from '../../auth.ts';
 import { isGlobalAdmin } from '../../telegram.ts';
@@ -5,11 +6,10 @@ import { replyHtml } from './replies.ts';
 import { resolveCtxLocale } from './locale.ts';
 import { t } from '../../i18n/index.ts';
 
-/** @param {AsbMessageContext} ctx @param {{ locale?: string }} [options] @returns {Promise<any>} */
 export async function openChatPanel(
   ctx: AsbMessageContext,
   { locale = '' }: { locale?: string } = {}
-): Promise<any> {
+): Promise<unknown> {
   const resolvedLocale = locale || (await resolveCtxLocale(ctx));
   const { appUrl } = await getConfig();
   if (!appUrl) return replyHtml(ctx, t(resolvedLocale, 'bot.panel.noAppUrl'));
@@ -25,17 +25,16 @@ export async function openChatPanel(
   });
 }
 
-/** @param {AsbMessageContext} ctx @param {{ locale?: string }} [options] @returns {Promise<any>} */
 export async function openAdminPanelPrivate(
   ctx: AsbMessageContext,
   { locale = '' }: { locale?: string } = {}
-): Promise<any> {
+): Promise<unknown> {
   const resolvedLocale = locale || (await resolveCtxLocale(ctx));
   const { appUrl } = await getConfig();
   if (!appUrl) return replyHtml(ctx, t(resolvedLocale, 'bot.panel.noAppUrlPrivate'));
   const global = await isGlobalAdmin(ctx.from.id);
   if (!global) {
-    let accessible = [];
+    let accessible: AsbChatInfo[] = [];
     try {
       accessible = await getAccessibleChats({ uid: ctx.from.id, global: false });
     } catch {
@@ -46,8 +45,9 @@ export async function openAdminPanelPrivate(
     }
   }
   const url = `${appUrl}/admin`;
-  /** @type {any[]} */
-  const keyboard: any[] = [[{ text: t(resolvedLocale, 'bot.panel.openPanel'), web_app: { url } }]];
+  const keyboard: { text: string; web_app?: { url: string }; url?: string }[][] = [
+    [{ text: t(resolvedLocale, 'bot.panel.openPanel'), web_app: { url } }],
+  ];
   if (global) keyboard.push([{ text: t(resolvedLocale, 'bot.panel.openBrowser'), url }]);
   await replyHtml(ctx, t(resolvedLocale, 'bot.panel.welcomeMessage'), {
     reply_markup: { inline_keyboard: keyboard },

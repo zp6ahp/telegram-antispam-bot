@@ -1,4 +1,5 @@
 'use client';
+import type { AsbPhase } from '@/types/ui.ts';
 
 import { useEffect, type Dispatch, type SetStateAction } from 'react';
 import { initOnce } from './initOnce';

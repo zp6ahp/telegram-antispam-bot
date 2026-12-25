@@ -1,3 +1,4 @@
+import type { AsbBotContext, AsbSettings } from '@/types/domain.ts';
 import { getSettings } from '../../settings-store.ts';
 import { DEFAULT_LOCALE, resolveLocale, resolveTelegramLocale } from '../../i18n/index.ts';
 

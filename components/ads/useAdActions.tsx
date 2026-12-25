@@ -1,4 +1,6 @@
 'use client';
+import type { AsbAd } from '@/types/domain.ts';
+import type { AsbAdDraft, AsbAdNotice } from '@/types/ui.ts';
 
 import { useState, type Dispatch, type SetStateAction } from 'react';
 import { saveAdRequest, toggleAdRequest, sendAdRequest, deleteAdRequest } from './adsApi';

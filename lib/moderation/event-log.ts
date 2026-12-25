@@ -1,3 +1,4 @@
+import type { AsbChatId, AsbLogEntry, AsbLogEntryInput, AsbSettings, AsbTelegramApi } from '@/types/domain.ts';
 // @ts-check
 import { addLog } from '../chatdata.ts';
 import { tg } from '../telegram.ts';
@@ -43,7 +44,7 @@ export async function logEvent({
   entry,
 }: {
   api: AsbTelegramApi;
-  chatId: any;
+  chatId: AsbChatId;
   chatTitle?: string;
   settings?: AsbSettings | null;
   entry: AsbLogEntryInput;

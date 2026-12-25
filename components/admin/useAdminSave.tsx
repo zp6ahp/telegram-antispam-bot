@@ -1,13 +1,16 @@
 'use client';
+import type { AsbSettings } from '@/types/domain.ts';
+import type { AsbChatData, AsbShowToast, AsbSysDraft, AsbSystemView } from '@/types/ui.ts';
 
 import { useState, type Dispatch, type SetStateAction } from 'react';
+import type { AsbWebhookResult } from '@/types/ui.ts';
 import { useI18n } from '../i18n/I18nProvider';
 
 interface UseAdminSaveInput {
   sysDirty: boolean;
   sysDraft: AsbSysDraft | null;
   saveSystem: () => Promise<
-    { ok: true; skipped?: boolean; data?: { system: AsbSystemView; webhookResult?: any } } | { ok: false; error: string }
+    { ok: true; skipped?: boolean; data?: { system: AsbSystemView; webhookResult?: AsbWebhookResult } } | { ok: false; error: string }
   >;
   chatDirty: boolean;
   draft: AsbSettings | null;
@@ -54,7 +57,7 @@ export default function useAdminSave({
     }
     setSaving(true);
     try {
-      let savedSystem: { system: AsbSystemView; webhookResult?: any } | null = null;
+      let savedSystem: { system: AsbSystemView; webhookResult?: AsbWebhookResult } | null = null;
       if (sysDirty) {
         const result = await saveSystem();
         if (!result.ok) {

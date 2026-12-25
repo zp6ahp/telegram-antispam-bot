@@ -11,6 +11,7 @@ import {
   saveMigrationFailureMarker,
 } from './migration-marker.ts';
 import type { MigrationReport, MigrationRollbackError } from './migration-marker.ts';
+import type { AsbChatId, AsbChatInfo } from '@/types/domain.ts';
 import type { MigrationMovedKey, MigrationSnapshot } from './migration-snapshot.ts';
 
 function errorText(error: unknown): string {
@@ -30,9 +31,9 @@ function errorText(error: unknown): string {
  * через recoverIncompleteMigration, если откат не удался с первого раза.
  */
 export async function migrateChatData(
-  oldChatId: any,
-  newChatId: any,
-  chat: Record<string, any> = {},
+  oldChatId: AsbChatId,
+  newChatId: AsbChatId,
+  chat: { title?: string; username?: string; [key: string]: unknown } = {},
   {
     removeChatFn = removeChat,
     rollbackFn = rollbackMigration,
@@ -43,7 +44,7 @@ export async function migrateChatData(
     ) => Promise<unknown>;
     rollbackFn?: (snapshot: MigrationSnapshot) => Promise<unknown>;
   } = {}
-): Promise<any> {
+): Promise<AsbChatInfo | null> {
   const oldId = String(oldChatId);
   const newId = String(newChatId);
   if (oldId === newId) {

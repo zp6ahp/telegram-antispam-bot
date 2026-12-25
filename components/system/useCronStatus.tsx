@@ -1,4 +1,5 @@
 'use client';
+import type { AsbCronHeartbeat } from '@/types/domain.ts';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useI18n } from '../i18n/I18nProvider';

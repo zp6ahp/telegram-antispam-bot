@@ -1,3 +1,4 @@
+import type { AsbChatId, AsbSettings, AsbSettingsSection, AsbTelegramMessage, AsbViolation } from '@/types/domain.ts';
 // @ts-check
 import { getJSON, setJSON, kvDel, withLock, isLockTimeout } from '../store.ts';
 import {
@@ -33,8 +34,8 @@ export async function runFilters({
   locale = DEFAULT_LOCALE as string,
 }: {
   msg: AsbTelegramMessage;
-  chatId: any;
-  userId: any;
+  chatId: AsbChatId;
+  userId: number;
   settings: AsbSettings;
   trackCounters?: boolean;
   locale?: string;
@@ -69,8 +70,8 @@ export async function runFilters({
       violation = await withLock(`lock:flood:${chatId}:${userId}`, async () => {
         const key = `flood:${chatId}:${userId}`;
         const windowMs = settings.flood.windowSec * 1000;
-        const rawList = (await getJSON(key, [])) as unknown[];
-        const list = rawList.filter((ts): ts is number => typeof ts === 'number' && ts > now - windowMs);
+        const rawList = await getJSON<unknown[]>(key, []);
+        const list = (Array.isArray(rawList) ? rawList : []).filter((ts): ts is number => typeof ts === 'number' && ts > now - windowMs);
         list.push(now);
         if (list.length >= settings.flood.count) {
           await kvDel(key);
@@ -98,8 +99,11 @@ export async function runFilters({
         const key = `dup:${chatId}:${userId}`;
         const windowMs = settings.duplicates.windowSec * 1000;
         const h = hashText(dupText);
-        const rawList = (await getJSON(key, [])) as any[];
-        const list = rawList.filter((item): item is { h: string; t: number } => Boolean(item) && item.t > now - windowMs);
+        const rawList = await getJSON<unknown[]>(key, []);
+        const list = (Array.isArray(rawList) ? rawList : []).filter(
+          (item): item is { h: string; t: number } =>
+            Boolean(item) && typeof (item as { t?: unknown }).t === 'number' && (item as { t: number }).t > now - windowMs
+        );
         list.push({ h, t: now });
         const same = list.filter((item) => item.h === h).length;
         if (same >= settings.duplicates.count) {

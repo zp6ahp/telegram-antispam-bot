@@ -1,3 +1,4 @@
+import type { AsbRuntimeConfig } from '@/types/domain.ts';
 import { getConfig } from '../runtime-config.ts';
 import { isTelegramTokenFormat, telegramApiRoot } from '../config.ts';
 import { t, DEFAULT_LOCALE } from '../i18n/index.ts';
@@ -27,7 +28,7 @@ export async function verifyBotToken(token: unknown): Promise<{
       cache: 'no-store',
       signal: AbortSignal.timeout(8000),
     });
-    const data = await res.json().catch(() => null);
+    const data = (await res.json().catch(() => null)) as { ok?: boolean; description?: unknown; result?: Record<string, unknown> } | null;
     if (!data || data.ok !== true || !data.result) {
       const desc = data && data.description ? String(data.description).slice(0, 140) : `HTTP ${res.status}`;
       return { ok: false, code: 'api.webhook.tokenRejected', params: { desc } };
@@ -50,9 +51,9 @@ export async function verifyBotToken(token: unknown): Promise<{
 export interface WebhookStatusInfo {
   url: string;
   pending_update_count: number;
-  last_error_date: any;
+  last_error_date: number | null;
   last_error_message: string | null;
-  allowed_updates: any[];
+  allowed_updates: string[];
 }
 
 export interface WebhookStatus {
@@ -60,6 +61,8 @@ export interface WebhookStatus {
   reason?: string;
   code?: string;
   params?: Record<string, unknown>;
+  message?: string;
+  skipped?: boolean;
   expectedUrl?: string;
   connected?: boolean;
   url?: string;
@@ -82,12 +85,12 @@ export async function getWebhookStatus(): Promise<WebhookStatus> {
       cache: 'no-store',
       signal: AbortSignal.timeout(6000),
     });
-    const data = await res.json().catch(() => null);
+    const data = (await res.json().catch(() => null)) as { ok?: boolean; description?: unknown; result?: Record<string, unknown> } | null;
     if (!data || data.ok !== true || !data.result) {
       const desc = data && data.description ? String(data.description).slice(0, 160) : `HTTP ${res.status}`;
       return { ok: false, reason: 'api_error', code: 'api.webhook.apiError', params: { desc } };
     }
-    const info = data.result;
+    const info = data.result as Record<string, unknown>;
     const expectedUrl = config.appUrl ? `${config.appUrl}/api/webhook` : '';
     return {
       ok: true,
@@ -97,9 +100,9 @@ export async function getWebhookStatus(): Promise<WebhookStatus> {
       info: {
         url: String(info.url || ''),
         pending_update_count: Number(info.pending_update_count) || 0,
-        last_error_date: info.last_error_date || null,
+        last_error_date: typeof info.last_error_date === 'number' ? info.last_error_date : null,
         last_error_message: info.last_error_message ? String(info.last_error_message).slice(0, 300) : null,
-        allowed_updates: Array.isArray(info.allowed_updates) ? info.allowed_updates : [],
+        allowed_updates: Array.isArray(info.allowed_updates) ? info.allowed_updates.map(String) : [],
       },
       hasSecret: Boolean(config.webhookSecret),
     };
@@ -112,33 +115,36 @@ export async function getWebhookStatus(): Promise<WebhookStatus> {
   }
 }
 
+type WebhookLike = { ok?: boolean; code?: string; params?: Record<string, unknown> };
+
+export type LocalizedWebhook<T> = T extends null | undefined
+  ? T
+  : Omit<NonNullable<T>, 'code' | 'params'> & { message?: string };
+
 /** Локализует статус вебхука на границе API. */
-/** @param {any} status @param {string} [locale] @returns {any} */
-export function localizeWebhookStatus<T extends { ok?: boolean; code?: string; params?: Record<string, unknown> } | null | undefined>(
+export function localizeWebhookStatus<T extends WebhookLike | null | undefined>(
   status: T,
   locale: string = DEFAULT_LOCALE
-): any {
-  if (!status || status.ok || !status.code) return status;
+): LocalizedWebhook<T> {
+  if (!status || status.ok || !status.code) return status as LocalizedWebhook<T>;
   const { code, params, ...rest } = status;
-  return { ...rest, message: t(locale, code, params) };
+  return { ...rest, message: t(locale, code, params) } as LocalizedWebhook<T>;
 }
 
 /** Локализует результат применения вебхука на границе API. */
-/** @param {any} result @param {string} [locale] @returns {any} */
-export function localizeWebhookResult<T extends { ok?: boolean; code?: string; params?: Record<string, unknown> } | null | undefined>(
+export function localizeWebhookResult<T extends WebhookLike | null | undefined>(
   result: T,
   locale: string = DEFAULT_LOCALE
-): any {
-  if (!result || result.ok || !result.code) return result;
+): LocalizedWebhook<T> {
+  if (!result || result.ok || !result.code) return result as LocalizedWebhook<T>;
   const { code, params, ...rest } = result;
-  return { ...rest, message: t(locale, code, params) };
+  return { ...rest, message: t(locale, code, params) } as LocalizedWebhook<T>;
 }
 
 /**
  * Обезличивает ошибку Telegram API: вырезает токен бота, bot-URL и ссылки на API.
  * Используется там, где ошибка возвращается в API-ответ или лог.
  */
-/** @param {any} error @param {string} [token] @returns {string} */
 export function sanitizeTelegramError(error: unknown, token = ''): string {
   const e = error as { description?: string; message?: string } | null | undefined;
   let text = String(e?.description || e?.message || error || 'Telegram API error');

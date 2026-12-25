@@ -1,3 +1,4 @@
+import type { AsbNavItem, AsbSysDraft, AsbSystemView } from '@/types/ui.ts';
 export const GROUPS: AsbNavItem[] = [
   { id: 'main', icon: '⚙️', labelKey: 'nav.group.main' },
   { id: 'antispam', icon: '🛡️', labelKey: 'nav.group.antispam' },

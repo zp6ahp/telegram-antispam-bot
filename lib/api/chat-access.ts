@@ -1,3 +1,4 @@
+import type { AsbSession } from '@/types/domain.ts';
 import { getSession, getChatAccess } from '../auth.ts';
 import { getChatInfo } from '../chatdata.ts';
 import { resolveRequestLocale } from '../i18n/index.ts';

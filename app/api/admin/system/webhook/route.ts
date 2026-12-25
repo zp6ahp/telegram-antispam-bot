@@ -17,16 +17,19 @@ export async function POST(req: Request) {
   if (error) return error;
 
   const config = await getConfig();
-  let webhookResult;
+  type WebhookApplyResult =
+    | { ok: true; webhookUrl: string; webhook: Awaited<ReturnType<typeof applyWebhook>>['webhook'] }
+    | { ok: false; code: string; params?: Record<string, unknown>; message: string };
+  let webhookResult: WebhookApplyResult;
   try {
     const r = await applyWebhook();
     webhookResult = { ok: true, webhookUrl: r.webhookUrl, webhook: r.webhook };
   } catch (err) {
-    const e = (err as any);
-    if (e?.code) {
-      webhookResult = { ok: false, code: e.code, params: e.params, message: localizeError(locale, e) };
+    const e = err && typeof err === 'object' ? (err as { code?: string; params?: Record<string, unknown> }) : {};
+    if (e.code) {
+      webhookResult = { ok: false, code: e.code, params: e.params, message: localizeError(locale, err) };
     } else {
-      const desc = sanitizeTelegramError(e, config.botToken);
+      const desc = sanitizeTelegramError(err, config.botToken);
       const codeErr = { code: 'api.webhook.apiError', params: { desc } };
       webhookResult = { ok: false, ...codeErr, message: localizeError(locale, codeErr) };
     }

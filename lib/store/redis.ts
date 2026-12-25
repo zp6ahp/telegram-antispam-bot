@@ -1,6 +1,13 @@
 import { getStorageConfig } from '../config.ts';
 
-export async function redisPipeline(commands: any[]): Promise<any[]> {
+export type RedisArg = string | number | boolean;
+
+interface RedisPipelineItem {
+  error?: unknown;
+  result?: unknown;
+}
+
+export async function redisPipeline(commands: RedisArg[][]): Promise<unknown[]> {
   const c = getStorageConfig();
   const res = await fetch(`${c.redisUrl.replace(/\/+$/, '')}/pipeline`, {
     method: 'POST',
@@ -14,17 +21,17 @@ export async function redisPipeline(commands: any[]): Promise<any[]> {
   if (!res.ok) {
     throw new Error(`Redis HTTP ${res.status}: ${(await res.text()).slice(0, 300)}`);
   }
-  const data = await res.json();
+  const data: unknown = await res.json();
   if (!Array.isArray(data)) throw new Error('Redis: неожиданный ответ');
   return data.map((item, i) => {
-    if (item && item.error) {
-      throw new Error(`Redis ${commands[i][0]} error: ${item.error}`);
+    if (item && typeof item === 'object' && (item as RedisPipelineItem).error) {
+      throw new Error(`Redis ${String(commands[i][0])} error: ${String((item as RedisPipelineItem).error)}`);
     }
-    return item ? item.result : null;
+    return item && typeof item === 'object' ? ((item as RedisPipelineItem).result ?? null) : null;
   });
 }
 
-export async function redisCommand(command: any[]): Promise<any> {
+export async function redisCommand<T = unknown>(command: RedisArg[]): Promise<T> {
   const [result] = await redisPipeline([command]);
-  return result;
+  return result as T;
 }

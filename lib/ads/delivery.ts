@@ -1,10 +1,16 @@
+import type { AsbAd, AsbAdSendResult, AsbTelegramApi } from '@/types/domain.ts';
 // @ts-check
 import { tg } from '../telegram.ts';
 import { queueDeletion } from './deletions.ts';
 import { t, DEFAULT_LOCALE} from '../i18n/index.ts';
+import type { AsbChatId } from '@/types/domain.ts';
 
-export async function sendAd(api: AsbTelegramApi, chatId: any, ad: AsbAd): Promise<AsbAdSendResult> {
-  const options: { parse_mode: string; disable_notification: boolean; reply_markup?: any } = {
+export async function sendAd(api: AsbTelegramApi, chatId: AsbChatId, ad: AsbAd): Promise<AsbAdSendResult> {
+  const options: {
+    parse_mode: string;
+    disable_notification: boolean;
+    reply_markup?: { inline_keyboard: { text: string; url: string }[][] };
+  } = {
     parse_mode: 'HTML',
     disable_notification: Boolean(ad.disableNotification),
   };

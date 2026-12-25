@@ -1,55 +1,58 @@
-// Доменные типы AntiSpam Bot. Глобальные (не модуль), доступны во всех JS-файлах
-// с checkJs без import-typedef в каждом модуле.
+// Доменные типы AntiSpam Bot. Модуль типов: импортируются явно (`import type { ... } from '@/types/domain.ts'`).
 
 // ---------- Settings (выводятся из Valibot-схемы: single source of truth) ----------
-type AsbSettings = import('../lib/settings/schema.js').Settings;
-type AsbSettingsSection = import('../lib/settings/schema.js').SettingsSection;
-type AsbLocale = import('../lib/settings/options.js').Locale;
-type AsbFilterAction = import('../lib/settings/options.js').FilterAction;
-type AsbWarnAction = import('../lib/settings/options.js').WarnAction;
-type AsbLinksSettings = AsbSettings['links'];
-type AsbStopWordsSettings = AsbSettings['stopWords'];
-type AsbFloodSettings = AsbSettings['flood'];
-type AsbDuplicatesSettings = AsbSettings['duplicates'];
-type AsbCapsSettings = AsbSettings['caps'];
-type AsbEmojiSettings = AsbSettings['emoji'];
-type AsbForwardsSettings = AsbSettings['forwards'];
-type AsbSpamDbSettings = AsbSettings['spamDb'];
-type AsbSandboxSettings = AsbSettings['sandbox'];
-type AsbCaptchaSettings = AsbSettings['captcha'];
-type AsbWelcomeSettings = AsbSettings['welcome'];
-type AsbWarningsSettings = AsbSettings['warnings'];
-type AsbRulesSettings = AsbSettings['rules'];
+export type AsbSettings = import('../lib/settings/schema.ts').Settings;
+export type AsbSettingsSection = import('../lib/settings/schema.ts').SettingsSection;
+export type AsbLocale = import('../lib/settings/options.ts').Locale;
+export type AsbFilterAction = import('../lib/settings/options.ts').FilterAction;
+export type AsbWarnAction = import('../lib/settings/options.ts').WarnAction;
+export type AsbLinksSettings = AsbSettings['links'];
+export type AsbStopWordsSettings = AsbSettings['stopWords'];
+export type AsbFloodSettings = AsbSettings['flood'];
+export type AsbDuplicatesSettings = AsbSettings['duplicates'];
+export type AsbCapsSettings = AsbSettings['caps'];
+export type AsbEmojiSettings = AsbSettings['emoji'];
+export type AsbForwardsSettings = AsbSettings['forwards'];
+export type AsbSpamDbSettings = AsbSettings['spamDb'];
+export type AsbSandboxSettings = AsbSettings['sandbox'];
+export type AsbCaptchaSettings = AsbSettings['captcha'];
+export type AsbWelcomeSettings = AsbSettings['welcome'];
+export type AsbWarningsSettings = AsbSettings['warnings'];
+export type AsbRulesSettings = AsbSettings['rules'];
 
 // ---------- Telegram ----------
 
-interface AsbTelegramUser {
+export type AsbChatId = number | string;
+
+export interface AsbTelegramUser {
   id: number;
   is_bot?: boolean;
   first_name?: string;
   last_name?: string;
   username?: string;
   language_code?: string;
+  [key: string]: unknown;
 }
 
-interface AsbTelegramChat {
+export interface AsbTelegramChat {
   id: number;
   type: string;
   title?: string;
   username?: string;
   permissions?: Record<string, boolean | undefined>;
+  [key: string]: unknown;
 }
 
-interface AsbMessageEntity {
+export interface AsbMessageEntity {
   type?: string;
   offset?: number;
   length?: number;
   url?: string;
   user?: AsbTelegramUser;
-  [key: string]: any;
+  [key: string]: unknown;
 }
 
-interface AsbTelegramMessage {
+export interface AsbTelegramMessage {
   message_id: number;
   text?: string;
   caption?: string;
@@ -61,48 +64,88 @@ interface AsbTelegramMessage {
   reply_to_message?: AsbTelegramMessage;
   entities?: AsbMessageEntity[];
   caption_entities?: AsbMessageEntity[];
-  forward_origin?: { type?: string; [key: string]: any };
+  forward_origin?: { type?: string; [key: string]: unknown };
   forward_from?: AsbTelegramUser;
   forward_from_chat?: AsbTelegramChat;
   forward_sender_name?: string;
   is_automatic_forward?: boolean;
-  [key: string]: any;
+  new_chat_members?: AsbTelegramUser[];
+  left_chat_member?: AsbTelegramUser;
+  new_chat_title?: string;
+  new_chat_photo?: unknown;
+  delete_chat_photo?: boolean;
+  group_chat_created?: boolean;
+  supergroup_chat_created?: boolean;
+  channel_chat_created?: boolean;
+  migrate_to_chat_id?: number;
+  migrate_from_chat_id?: number;
+  [key: string]: unknown;
 }
 
-interface AsbTelegramCallbackQuery {
+export interface AsbTelegramCallbackQuery {
   id?: string;
   from?: AsbTelegramUser;
   message?: AsbTelegramMessage;
   data?: string;
 }
 
-interface AsbChatMemberUpdated {
+export interface AsbChatMemberUpdated {
   chat?: AsbTelegramChat;
   user?: AsbTelegramUser;
-  old_chat_member?: any;
-  new_chat_member?: any;
+  old_chat_member?: { status?: string; user?: AsbTelegramUser; [key: string]: unknown };
+  new_chat_member?: { status?: string; is_member?: boolean; user?: AsbTelegramUser; [key: string]: unknown };
+  [key: string]: unknown;
 }
 
-interface AsbTelegramApi {
-  sendMessage(chatId: any, text: string, options?: Record<string, any>): Promise<any>;
-  sendPhoto(chatId: any, photo: string, options?: Record<string, any>): Promise<any>;
-  deleteMessage(chatId: any, messageId: number): Promise<any>;
-  restrictChatMember(chatId: any, userId: any, permissions: Record<string, any>, options?: Record<string, any>): Promise<any>;
-  banChatMember(chatId: any, userId: any, options?: Record<string, any>): Promise<any>;
-  unbanChatMember(chatId: any, userId: any, options?: Record<string, any>): Promise<any>;
-  banChatSenderChat(chatId: any, senderChatId: any): Promise<any>;
-  pinChatMessage(chatId: any, messageId: number, options?: Record<string, any>): Promise<any>;
-  unpinChatMessage(chatId: any, messageId?: number): Promise<any>;
-  getChat(chatId: any): Promise<any>;
-  getChatMember(chatId: any, userId: any): Promise<any>;
-  setWebhook(url: string, options?: Record<string, any>): Promise<any>;
-  deleteWebhook(options?: Record<string, any>): Promise<any>;
-  getWebhookInfo(): Promise<any>;
-  setMyCommands(commands: any[], options?: Record<string, any>): Promise<any>;
-  getMe(): Promise<any>;
+export interface AsbTelegramMessageRef {
+  message_id: number;
+  [key: string]: unknown;
 }
 
-interface AsbBotContext {
+export interface AsbChatMemberInfo {
+  status?: string;
+  custom_title?: string;
+  [key: string]: unknown;
+}
+
+export interface AsbChatFullInfo extends AsbTelegramChat {
+  permissions?: Record<string, boolean | undefined>;
+}
+
+export interface AsbWebhookInfo {
+  url?: string;
+  pending_update_count?: number;
+  last_error_date?: number;
+  last_error_message?: string;
+  allowed_updates?: string[];
+  [key: string]: unknown;
+}
+
+export interface AsbTelegramApi {
+  sendMessage(chatId: AsbChatId, text: string, options?: Record<string, unknown>): Promise<AsbTelegramMessageRef>;
+  sendPhoto(chatId: AsbChatId, photo: string, options?: Record<string, unknown>): Promise<AsbTelegramMessageRef>;
+  deleteMessage(chatId: AsbChatId, messageId: number): Promise<unknown>;
+  restrictChatMember(
+    chatId: AsbChatId,
+    userId: number,
+    permissions: Record<string, unknown>,
+    options?: Record<string, unknown>
+  ): Promise<unknown>;
+  banChatMember(chatId: AsbChatId, userId: number, options?: Record<string, unknown>): Promise<unknown>;
+  unbanChatMember(chatId: AsbChatId, userId: number, options?: Record<string, unknown>): Promise<unknown>;
+  banChatSenderChat(chatId: AsbChatId, senderChatId: number): Promise<unknown>;
+  pinChatMessage(chatId: AsbChatId, messageId: number, options?: Record<string, unknown>): Promise<unknown>;
+  unpinChatMessage(chatId: AsbChatId, messageId?: number): Promise<unknown>;
+  getChat(chatId: AsbChatId): Promise<AsbChatFullInfo>;
+  getChatMember(chatId: AsbChatId, userId: number): Promise<AsbChatMemberInfo>;
+  setWebhook(url: string, options?: Record<string, unknown>): Promise<unknown>;
+  deleteWebhook(options?: Record<string, unknown>): Promise<unknown>;
+  getWebhookInfo(): Promise<AsbWebhookInfo>;
+  setMyCommands(commands: { command: string; description: string }[], options?: Record<string, unknown>): Promise<unknown>;
+  getMe(): Promise<{ id?: number; username?: string; [key: string]: unknown }>;
+}
+
+export interface AsbBotContext {
   chat?: AsbTelegramChat;
   from?: AsbTelegramUser;
   msg?: AsbTelegramMessage;
@@ -111,8 +154,11 @@ interface AsbBotContext {
   match?: string;
   api: AsbTelegramApi;
   me?: { id?: number; username?: string };
-  reply(text: string, extra?: Record<string, any>): Promise<unknown>;
-  answerCallbackQuery(textOrOptions?: string | { text?: string; show_alert?: boolean; [key: string]: any }, extra?: Record<string, any>): Promise<unknown>;
+  reply(text: string, extra?: Record<string, unknown>): Promise<unknown>;
+  answerCallbackQuery(
+    textOrOptions?: string | { text?: string; show_alert?: boolean; [key: string]: unknown },
+    extra?: Record<string, unknown>
+  ): Promise<unknown>;
   callbackQuery?: AsbTelegramCallbackQuery;
   chatMember?: AsbChatMemberUpdated;
   myChatMember?: AsbChatMemberUpdated;
@@ -120,7 +166,7 @@ interface AsbBotContext {
 }
 
 /** Контекст текстового сообщения/команды в группе: chat/from/msg гарантированы. */
-interface AsbMessageContext extends AsbBotContext {
+export interface AsbMessageContext extends AsbBotContext {
   chat: AsbTelegramChat;
   from: AsbTelegramUser;
   msg: AsbTelegramMessage;
@@ -128,19 +174,19 @@ interface AsbMessageContext extends AsbBotContext {
 
 // ---------- Ads ----------
 
-type AsbScheduleType = import('../lib/ads/schema.ts').AdScheduleType;
-type AsbAdSchedule = import('../lib/ads/schema.ts').AdSchedule;
-type AsbAdFields = import('../lib/ads/schema.ts').AdFields;
-type AsbAd = import('../lib/ads/schema.ts').Ad;
+export type AsbScheduleType = import('../lib/ads/schema.ts').AdScheduleType;
+export type AsbAdSchedule = import('../lib/ads/schema.ts').AdSchedule;
+export type AsbAdFields = import('../lib/ads/schema.ts').AdFields;
+export type AsbAd = import('../lib/ads/schema.ts').Ad;
 
-interface AsbAdSendResult {
+export interface AsbAdSendResult {
   ok: boolean;
-  messageId?: any;
+  messageId?: number;
   error?: string;
   finishedAt?: number;
 }
 
-interface AsbCronHeartbeat {
+export interface AsbCronHeartbeat {
   at: number;
   ok: boolean;
   sent: number;
@@ -159,7 +205,7 @@ interface AsbCronHeartbeat {
 
 // ---------- Chat data ----------
 
-interface AsbChatInfo {
+export interface AsbChatInfo {
   id: number;
   title: string;
   username: string;
@@ -170,14 +216,14 @@ interface AsbChatInfo {
   accessUnknown?: boolean;
 }
 
-interface AsbDailyStats {
+export interface AsbDailyStats {
   messages: number;
   spam: number;
   warns: number;
   punishments: number;
 }
 
-interface AsbChatStats {
+export interface AsbChatStats {
   messages: number;
   spam: number;
   warns: number;
@@ -187,9 +233,9 @@ interface AsbChatStats {
   daily: Record<string, AsbDailyStats>;
 }
 
-type AsbStatField = 'messages' | 'spam' | 'warns' | 'punishments' | 'captchaPass' | 'captchaFail';
+export type AsbStatField = 'messages' | 'spam' | 'warns' | 'punishments' | 'captchaPass' | 'captchaFail';
 
-interface AsbLogEntry {
+export interface AsbLogEntry {
   t: number;
   type: string;
   userId?: number;
@@ -204,9 +250,9 @@ interface AsbLogEntry {
   error?: string;
 }
 
-type AsbLogEntryInput = Omit<AsbLogEntry, 't'> & { t?: number };
+export type AsbLogEntryInput = Omit<AsbLogEntry, 't'> & { t?: number };
 
-interface AsbWarn {
+export interface AsbWarn {
   reason: string;
   at: number;
   by?: string;
@@ -214,19 +260,19 @@ interface AsbWarn {
 
 // ---------- Moderation ----------
 
-interface AsbViolation {
+export interface AsbViolation {
   filter: string;
   reason?: string;
   action?: AsbFilterAction;
   muteMinutes?: number;
 }
 
-interface AsbResolvedViolationAction {
+export interface AsbResolvedViolationAction {
   action: AsbFilterAction;
   minutes: number;
 }
 
-interface AsbWarnResult {
+export interface AsbWarnResult {
   count: number;
   max: number;
   punished: boolean;
@@ -235,12 +281,12 @@ interface AsbWarnResult {
   error?: string;
 }
 
-interface AsbPunishResult {
+export interface AsbPunishResult {
   ok: boolean;
   error?: string;
 }
 
-interface AsbTrustRecord {
+export interface AsbTrustRecord {
   count: number;
   trusted: boolean;
   bioChecked: boolean;
@@ -248,7 +294,7 @@ interface AsbTrustRecord {
   updatedAt: number;
 }
 
-interface AsbCaptchaRecord {
+export interface AsbCaptchaRecord {
   exp: number;
   mode?: string;
   opts?: string[];
@@ -259,11 +305,12 @@ interface AsbCaptchaRecord {
   attempts?: number;
   retryAfter?: number;
   restoreOnly?: boolean;
+  [key: string]: unknown;
 }
 
 // ---------- Runtime config / auth ----------
 
-interface AsbConfigSources {
+export interface AsbConfigSources {
   botToken: 'panel' | 'env' | 'none';
   webhookSecret: 'panel' | 'env' | 'none';
   setupSecret: 'panel' | 'env' | 'webhook' | 'none';
@@ -273,7 +320,7 @@ interface AsbConfigSources {
   casApiKey: 'panel' | 'env' | 'none';
 }
 
-interface AsbRuntimeConfig {
+export interface AsbRuntimeConfig {
   botToken: string;
   webhookSecret: string;
   setupSecret: string;
@@ -304,9 +351,9 @@ interface AsbRuntimeConfig {
   storageConfigured: boolean;
 }
 
-type AsbConfigDoc = import('../lib/runtime-config/schema.ts').ConfigDoc;
+export type AsbConfigDoc = import('../lib/runtime-config/schema.ts').ConfigDoc;
 
-interface AsbSession {
+export interface AsbSession {
   uid: number;
   name: string;
   via: string;
@@ -316,22 +363,21 @@ interface AsbSession {
   global?: boolean;
 }
 
-interface AsbPublicUser {
+export interface AsbPublicUser {
   id: number;
   name: string;
   global: boolean;
   via: string;
 }
 
-
-interface AsbStoredSendResult {
+export interface AsbStoredSendResult {
   ok: boolean;
-  messageId: any;
+  messageId: number;
   error: string;
   finishedAt: number;
 }
 
-interface AsbManualSendResult {
+export interface AsbManualSendResult {
   ok: boolean;
   busy?: boolean;
   pending?: boolean;
@@ -341,26 +387,26 @@ interface AsbManualSendResult {
   recovered?: boolean;
 }
 
-interface AsbProcessAdInput {
+export interface AsbProcessAdInput {
   api: AsbTelegramApi;
   chatIdStr: string;
   chatId: number;
   ad: AsbAd;
   ads: AsbAd[];
   now: number;
-  saveAdsFn: (chatId: any, ads: AsbAd[]) => Promise<any>;
-  refreshLock?: () => Promise<any>;
+  saveAdsFn: (chatId: AsbChatId, ads: AsbAd[]) => Promise<unknown>;
+  refreshLock?: () => Promise<unknown>;
   resultKeys: { adId: string; key: string }[];
 }
 
-interface AsbChatAdsResult {
+export interface AsbChatAdsResult {
   sent: number;
   failed: number;
   skipped: number;
   recovered: number;
 }
 
-interface AsbDueAdsResult {
+export interface AsbDueAdsResult {
   ok: boolean;
   locked?: boolean;
   sent: number;
@@ -371,7 +417,7 @@ interface AsbDueAdsResult {
   chats?: number;
 }
 
-interface AsbPublicSystemInfo {
+export interface AsbPublicSystemInfo {
   bot: { botTokenSet: boolean; source: string; panelSet: boolean; botUsername: string; botId: number };
   webhookSecret: { set: boolean; source: string; panelSet: boolean };
   setupSecret: { set: boolean; source: string; panelSet: boolean };
@@ -391,16 +437,15 @@ interface AsbPublicSystemInfo {
   configDoc: boolean;
 }
 
-
-interface AsbCreateCaptchaResult {
+export interface AsbCreateCaptchaResult {
   ok: boolean;
   skipped?: string;
   error?: string;
   existing?: boolean;
-  messageId?: any;
+  messageId?: number;
 }
 
-interface AsbCaptchaCallbackResult {
+export interface AsbCaptchaCallbackResult {
   answer?: string;
   alert?: boolean;
   error?: string;
@@ -409,28 +454,27 @@ interface AsbCaptchaCallbackResult {
   rec?: AsbCaptchaRecord;
 }
 
-type AsbProcessExpiredFn = (input: {
+export type AsbProcessExpiredFn = (input: {
   api: AsbTelegramApi;
-  chatId: any;
+  chatId: AsbChatId;
   chatTitle: string;
   settings: AsbSettings;
 }) => Promise<number>;
 
-
-interface AsbCallbackContext extends AsbBotContext {
+export interface AsbCallbackContext extends AsbBotContext {
   callbackQuery: AsbTelegramCallbackQuery;
 }
 
-interface AsbChatMemberContext extends AsbBotContext {
+export interface AsbChatMemberContext extends AsbBotContext {
   chatMember: AsbChatMemberUpdated;
 }
 
-interface AsbMyChatMemberContext extends AsbBotContext {
+export interface AsbMyChatMemberContext extends AsbBotContext {
   myChatMember: AsbChatMemberUpdated;
 }
 
 /** Минимальный контракт grammY Bot, который используют регистраторы команд и событий. */
-interface AsbBotRegistrar {
+export interface AsbBotRegistrar {
   command(name: string, handler: (ctx: AsbMessageContext) => unknown): unknown;
   on(event: 'my_chat_member', handler: (ctx: AsbMyChatMemberContext) => unknown): unknown;
   on(event: 'chat_member', handler: (ctx: AsbChatMemberContext) => unknown): unknown;
@@ -438,7 +482,7 @@ interface AsbBotRegistrar {
   callbackQuery(trigger: RegExp | string, handler: (ctx: AsbCallbackContext) => unknown): unknown;
 }
 
-interface AsbAdDeletionEntry {
+export interface AsbAdDeletionEntry {
   chatId: number;
   messageId: number;
   deleteAt: number;

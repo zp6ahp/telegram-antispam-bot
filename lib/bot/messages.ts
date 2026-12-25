@@ -1,3 +1,4 @@
+import type { AsbMessageContext } from '@/types/domain.ts';
 import { getSettings } from '../settings-store.ts';
 import { bumpStats } from '../chatdata.ts';
 import { isExempt } from '../telegram.ts';

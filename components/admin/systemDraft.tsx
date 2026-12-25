@@ -1,3 +1,4 @@
+import type { AsbSysDraft, AsbSystemView } from '@/types/ui.ts';
 import { makeSysDraft } from './constants';
 
 export { makeSysDraft };
@@ -29,8 +30,8 @@ export function hasSystemDraftEdits(
 }
 
 /** Формирует payload для PUT /api/admin/system (пустые секреты не отправляются). */
-export function buildSystemPayload(draft: AsbSysDraft): Record<string, any> {
-  const payload: Record<string, any> = {
+export function buildSystemPayload(draft: AsbSysDraft): Record<string, unknown> {
+  const payload: Record<string, unknown> = {
     adminIds: draft.adminIds,
     appUrl: draft.appUrl,
   };

@@ -1,3 +1,4 @@
+import type { AsbCaptchaRecord, AsbChatId, AsbCreateCaptchaResult, AsbSettings, AsbTelegramApi, AsbTelegramUser } from '@/types/domain.ts';
 import { tg, getChatAdminStatus } from '../telegram.ts';
 import { MUTE_PERMISSIONS } from '../moderation.ts';
 import { mention, fullName } from '../format.ts';
@@ -25,10 +26,6 @@ function clampTimeout(sec: number): number {
   return Math.min(3600, Math.max(35, n));
 }
 
-/**
- * @param {{ api: AsbTelegramApi, chatId: any, user: AsbTelegramUser | null | undefined, settings: AsbSettings, replyTo?: any }} input
- * @returns {Promise<AsbCreateCaptchaResult>}
- */
 export async function createCaptcha({
   api,
   chatId,
@@ -37,10 +34,10 @@ export async function createCaptcha({
   replyTo,
 }: {
   api: AsbTelegramApi;
-  chatId: any;
+  chatId: AsbChatId;
   user: AsbTelegramUser | null | undefined;
   settings: AsbSettings;
-  replyTo?: any;
+  replyTo?: number;
 }): Promise<AsbCreateCaptchaResult> {
   if (!settings.captcha?.enabled) return { ok: false, skipped: 'disabled' };
   if (!user || user.is_bot) return { ok: false, skipped: 'bot' };
