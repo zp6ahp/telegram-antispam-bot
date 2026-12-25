@@ -1,19 +1,29 @@
-// @ts-check
 import { setJSON, setAdd, kvKeys, kvRename } from '../store.js';
-import { saveSettings } from '../settings-store.js';
-import { sanitizeStats } from '../stats.js';
+import { saveSettings } from '../settings-store.ts';
+import { sanitizeStats } from '../stats.ts';
 import { ADS_CHATS_KEY } from '../ads/keys.js';
-import { updateAdDeletions } from './ad-deletions.js';
-import { saveChatInfo } from './info.js';
-import { CHAT_SCOPED_PREFIXES } from './chat-keys.js';
+import { updateAdDeletions } from './ad-deletions.ts';
+import { saveChatInfo } from './info.ts';
+import { CHAT_SCOPED_PREFIXES } from './chat-keys.ts';
+import type { MigrationSnapshot } from './migration-snapshot.ts';
 
 /**
  * Записывает данные нового чата по снимку старого и переносит per-user ключи.
- * Вынесено из migrate.js, чтобы оркестрация миграции оставалась компактной.
- * @param {{ oldId: any, newId: any, chat?: any, snapshot: any, movedKeys: any[] }} input
- * @returns {Promise<void>}
+ * Вынесено из migrate.ts, чтобы оркестрация миграции оставалась компактной.
  */
-export async function applyMigrationSteps({ oldId, newId, chat = {}, snapshot, movedKeys }) {
+export async function applyMigrationSteps({
+  oldId,
+  newId,
+  chat = {},
+  snapshot,
+  movedKeys,
+}: {
+  oldId: any;
+  newId: any;
+  chat?: { title?: string; username?: string; [key: string]: any };
+  snapshot: MigrationSnapshot;
+  movedKeys: { from: string; to: string }[];
+}): Promise<void> {
   const { old } = snapshot;
   await saveChatInfo(
     {
@@ -33,7 +43,7 @@ export async function applyMigrationSteps({ oldId, newId, chat = {}, snapshot, m
     await setJSON(`captchas:${newId}`, old.captchas);
   }
   if (Array.isArray(old.ads) && old.ads.length) {
-    const movedAds = old.ads.map((/** @type {any} */ ad) => ({ ...ad, chatId: Number(newId) }));
+    const movedAds = old.ads.map((ad: any) => ({ ...ad, chatId: Number(newId) }));
     await setJSON(`ads:${newId}`, movedAds);
     await setAdd(ADS_CHATS_KEY, newId);
   }
@@ -48,7 +58,7 @@ export async function applyMigrationSteps({ oldId, newId, chat = {}, snapshot, m
       if (await kvRename(key, target)) movedKeys.push({ from: key, to: target });
     }
   }
-  await updateAdDeletions((/** @type {any} */ entry) => {
+  await updateAdDeletions((entry) => {
     if (!entry || typeof entry !== 'object') return entry;
     if (String(entry.chatId) !== oldId) return entry;
     return { ...entry, chatId: Number(newId) };

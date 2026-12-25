@@ -56,7 +56,7 @@ export function walkSourceFiles(rootDir, dir, out = []) {
   for (const entry of fs.readdirSync(full, { withFileTypes: true })) {
     const rel = path.join(dir, entry.name);
     if (entry.isDirectory()) walkSourceFiles(rootDir, rel, out);
-    else if (/\.(?:js|mjs)$/.test(entry.name)) out.push(rel);
+    else if (/\.(?:js|mjs|ts|tsx)$/.test(entry.name)) out.push(rel);
   }
   return out;
 }

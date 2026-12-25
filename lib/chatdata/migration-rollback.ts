@@ -1,24 +1,44 @@
-// @ts-check
 import { setJSON, setAdd, setRemove, kvDel, kvRename } from '../store.js';
 import { ADS_CHATS_KEY, AD_DELETIONS_KEY } from '../ads/keys.js';
+import type { MigrationReport, MigrationRollbackError } from './migration-marker.ts';
+import type { MigrationSnapshot } from './migration-snapshot.ts';
 
-const defaultOps = { setJSON, setAdd, setRemove, kvDel, kvRename };
+type RollbackOp = (...args: any[]) => Promise<any>;
+
+export interface RollbackOps {
+  setJSON: RollbackOp;
+  setAdd: RollbackOp;
+  setRemove: RollbackOp;
+  kvDel: RollbackOp;
+  kvRename: RollbackOp;
+}
+
+const defaultOps: RollbackOps = { setJSON, setAdd, setRemove, kvDel, kvRename };
+
+function errorText(error: unknown): string {
+  if (error && typeof error === 'object' && 'message' in error) {
+    const message = (error as { message?: unknown }).message;
+    if (message) return String(message);
+  }
+  return String(error);
+}
 
 /**
  * Откатывает частично выполненную миграцию чата к снимку.
  * Каждая операция повторяется `retries` раз; ошибки не прерывают остальные
  * шаги, а собираются в отчёт { ok, errors } для маркера миграции.
- * @param {any} snapshot
- * @param {{ ops?: any, retries?: number, retryDelayMs?: number }} [options]
- * @returns {Promise<{ ok: boolean, errors: any[] }>}
  */
-export async function rollbackMigration(snapshot, { ops = defaultOps, retries = 1, retryDelayMs = 0 } = {}) {
-  /** @type {any[]} */
-  const errors = [];
-  /** @param {string} operation @param {string} target @param {() => Promise<any>} fn @returns {Promise<boolean>} */
-  const run = async (operation, target, fn) => {
-    /** @type {any} */
-    let lastError;
+export async function rollbackMigration(
+  snapshot: MigrationSnapshot | null | undefined,
+  {
+    ops = defaultOps,
+    retries = 1,
+    retryDelayMs = 0,
+  }: { ops?: RollbackOps; retries?: number; retryDelayMs?: number } = {}
+): Promise<MigrationReport> {
+  const errors: MigrationRollbackError[] = [];
+  const run = async (operation: string, target: string, fn: () => Promise<any>): Promise<boolean> => {
+    let lastError: unknown;
     for (let attempt = 1; attempt <= retries + 1; attempt++) {
       try {
         await fn();
@@ -34,12 +54,20 @@ export async function rollbackMigration(snapshot, { ops = defaultOps, retries = 
       operation,
       target,
       attempts: retries + 1,
-      error: String(lastError?.message || lastError).slice(0, 300),
+      error: errorText(lastError).slice(0, 300),
     });
     return false;
   };
 
-  const { oldId, newId, newKeys = {}, newBefore = {}, old = {}, movedKeys = [] } = snapshot || {};
+  const snap = (snapshot || {}) as Partial<MigrationSnapshot>;
+  const {
+    oldId,
+    newId,
+    newKeys = {},
+    newBefore = {},
+    old = {},
+    movedKeys = [],
+  } = snap;
 
   // 1. Возвращаем per-user ключи, перенесённые из старого чата в новый.
   for (const { from, to } of [...movedKeys].reverse()) {
@@ -57,8 +85,7 @@ export async function rollbackMigration(snapshot, { ops = defaultOps, retries = 
   }
 
   // 3. Восстанавливаем membership-сеты.
-  /** @param {string} setKey @param {any} before @param {any[]} ids @returns {Promise<void>} */
-  const restoreSet = async (setKey, before, ids) => {
+  const restoreSet = async (setKey: string, before: unknown, ids: any[]): Promise<void> => {
     if (!Array.isArray(before)) return;
     for (const id of ids) {
       const target = String(id);
@@ -69,8 +96,8 @@ export async function rollbackMigration(snapshot, { ops = defaultOps, retries = 
       }
     }
   };
-  await restoreSet('chats', snapshot?.chatsBefore, [oldId, newId]);
-  await restoreSet(ADS_CHATS_KEY, snapshot?.adsChatsBefore, [oldId, newId]);
+  await restoreSet('chats', snap.chatsBefore, [oldId, newId]);
+  await restoreSet(ADS_CHATS_KEY, snap.adsChatsBefore, [oldId, newId]);
 
   // 4. Возвращаем данные старого чата (или удаляем, если до миграции их не было).
   const oldKeys = {
@@ -81,8 +108,9 @@ export async function rollbackMigration(snapshot, { ops = defaultOps, retries = 
     captchas: `captchas:${oldId}`,
     ads: `ads:${oldId}`,
   };
+  const oldRecord = old as Record<string, any>;
   for (const [name, key] of Object.entries(oldKeys)) {
-    const value = old?.[name];
+    const value = oldRecord[name];
     if (value === null || value === undefined) {
       await run('kvDel', key, () => ops.kvDel(key));
     } else {
@@ -90,7 +118,7 @@ export async function rollbackMigration(snapshot, { ops = defaultOps, retries = 
     }
   }
 
-  const adDeletions = old?.adDeletions;
+  const adDeletions = oldRecord.adDeletions;
   if (adDeletions === null || adDeletions === undefined) {
     await run('kvDel', AD_DELETIONS_KEY, () => ops.kvDel(AD_DELETIONS_KEY));
   } else {

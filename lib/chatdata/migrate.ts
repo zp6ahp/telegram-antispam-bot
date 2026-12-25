@@ -1,16 +1,25 @@
-// @ts-check
 import { setJSON, kvDel, withLock } from '../store.js';
-import { removeChat } from './remove.js';
-import { migrationMarkerKey, migrationSnapshotKey } from './chat-keys.js';
-import { rollbackMigration } from './migration-rollback.js';
-import { captureMigrationSnapshot } from './migration-snapshot.js';
-import { applyMigrationSteps } from './migration-steps.js';
+import { removeChat } from './remove.ts';
+import { migrationMarkerKey, migrationSnapshotKey } from './chat-keys.ts';
+import { rollbackMigration } from './migration-rollback.ts';
+import { captureMigrationSnapshot } from './migration-snapshot.ts';
+import { applyMigrationSteps } from './migration-steps.ts';
 import {
   MIGRATION_MARKER_TTL_SEC,
   MAX_MARKER_ERRORS,
   buildMigrationFailureMarker,
   saveMigrationFailureMarker,
-} from './migration-marker.js';
+} from './migration-marker.ts';
+import type { MigrationReport, MigrationRollbackError } from './migration-marker.ts';
+import type { MigrationMovedKey, MigrationSnapshot } from './migration-snapshot.ts';
+
+function errorText(error: unknown): string {
+  if (error && typeof error === 'object' && 'message' in error) {
+    const message = (error as { message?: unknown }).message;
+    if (message) return String(message);
+  }
+  return String(error);
+}
 
 /**
  * Переносит данные чата при превращении обычной группы в супергруппу
@@ -19,22 +28,28 @@ import {
  * а в `chat:migration:<oldId>` сохраняется маркер сбоя и отчёт об откате.
  * Снимок хранится в `chat:migration-snapshot:<oldId>` для повторного восстановления
  * через recoverIncompleteMigration, если откат не удался с первого раза.
- * @param {any} oldChatId
- * @param {any} newChatId
- * @param {any} [chat]
- * @param {{ removeChatFn?: any, rollbackFn?: any }} [options]
- * @returns {Promise<any>}
  */
 export async function migrateChatData(
-  oldChatId,
-  newChatId,
-  chat = {},
-  { removeChatFn = removeChat, rollbackFn = rollbackMigration } = {}
-) {
+  oldChatId: any,
+  newChatId: any,
+  chat: Record<string, any> = {},
+  {
+    removeChatFn = removeChat,
+    rollbackFn = rollbackMigration,
+  }: {
+    removeChatFn?: (
+      oldId: string,
+      options: { releaseCaptchaUsers: boolean; keepMigrationKeys: boolean }
+    ) => Promise<unknown>;
+    rollbackFn?: (snapshot: MigrationSnapshot) => Promise<unknown>;
+  } = {}
+): Promise<any> {
   const oldId = String(oldChatId);
   const newId = String(newChatId);
   if (oldId === newId) {
-    const error = /** @type {Error & { code?: string }} */ (new Error('ID старого и нового чата совпадают — миграция не требуется.'));
+    const error = new Error('ID старого и нового чата совпадают — миграция не требуется.') as Error & {
+      code?: string;
+    };
     error.code = 'MIGRATION_SAME_CHAT';
     throw error;
   }
@@ -52,10 +67,8 @@ export async function migrateChatData(
   return withLock(`lock:migrate:${oldId}`, async () => {
     const startedAt = Date.now();
     await setJSON(markerKey, { from: oldId, to: newId, startedAt }, MIGRATION_MARKER_TTL_SEC);
-    /** @type {any[]} */
-    const movedKeys = [];
-    /** @type {any} */
-    let snapshot = null;
+    const movedKeys: MigrationMovedKey[] = [];
+    let snapshot: MigrationSnapshot | null = null;
     let captured = false;
 
     try {
@@ -70,16 +83,17 @@ export async function migrateChatData(
       await kvDel(snapshotKey);
       return snapshot.old.info;
     } catch (error) {
-      /** @type {{ ok: boolean, errors: any[] }} */
-      let rollbackReport = { ok: true, errors: [] };
+      let rollbackReport: MigrationReport = { ok: true, errors: [] };
       if (captured) {
-        snapshot.movedKeys = movedKeys;
+        const snap = snapshot as MigrationSnapshot;
+        snap.movedKeys = movedKeys;
         try {
-          const result = await rollbackFn(snapshot);
+          const result = await rollbackFn(snap);
           if (result && typeof result === 'object') {
+            const res = result as { ok?: unknown; errors?: unknown };
             rollbackReport = {
-              ok: Boolean(result.ok),
-              errors: Array.isArray(result.errors) ? result.errors : [],
+              ok: Boolean(res.ok),
+              errors: Array.isArray(res.errors) ? (res.errors as MigrationRollbackError[]) : [],
             };
           } else {
             rollbackReport = {
@@ -94,7 +108,7 @@ export async function migrateChatData(
               {
                 operation: 'rollback',
                 target: `${oldId}->${newId}`,
-                error: String(/** @type {any} */ (rollbackError)?.message || rollbackError).slice(0, 300),
+                error: errorText(rollbackError).slice(0, 300),
               },
             ],
           };
@@ -108,7 +122,7 @@ export async function migrateChatData(
             JSON.stringify(rollbackReport.errors.slice(0, MAX_MARKER_ERRORS))
           );
           try {
-            await setJSON(snapshotKey, snapshot, MIGRATION_MARKER_TTL_SEC);
+            await setJSON(snapshotKey, snap, MIGRATION_MARKER_TTL_SEC);
           } catch {
             /* ignore snapshot save failure */
           }
@@ -124,8 +138,7 @@ export async function migrateChatData(
         markerKey,
         buildMigrationFailureMarker({ oldId, newId, startedAt, error, rollbackReport })
       );
-      const e = /** @type {any} */ (error);
-      console.error('[chatdata] migration failed:', oldId, '->', newId, e?.message || error);
+      console.error('[chatdata] migration failed:', oldId, '->', newId, errorText(error) || error);
       throw error;
     }
   });

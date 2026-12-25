@@ -21,28 +21,26 @@ const SECTION_KEYS = [
 ] as const;
 
 /** Объединяет текущие настройки с патчем и нормализует результат через Valibot-схему. */
-export function mergeSettings(
-  current: unknown,
-  patch: Record<string, unknown> | null | undefined
-): Settings {
+export function mergeSettings(current: unknown, patch: unknown): Settings {
   const base = sanitizeSettings(current || {});
   if (!patch || typeof patch !== 'object') return base;
+  const patchRecord = patch as Record<string, unknown>;
   const merged: Settings = { ...base };
   const mutable = merged as unknown as Record<string, unknown>;
   const baseRecord = base as unknown as Record<string, unknown>;
 
   for (const key of SCALAR_KEYS) {
-    if (key in patch) mutable[key] = patch[key];
+    if (key in patchRecord) mutable[key] = patchRecord[key];
   }
-  const requestedLanguage = normalizeLocale(patch.language);
+  const requestedLanguage = normalizeLocale(patchRecord.language);
   if (requestedLanguage) merged.language = requestedLanguage;
 
   for (const key of SECTION_KEYS) {
-    if (patch[key] && typeof patch[key] === 'object') {
-      mutable[key] = { ...(baseRecord[key] as Record<string, unknown>), ...(patch[key] as Record<string, unknown>) };
+    if (patchRecord[key] && typeof patchRecord[key] === 'object') {
+      mutable[key] = { ...(baseRecord[key] as Record<string, unknown>), ...(patchRecord[key] as Record<string, unknown>) };
     }
   }
-  const nextLanguage = normalizeLocale(patch.language);
+  const nextLanguage = normalizeLocale(patchRecord.language);
   if (nextLanguage && nextLanguage !== base.language) {
     merged.language = nextLanguage;
     return sanitizeSettings(swapDefaultTemplates(merged, nextLanguage));

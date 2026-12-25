@@ -4,7 +4,7 @@
  * Использование: npm run recover-migration -- <oldChatId>
  */
 import { loadLocalEnv } from './load-env.mjs';
-import { recoverIncompleteMigration } from '../lib/chatdata.js';
+import { recoverIncompleteMigration } from '../lib/chatdata.ts';
 
 loadLocalEnv();
 

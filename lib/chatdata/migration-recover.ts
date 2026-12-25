@@ -1,20 +1,28 @@
-// @ts-check
 import { getJSON, setJSON, kvDel, withLock } from '../store.js';
-import { migrationMarkerKey, migrationSnapshotKey } from './chat-keys.js';
-import { rollbackMigration } from './migration-rollback.js';
+import { migrationMarkerKey, migrationSnapshotKey } from './chat-keys.ts';
+import { rollbackMigration } from './migration-rollback.ts';
+import type { MigrationReport, MigrationRollbackError } from './migration-marker.ts';
 
 const MARKER_TTL_SEC = 24 * 3600;
 const MAX_MARKER_ERRORS = 20;
+
+function errorText(error: unknown): string {
+  if (error && typeof error === 'object' && 'message' in error) {
+    const message = (error as { message?: unknown }).message;
+    if (message) return String(message);
+  }
+  return String(error);
+}
 
 /**
  * Повторно запускает откат миграции по маркеру `rollbackIncomplete` и снимку.
  * Безопасно вызывать повторно: при успехе снимок удаляется, маркер помечается
  * `recoveredAt`; при ошибке отчёт обновляется, снимок остаётся для следующей попытки.
- * @param {any} oldChatId
- * @param {{ rollbackFn?: any }} [options]
- * @returns {Promise<any>}
  */
-export async function recoverIncompleteMigration(oldChatId, { rollbackFn = rollbackMigration } = {}) {
+export async function recoverIncompleteMigration(
+  oldChatId: any,
+  { rollbackFn = rollbackMigration }: { rollbackFn?: (snapshot: any) => Promise<unknown> } = {}
+): Promise<any> {
   const oldId = String(oldChatId);
   const markerKey = migrationMarkerKey(oldId);
   const snapshotKey = migrationSnapshotKey(oldId);
@@ -30,12 +38,15 @@ export async function recoverIncompleteMigration(oldChatId, { rollbackFn = rollb
     if (!snapshot || typeof snapshot !== 'object') {
       return { ok: false, error: 'Снимок миграции не найден — восстановление невозможно.' };
     }
-    /** @type {{ ok: boolean, errors: any[] }} */
-    let report;
+    let report: MigrationReport;
     try {
       const result = await rollbackFn(snapshot);
       if (result && typeof result === 'object') {
-        report = { ok: Boolean(result.ok), errors: Array.isArray(result.errors) ? result.errors : [] };
+        const res = result as { ok?: unknown; errors?: unknown };
+        report = {
+          ok: Boolean(res.ok),
+          errors: Array.isArray(res.errors) ? (res.errors as MigrationRollbackError[]) : [],
+        };
       } else {
         report = {
           ok: false,
@@ -49,7 +60,7 @@ export async function recoverIncompleteMigration(oldChatId, { rollbackFn = rollb
           {
             operation: 'rollback',
             target: `${oldId}->${marker.to}`,
-            error: String(/** @type {any} */ (error)?.message || error).slice(0, 300),
+            error: errorText(error).slice(0, 300),
           },
         ],
       };

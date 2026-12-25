@@ -1,28 +1,31 @@
-// @ts-check
 import { getJSON, setJSON, setAdd, setMembers, withLock } from '../store.js';
 
-/** @returns {Promise<string[]>} */
-export async function getChatIds() {
+export async function getChatIds(): Promise<string[]> {
   return setMembers('chats');
 }
 
-/** @param {any} chatId @returns {Promise<AsbChatInfo | null>} */
-export async function getChatInfo(chatId) {
+export async function getChatInfo(chatId: any): Promise<AsbChatInfo | null> {
   return getJSON(`chat:info:${chatId}`, null);
+}
+
+export interface SaveChatInfoInput {
+  id: number | string;
+  title?: string;
+  username?: string;
+  type?: string;
 }
 
 /**
  * Сохраняет/обновляет информацию о чате и добавляет его в общий список.
- * @param {{id:number|string, title?:string, username?:string, type?:string}} chat
- * @param {{active?:boolean}} [opts]
- * @returns {Promise<AsbChatInfo>}
  */
-export async function saveChatInfo(chat, opts = {}) {
+export async function saveChatInfo(
+  chat: SaveChatInfoInput,
+  opts: { active?: boolean } = {}
+): Promise<AsbChatInfo> {
   const id = String(chat.id);
   return withLock(`lock:chat:info:${id}`, async () => {
     const existing = (await getChatInfo(id)) || null;
-    /** @type {AsbChatInfo} */
-    const info = {
+    const info: AsbChatInfo = {
       id: Number(chat.id),
       title: chat.title || existing?.title || 'Untitled',
       username: chat.username ?? existing?.username ?? '',
@@ -37,8 +40,7 @@ export async function saveChatInfo(chat, opts = {}) {
   });
 }
 
-/** @param {any} chatId @returns {Promise<AsbChatInfo | null>} */
-export async function markChatInactive(chatId) {
+export async function markChatInactive(chatId: any): Promise<AsbChatInfo | null> {
   return withLock(`lock:chat:info:${String(chatId)}`, async () => {
     const info = await getChatInfo(chatId);
     if (!info) return null;

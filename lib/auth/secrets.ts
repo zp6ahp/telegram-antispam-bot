@@ -1,16 +1,11 @@
-// @ts-check
 import { safeEqualStr, verifyPasswordHash } from '../config.js';
-import { getConfig } from '../runtime-config.js';
-
-// ---------- passwords / shared secrets ----------
+import { getConfig } from '../runtime-config.ts';
 
 /**
  * Проверяет пароль администратора. Если пароль задан в панели (scrypt-хэш) —
  * используется только он; иначе — ADMIN_PASSWORD из переменных окружения.
- * @param {unknown} provided
- * @returns {Promise<boolean>}
  */
-export async function checkPassword(provided) {
+export async function checkPassword(provided: unknown): Promise<boolean> {
   const config = await getConfig();
   const pw = String(provided ?? '');
   if (config.adminPasswordSet) {
@@ -22,8 +17,7 @@ export async function checkPassword(provided) {
   return false;
 }
 
-/** @param {Request} req @returns {string} */
-export function getRequestSecret(req) {
+export function getRequestSecret(req: Request): string {
   const auth = req.headers.get('authorization') || '';
   const bearer = auth.toLowerCase().startsWith('bearer ') ? auth.slice(7).trim() : '';
   if (bearer) return bearer;
@@ -37,15 +31,13 @@ export function getRequestSecret(req) {
   }
 }
 
-/** @param {unknown} provided @returns {Promise<boolean>} */
-export async function checkSharedSecret(provided) {
+export async function checkSharedSecret(provided: unknown): Promise<boolean> {
   const config = await getConfig();
   if (!config.setupSecret || !provided) return false;
   return safeEqualStr(provided, config.setupSecret);
 }
 
-/** @param {AsbSession | null | undefined} session @returns {AsbPublicUser | null} */
-export function publicUser(session) {
+export function publicUser(session: AsbSession | null | undefined): AsbPublicUser | null {
   if (!session) return null;
   return {
     id: session.uid,

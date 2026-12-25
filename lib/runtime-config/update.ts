@@ -1,25 +1,27 @@
-// @ts-check
 import { setJSON, withLock } from '../store.js';
 import { encryptSecrets, decryptSecrets, parseAdminIdList, hashPassword } from '../config.js';
-import { CONFIG_KEY, readConfigDoc, normalizeDoc } from './doc.js';
+import { CONFIG_KEY, readConfigDoc, normalizeDoc } from './doc.ts';
+
+export type UpdateSystemConfigResult =
+  | { ok: true; passwordChanged: boolean; secretsReset: boolean }
+  | { ok: false; code: string; params?: Record<string, unknown> };
 
 /**
  * Обновляет системные настройки (только переданные поля).
  * Секретные поля передаются как есть и сразу шифруются; пустые значения игнорируются.
- * @param {Record<string, any>} [patch]
- * @param {{ updatedBy?: string }} [options]
- * @returns {Promise<{ ok: true, passwordChanged: boolean, secretsReset: boolean } | { ok: false, code: string, params?: Record<string, unknown> }>}
  */
-export async function updateSystemConfig(patch = {}, { updatedBy = '' } = {}) {
-  return withLock('lock:config', async () => {
+export async function updateSystemConfig(
+  patch: Record<string, any> = {},
+  { updatedBy = '' }: { updatedBy?: string } = {}
+): Promise<UpdateSystemConfigResult> {
+  return withLock('lock:config', async (): Promise<UpdateSystemConfigResult> => {
     const existingRaw = await readConfigDoc();
     const doc = normalizeDoc(existingRaw || {});
 
     const hasNewSecrets = Boolean(
       patch.botToken || patch.webhookSecret || patch.setupSecret || patch.casApiKey || patch.newPassword
     );
-    /** @type {Record<string, any>} */
-    let secrets = {};
+    let secrets: Record<string, any> = {};
     let secretsReset = false;
     if (doc.secrets) {
       const decrypted = decryptSecrets(doc.secrets);

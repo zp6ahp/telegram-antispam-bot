@@ -1,11 +1,9 @@
-// @ts-check
 /**
  * Первичная настройка нужна, когда нет ни одного способа войти:
  * нет пароля в панели, нет ADMIN_PASSWORD в окружении и нет пары BOT_TOKEN + ADMIN_IDS
  * (которая позволила бы войти через Telegram Mini App).
  */
-/** @param {AsbRuntimeConfig | null | undefined} config @returns {boolean} */
-export function isSetupRequired(config) {
+export function isSetupRequired(config: AsbRuntimeConfig | null | undefined): boolean {
   if (!config) return false;
   if (config.adminPasswordSet) return false;
   if (config.envAdminPasswordSet) return false;
@@ -13,12 +11,8 @@ export function isSetupRequired(config) {
   return true;
 }
 
-/**
- * Безопасная (без секретов) информация о системе для админки.
- * @param {AsbRuntimeConfig} config
- * @returns {AsbPublicSystemInfo}
- */
-export function publicSystemInfo(config) {
+/** Безопасная (без секретов) информация о системе для админки. */
+export function publicSystemInfo(config: AsbRuntimeConfig): AsbPublicSystemInfo {
   return {
     bot: {
       botTokenSet: Boolean(config.botToken),

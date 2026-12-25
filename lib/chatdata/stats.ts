@@ -1,20 +1,18 @@
-// @ts-check
 import { getJSON, setJSON, withLock, isLockTimeout } from '../store.js';
-import { sanitizeStats, pruneDaily, DEFAULT_STATS } from '../stats.js';
+import { sanitizeStats, pruneDaily, DEFAULT_STATS } from '../stats.ts';
 
-/** @param {any} chatId @returns {Promise<AsbChatStats>} */
-export async function getStats(chatId) {
+export async function getStats(chatId: any): Promise<AsbChatStats> {
   return sanitizeStats((await getJSON(`chat:stats:${chatId}`, null)) || DEFAULT_STATS());
 }
 
 /**
  * Инкрементирует счётчики статистики чата (включая дневные).
  * Поддерживаемые поля: messages, spam, warns, punishments, captchaPass, captchaFail.
- * @param {any} chatId
- * @param {Partial<Record<AsbStatField, number>>} [fields]
- * @returns {Promise<AsbChatStats>}
  */
-export async function bumpStats(chatId, fields = {}) {
+export async function bumpStats(
+  chatId: any,
+  fields: Partial<Record<AsbStatField, number>> = {}
+): Promise<AsbChatStats> {
   try {
     return await withLock(`lock:stats:${String(chatId)}`, async () => {
       const stats = sanitizeStats((await getJSON(`chat:stats:${chatId}`, null)) || DEFAULT_STATS());

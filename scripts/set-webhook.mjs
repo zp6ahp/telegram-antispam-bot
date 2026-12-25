@@ -12,7 +12,7 @@
  * /api/webhook отклоняет все запросы (fail-closed).
  */
 
-import { getConfig } from '../lib/runtime-config.js';
+import { getConfig } from '../lib/runtime-config.ts';
 import { applyWebhook, removeWebhook, BOT_COMMANDS, sanitizeTelegramError } from '../lib/webhook-setup.js';
 import { loadLocalEnv } from './load-env.mjs';
 

@@ -1,7 +1,6 @@
-// @ts-check
-import { getConfig, isGlobalAdminInConfig } from '../runtime-config.js';
-import { COOKIE_NAME, parseCookies, readSessionPayload } from './session-token.js';
-import { isSessionRevoked } from './session-revoke.js';
+import { getConfig, isGlobalAdminInConfig } from '../runtime-config.ts';
+import { COOKIE_NAME, parseCookies, readSessionPayload } from './session-token.ts';
+import { isSessionRevoked } from './session-revoke.ts';
 import { DEFAULT_LOCALE, t } from '../i18n/index.js';
 
 export {
@@ -9,19 +8,19 @@ export {
   serializeSessionCookie,
   clearSessionCookie,
   parseCookies,
-} from './session-token.js';
-export { revokeSession } from './session-revoke.js';
+} from './session-token.ts';
+export { revokeSession } from './session-revoke.ts';
 
 /**
  * Проверяет подписанную cookie-сессию.
  * Права (global) и актуальность версии авторизации вычисляются по текущей
  * конфигурации, а не берутся из cookie — изменение ADMIN_IDS или смена пароля
  * действуют немедленно.
- * @param {Request} req
- * @param {{ fresh?: boolean }} [options]
- * @returns {Promise<AsbSession | null>}
  */
-export async function getSession(req, { fresh = false } = {}) {
+export async function getSession(
+  req: Request,
+  { fresh = false }: { fresh?: boolean } = {}
+): Promise<AsbSession | null> {
   const cookies = parseCookies(req.headers.get('cookie'));
   const payload = readSessionPayload(cookies[COOKIE_NAME]);
   if (!payload) return null;

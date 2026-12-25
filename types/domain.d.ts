@@ -338,18 +338,7 @@ interface AsbRuntimeConfig {
   storageConfigured: boolean;
 }
 
-interface AsbConfigDoc {
-  version: number;
-  updatedAt: number;
-  updatedBy: string;
-  adminIds: number[];
-  adminIdsConfigured: boolean;
-  appUrl: string;
-  botUsername: string;
-  botId: number;
-  authVersion: number;
-  secrets: any;
-}
+type AsbConfigDoc = import('../lib/runtime-config/schema.ts').ConfigDoc;
 
 interface AsbSession {
   uid: number;

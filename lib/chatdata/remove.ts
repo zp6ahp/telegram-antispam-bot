@@ -1,22 +1,23 @@
-// @ts-check
 import { kvDel, kvKeys, setRemove } from '../store.js';
 import { ADS_CHATS_KEY } from '../ads/keys.js';
-import { updateAdDeletions } from './ad-deletions.js';
+import { updateAdDeletions } from './ad-deletions.ts';
 import { releasePendingCaptchaUsers } from '../captcha/cleanup.js';
-import { listChatScopedKeys, migrationMarkerKey, migrationSnapshotKey } from './chat-keys.js';
+import { listChatScopedKeys, migrationMarkerKey, migrationSnapshotKey } from './chat-keys.ts';
 
-/**
- * @param {any} chatId
- * @param {{ releaseCaptchaUsers?: boolean, api?: any, keepMigrationKeys?: boolean }} [options]
- * @returns {Promise<void>}
- */
-export async function removeChat(chatId, { releaseCaptchaUsers = true, api = null, keepMigrationKeys = false } = {}) {
+export async function removeChat(
+  chatId: any,
+  {
+    releaseCaptchaUsers = true,
+    api = null,
+    keepMigrationKeys = false,
+  }: { releaseCaptchaUsers?: boolean; api?: any; keepMigrationKeys?: boolean } = {}
+): Promise<void> {
   const id = String(chatId);
   if (releaseCaptchaUsers) {
     try {
       await releasePendingCaptchaUsers(id, { api });
     } catch (error) {
-      const e = /** @type {any} */ (error);
+      const e = error as { message?: string };
       console.warn('[chatdata] release captcha users failed:', id, e?.message || error);
     }
   }
@@ -37,7 +38,7 @@ export async function removeChat(chatId, { releaseCaptchaUsers = true, api = nul
   }
   await setRemove('chats', id);
   await setRemove(ADS_CHATS_KEY, id);
-  await updateAdDeletions((/** @type {any} */ entry) => {
+  await updateAdDeletions((entry) => {
     if (!entry || typeof entry !== 'object') return entry;
     return String(entry.chatId) === id ? null : entry;
   });

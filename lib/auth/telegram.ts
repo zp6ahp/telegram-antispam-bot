@@ -1,22 +1,17 @@
-// @ts-check
 import crypto from 'node:crypto';
 import { safeEqualStr } from '../config.js';
-import { getConfig } from '../runtime-config.js';
+import { getConfig } from '../runtime-config.ts';
 import { fullName } from '../format.js';
-import { makeSession } from './session.js';
-
-// ---------- Telegram WebApp initData ----------
+import { makeSession } from './session.ts';
 
 /**
  * Проверяет подпись initData из Telegram WebApp (Mini App).
  * Документация: https://core.telegram.org/bots/webapps#validating-data-received-via-the-mini-app
- * @param {unknown} initData
- * @returns {Promise<AsbTelegramUser | null>} объект пользователя Telegram или null
  */
-export async function validateInitData(initData) {
+export async function validateInitData(initData: unknown): Promise<AsbTelegramUser | null> {
   const { botToken } = await getConfig();
   if (!botToken || !initData || typeof initData !== 'string') return null;
-  let params;
+  let params: URLSearchParams;
   try {
     params = new URLSearchParams(initData);
   } catch {
@@ -26,7 +21,7 @@ export async function validateInitData(initData) {
   if (!hash) return null;
   params.delete('hash');
 
-  const pairs = [];
+  const pairs: [string, string][] = [];
   for (const [key, value] of params.entries()) pairs.push([key, value]);
   pairs.sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0));
   const dataCheckString = pairs.map(([key, value]) => `${key}=${value}`).join('\n');
@@ -42,14 +37,16 @@ export async function validateInitData(initData) {
   try {
     const user = JSON.parse(params.get('user') || 'null');
     if (!user || !user.id) return null;
-    return user;
+    return user as AsbTelegramUser;
   } catch {
     return null;
   }
 }
 
-/** @param {AsbTelegramUser} user @param {AsbRuntimeConfig} config @returns {AsbSession} */
-export function sessionFromTelegramUser(user, config) {
+export function sessionFromTelegramUser(
+  user: AsbTelegramUser,
+  config: AsbRuntimeConfig
+): AsbSession {
   return makeSession({
     uid: user.id,
     name: fullName(user),

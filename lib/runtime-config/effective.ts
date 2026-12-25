@@ -1,20 +1,17 @@
-// @ts-check
 import { getEnvFallback, getStorageConfig, decryptSecrets } from '../config.js';
-import { readConfigDoc, normalizeDoc } from './doc.js';
+import { readConfigDoc, normalizeDoc } from './doc.ts';
 
 /**
  * Эффективная конфигурация: значения из панели (Redis) имеют приоритет,
  * переменные окружения используются как fallback для первого запуска/совместимости.
  * Секреты расшифровываются только в памяти сервера и никогда не возвращаются наружу.
  */
-/** @returns {Promise<AsbRuntimeConfig>} */
-export async function getConfig() {
+export async function getConfig(): Promise<AsbRuntimeConfig> {
   const env = getEnvFallback();
   const raw = await readConfigDoc();
   const doc = raw ? normalizeDoc(raw) : null;
 
-  /** @type {Record<string, any>} */
-  let secrets = {};
+  let secrets: Record<string, any> = {};
   let secretsUnreadable = false;
   if (doc?.secrets) {
     const decrypted = decryptSecrets(doc.secrets);

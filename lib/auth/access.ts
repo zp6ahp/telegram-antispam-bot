@@ -1,15 +1,15 @@
-// @ts-check
-import { getChatIds, getChatInfo } from '../chatdata.js';
+import { getChatIds, getChatInfo } from '../chatdata.ts';
 import { getChatAdminStatus } from '../telegram.js';
 import { mapLimit } from '../async.js';
 
-// ---------- access helpers ----------
+type AccessSession = { uid: any; global?: boolean };
 
-/** @param {{ uid: any, global?: boolean } | null | undefined} session @returns {Promise<AsbChatInfo[]>} */
-export async function getAccessibleChats(session) {
+export async function getAccessibleChats(
+  session: AccessSession | null | undefined
+): Promise<AsbChatInfo[]> {
   if (!session) return [];
   const ids = await getChatIds();
-  const infos = /** @type {AsbChatInfo[]} */ ((await Promise.all(ids.map((id) => getChatInfo(id)))).filter(Boolean));
+  const infos = (await Promise.all(ids.map((id) => getChatInfo(id)))).filter(Boolean) as AsbChatInfo[];
   const checked = await mapLimit(infos, 5, async (info) => {
     if (session.global) return info;
     if (!info.active) return null;
@@ -23,7 +23,7 @@ export async function getAccessibleChats(session) {
       return { ...info, accessUnknown: true };
     }
   });
-  const out = /** @type {AsbChatInfo[]} */ (checked.filter(Boolean));
+  const out = checked.filter((item): item is AsbChatInfo => Boolean(item));
   out.sort((a, b) => {
     const aa = a.active !== false ? 0 : 1;
     const bb = b.active !== false ? 0 : 1;
@@ -33,14 +33,10 @@ export async function getAccessibleChats(session) {
   return out;
 }
 
-/**
- * Проверяет доступ к управлению чатом и возвращает причину отказа.
- * reason: 'unauthenticated' | 'not_found' | 'inactive' | 'unknown' | 'forbidden'
- * @param {{ uid: any, global?: boolean } | null | undefined} session
- * @param {any} chatId
- * @returns {Promise<{ok:boolean, reason?:string}>}
- */
-export async function getChatAccess(session, chatId) {
+export async function getChatAccess(
+  session: AccessSession | null | undefined,
+  chatId: any
+): Promise<{ ok: boolean; reason?: string }> {
   if (!session) return { ok: false, reason: 'unauthenticated' };
   if (session.global) return { ok: true };
   const info = await getChatInfo(chatId);
@@ -56,7 +52,9 @@ export async function getChatAccess(session, chatId) {
   }
 }
 
-/** @param {{ uid: any, global?: boolean } | null | undefined} session @param {any} chatId @returns {Promise<boolean>} */
-export async function canManageChat(session, chatId) {
+export async function canManageChat(
+  session: AccessSession | null | undefined,
+  chatId: any
+): Promise<boolean> {
   return (await getChatAccess(session, chatId)).ok;
 }

@@ -1,16 +1,13 @@
-// @ts-check
 import { getJSON, setJSON, kvDel, withLock } from '../store.js';
 import { AD_DELETIONS_KEY } from '../ads/keys.js';
 
 /** Атомарно преобразует очередь автоудалений рекламы (null — удалить запись). */
-/** @param {(entry: any) => any} transform @returns {Promise<void>} */
-export async function updateAdDeletions(transform) {
+export async function updateAdDeletions(transform: (entry: any) => any): Promise<void> {
   await withLock('lock:ads:deletions', async () => {
     const raw = await getJSON(AD_DELETIONS_KEY, []);
     if (!Array.isArray(raw) || !raw.length) return;
     let changed = false;
-    /** @type {any[]} */
-    const next = [];
+    const next: any[] = [];
     for (const entry of raw) {
       const mapped = transform(entry);
       if (mapped !== entry) changed = true;

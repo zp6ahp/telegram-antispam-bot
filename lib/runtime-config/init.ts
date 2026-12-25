@@ -1,19 +1,20 @@
-// @ts-check
 import crypto from 'node:crypto';
 import { kvSetNX } from '../store.js';
-import {
-  getEnvFallback,
-  encryptSecrets,
-  parseAdminIdList,
-  hashPassword,
-} from '../config.js';
-import { CONFIG_KEY, normalizeDoc } from './doc.js';
+import { getEnvFallback, encryptSecrets, parseAdminIdList, hashPassword } from '../config.js';
+import { CONFIG_KEY, normalizeDoc } from './doc.ts';
+
+export interface InitFirstConfigInput {
+  password: string;
+  adminIds: unknown;
+  botToken?: string;
+  botUsername?: string;
+  botId?: number;
+  updatedBy?: string;
+}
 
 /**
  * Первичная настройка панели. Атомарно занимает ключ app:config через SET NX,
  * поэтому одновременно выиграть гонку может только один запрос.
- * @param {{ password: string, adminIds: any, botToken?: string, botUsername?: string, botId?: number, updatedBy?: string }} input
- * @returns {Promise<{ ok: true } | { ok: false, code: string }>}
  */
 export async function initFirstConfig({
   password,
@@ -22,11 +23,10 @@ export async function initFirstConfig({
   botUsername = '',
   botId = 0,
   updatedBy = '',
-}) {
+}: InitFirstConfigInput): Promise<{ ok: true } | { ok: false; code: string }> {
   const env = getEnvFallback();
   const webhookSecret = env.webhookSecret || crypto.randomBytes(24).toString('hex');
-  /** @type {Record<string, any>} */
-  const secrets = {
+  const secrets: Record<string, any> = {
     webhookSecret,
     adminPasswordHash: hashPassword(password),
   };

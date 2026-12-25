@@ -1,16 +1,48 @@
-// @ts-check
 import { getJSON, setMembers } from '../store.js';
-import { getSettings } from '../settings-store.js';
+import { getSettings } from '../settings-store.ts';
 import { ADS_CHATS_KEY, AD_DELETIONS_KEY } from '../ads/keys.js';
-import { getChatInfo } from './info.js';
+import { getChatInfo } from './info.ts';
+
+export interface MigrationMovedKey {
+  from: string;
+  to: string;
+}
+
+export interface MigrationSnapshotOld {
+  info: AsbChatInfo | null;
+  settings: AsbSettings;
+  stats: any;
+  logs: any;
+  captchas: any;
+  ads: any;
+  adDeletions: any;
+}
+
+export interface MigrationSnapshot {
+  oldId: string;
+  newId: string;
+  old: MigrationSnapshotOld;
+  newKeys: Record<string, string>;
+  newBefore: Record<string, any>;
+  chatsBefore: any;
+  adsChatsBefore: any;
+  movedKeys: MigrationMovedKey[];
+  startedAt?: number;
+}
 
 /**
  * Снимает состояние старого и нового чата до начала миграции:
  * данные старого чата, ключи нового чата и membership-сеты.
- * @param {{ oldId: any, newId: any, newKeys: Record<string, string> }} input
- * @returns {Promise<any>}
  */
-export async function captureMigrationSnapshot({ oldId, newId, newKeys }) {
+export async function captureMigrationSnapshot({
+  oldId,
+  newId,
+  newKeys,
+}: {
+  oldId: any;
+  newId: any;
+  newKeys: Record<string, string>;
+}): Promise<MigrationSnapshot> {
   const [oldInfo, oldSettings, oldStats, oldLogs, oldCaptchas, oldAds, oldAdDeletions] =
     await Promise.all([
       getChatInfo(oldId),
@@ -21,7 +53,7 @@ export async function captureMigrationSnapshot({ oldId, newId, newKeys }) {
       getJSON(`ads:${oldId}`, null),
       getJSON(AD_DELETIONS_KEY, null),
     ]);
-  const old = {
+  const old: MigrationSnapshotOld = {
     info: oldInfo,
     settings: oldSettings,
     stats: oldStats,
