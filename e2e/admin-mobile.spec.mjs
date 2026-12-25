@@ -66,7 +66,11 @@ test('admin mobile: wizard inputs 16px (no iOS zoom), sticky topbar, visible but
   await expect(menuButton).toBeVisible();
   await menuButton.click();
   await expect(page.locator('.sidebar')).toHaveClass(/open/);
-  await page.locator('.sidebar-backdrop').click();
+  // Кликаем по backdrop правее сайдбара: центр/правый край вьюпорта может быть
+  // перекрыт открытым сайдбаром или выходить за фактическую ширину backdrop в WebKit.
+  const backdrop = page.locator('.sidebar-backdrop');
+  const backdropBox = await backdrop.boundingBox();
+  await backdrop.click({ position: { x: Math.max(1, backdropBox.width - 10), y: 80 } });
   await expect(page.locator('.sidebar')).not.toHaveClass(/open/);
 
   // Поля на мобильном тоже 16px; горизонтальной прокрутки нет.
