@@ -169,7 +169,7 @@ scripts/
   lib/error-code-scan.mjs     escáner común de fuentes y comprobaciones de docs/catálogo para check-contracts y tests/error-codes.test.mjs
   check-scope.cjs             comprobación estática de imports/variables (npm run lint)
 tests/                        autotests node --test (npm test; componentes JSX mediante tests/jsx-loader.mjs; tests interactivos de UI divididos en tests/ui-interactive-{admin,admin-hooks,ads,setup,i18n,webhook}.test.mjs; tests de errores de rutas en tests/api-route-errors*.test.mjs)
-e2e/                          smoke tests de Playwright (escritorio + móvil Chromium + WebKit iPhone 13): asistente/código incorrecto + cambio de idioma, login/contraseña incorrecta/bloqueo 429, sesión revocada/caducada, persistencia EN/RU/ES, guardar ajustes, error de webhook al aplicar y al guardar; API falsa de Telegram + helpers.mjs
+e2e/                          smoke tests de Playwright: admin-auth.spec.mjs (asistente/código incorrecto + idioma, login/contraseña incorrecta/429, sesión revocada/caducada) y admin-settings.spec.mjs (guardar/webhook con sembrado independiente vía setup API), más móvil Chromium + WebKit iPhone 13; API falsa de Telegram + helpers.mjs
 e2e/fake-telegram-server.mjs  API falsa de Telegram Bot controlable (errores, /state, /reset)
 playwright.config.mjs         configuración de Playwright: proyectos escritorio, Pixel 7 móvil Chromium e iPhone 13 WebKit, cada uno con su propio next start limpio + API falsa de Telegram (npm run test:e2e)
 tsconfig.json, types/         tsc --noEmit (tipos JSDoc/checkJs estrictos para apiError, AppError, API_ERROR_CODES; npm run typecheck)
@@ -648,7 +648,7 @@ Contrato de errores de la API: [`docs/api-errors.es.md`](docs/api-errors.es.md) 
 
 Comprobación de build: `npm run build`.
 Comprobación de código y pruebas: `npm run lint`, `npm run typecheck`, `npm test`, `npm run test:coverage`, `npm run test:coverage:components` (los autotests están en `tests/` y se ejecutan
-con `node --test` integrado + JSX-loader; informe general — umbrales 80/85/80, componentes — 80/85/80; CI — `.github/workflows/ci.yml`).
+con `node --test` integrado + JSX-loader; informe general — umbrales 80/88/80, componentes — 80/88/80; CI — `.github/workflows/ci.yml`).
 E2E smoke: `npm run test:e2e` (Playwright, proyectos escritorio + Pixel 7 móvil Chromium + iPhone 13 WebKit; requiere `npm run build` previo; en local instala navegadores con `npx playwright install chromium webkit` y para proyectos Chromium puedes usar `PLAYWRIGHT_CHANNEL=chrome`; en CI Chromium y WebKit se instalan automáticamente, su caché depende de `package-lock.json` y los fallos suben `playwright-report/` y `test-results/`). Comprobación de contratos/bundle: `npm run check:contracts` (después del build). Docs de errores: `npm run docs:errors` / `npm run docs:errors:check` (también en CI).
 
 ## Diagnóstico de publicidad y captchas

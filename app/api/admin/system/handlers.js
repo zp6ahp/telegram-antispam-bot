@@ -1,3 +1,4 @@
+// @ts-check
 import { NextResponse } from 'next/server';
 import { makeSession, serializeSessionCookie } from '@/lib/auth';
 import { getConfig, publicSystemInfo, updateSystemConfig } from '@/lib/runtime-config';
@@ -6,10 +7,11 @@ import { buildSystemPatch, syncWebhookAfterSave } from '@/lib/system-service';
 import { getCronHeartbeat } from '@/lib/ads';
 import { getWebhookStatus, localizeWebhookResult, localizeWebhookStatus } from '@/lib/webhook-setup';
 import { readJsonBody } from '@/lib/http';
-import { resolveRequestLocale, t } from '@/lib/i18n';
+import { resolveRequestLocale } from '@/lib/i18n';
 import { apiError } from '@/lib/api-response';
 
 /** Метаданные системы для панели (без секретов). */
+/** @param {Request} req */
 export async function handleSystemGet(req) {
   const locale = resolveRequestLocale(req);
   const { error } = await requireGlobalAdmin(req);
@@ -23,12 +25,14 @@ export async function handleSystemGet(req) {
       { headers: NO_STORE }
     );
   } catch (err) {
-    console.error('[system] GET error:', err?.message || err);
+    const e = /** @type {any} */ (err);
+    console.error('[system] GET error:', e?.message || err);
     return apiError(locale, 'api.system.readFailed', undefined, 500);
   }
 }
 
 /** Обновление системных настроек (секреты только принимаются, не возвращаются). */
+/** @param {Request} req */
 export async function handleSystemPut(req) {
   const locale = resolveRequestLocale(req);
   const { error, session } = await requireGlobalAdmin(req, 'api.globalOnly', { fresh: true });
@@ -47,14 +51,15 @@ export async function handleSystemPut(req) {
   let result;
   try {
     result = await updateSystemConfig(validated.patch, {
-      updatedBy: session.name || t(locale, 'api.roleAdmin'),
+      updatedBy: session.name,
     });
   } catch (err) {
-    console.error('[system] save error:', err?.message || err);
+    const e = /** @type {any} */ (err);
+    console.error('[system] save error:', e?.message || err);
     return apiError(locale, 'api.system.saveFailed', undefined, 500);
   }
   if (!result.ok) {
-    return apiError(locale, result.code || 'api.system.saveError', result.params, 400);
+    return apiError(locale, result.code, result.params, 400);
   }
 
   let freshConfig;

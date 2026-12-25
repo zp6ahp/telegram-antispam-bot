@@ -12,7 +12,9 @@
       "ES2022",
       "DOM"
     ],
-    "types": ["node"],
+    "types": [
+      "node"
+    ],
     "paths": {
       "@/*": [
         "./*"
@@ -37,7 +39,16 @@
     "lib/api/chat-access.js",
     "types/**/*.ts",
     ".next/types/**/*.ts",
-    ".next/dev/types/**/*.ts"
+    ".next/dev/types/**/*.ts",
+    "lib/ads/api-handlers.js",
+    "lib/ads/validation.js",
+    "lib/setup/validation.js",
+    "lib/setup/complete.js",
+    "lib/system-service/patch.js",
+    "lib/system-service/webhook.js",
+    "lib/webhook-setup/api.js",
+    "lib/webhook-setup/apply.js",
+    "app/api"
   ],
   "exclude": [
     "node_modules"

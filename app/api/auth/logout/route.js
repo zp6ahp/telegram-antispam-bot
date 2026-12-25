@@ -1,3 +1,4 @@
+// @ts-check
 import { NextResponse } from 'next/server';
 import { clearSessionCookie, getSession, revokeSession } from '@/lib/auth';
 import { NO_STORE } from '@/lib/http';
@@ -5,6 +6,7 @@ import { NO_STORE } from '@/lib/http';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
+/** @param {Request} req */
 export async function POST(req) {
   try {
     const session = await getSession(req);

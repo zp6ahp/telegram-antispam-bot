@@ -1,3 +1,4 @@
+// @ts-check
 import { getConfig } from '../../../lib/runtime-config.js';
 import { safeEqualStr } from '../../../lib/config.js';
 import { handleUpdate } from '../../../lib/bot.js';
@@ -7,12 +8,14 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 
+/** @param {Request} request */
 export async function POST(request) {
   let config;
   try {
     config = await getConfig();
   } catch (error) {
-    console.error('[webhook] config error:', error?.message || error);
+    const e = /** @type {any} */ (error);
+    console.error('[webhook] config error:', e?.message || error);
     return new Response('service unavailable', { status: 503 });
   }
 
@@ -40,7 +43,8 @@ export async function POST(request) {
     await handleUpdate(update);
   } catch (error) {
     // Логируем только описание ошибки: грамМатические ошибки не содержат токен.
-    console.error('[webhook] error:', error?.description || error?.message || error);
+    const e = /** @type {any} */ (error);
+    console.error('[webhook] error:', e?.description || e?.message || error);
   }
   return Response.json({ ok: true }, { headers: NO_STORE });
 }

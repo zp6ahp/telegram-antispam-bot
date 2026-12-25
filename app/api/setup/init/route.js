@@ -1,3 +1,4 @@
+// @ts-check
 import { NextResponse } from 'next/server';
 import { getConfig, isSetupRequired } from '@/lib/runtime-config';
 import { makeSession, serializeSessionCookie, publicUser } from '@/lib/auth';
@@ -20,6 +21,7 @@ const WINDOW_SEC = 600;
  * Ключ конфигурации занимается атомарно (SET NX), поэтому два одновременных
  * запроса не смогут оба создать владельца.
  */
+/** @param {Request} req */
 export async function POST(req) {
   const locale = resolveRequestLocale(req);
   const config = await getConfig();
@@ -39,7 +41,8 @@ export async function POST(req) {
     return apiError(locale, validated.code, validated.params, validated.status);
   }
 
-  const completed = await completeSetup(validated.data, {
+  const completed = await completeSetup({
+    ...validated.data,
     updatedBy: t(locale, 'api.roleSetup'),
   });
   if (!completed.ok) {

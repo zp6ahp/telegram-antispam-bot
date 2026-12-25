@@ -1,3 +1,4 @@
+// @ts-check
 import { NextResponse } from 'next/server';
 import {
   validateInitData,
@@ -17,6 +18,7 @@ export const dynamic = 'force-dynamic';
  * Вход в панель через Telegram Mini App: клиент присылает initData,
  * подписанный Telegram, сервер проверяет подпись и выдаёт HttpOnly-cookie сессию.
  */
+/** @param {Request} req */
 export async function POST(req) {
   const locale = resolveRequestLocale(req);
   const body = (await readJsonBody(req)) || {};

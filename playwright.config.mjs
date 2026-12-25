@@ -3,9 +3,11 @@ import { defineConfig, devices } from '@playwright/test';
 const DESKTOP_PORT = Number(process.env.E2E_PORT || 3100);
 const MOBILE_PORT = Number(process.env.E2E_MOBILE_PORT || 3101);
 const WEBKIT_PORT = Number(process.env.E2E_WEBKIT_PORT || 3102);
+const SETTINGS_PORT = Number(process.env.E2E_SETTINGS_PORT || 3103);
 const TG_DESKTOP_PORT = Number(process.env.E2E_TG_PORT || 3999);
 const TG_MOBILE_PORT = Number(process.env.E2E_TG_MOBILE_PORT || 3998);
 const TG_WEBKIT_PORT = Number(process.env.E2E_TG_WEBKIT_PORT || 3997);
+const TG_SETTINGS_PORT = Number(process.env.E2E_TG_SETTINGS_PORT || 3996);
 const channel = process.env.PLAYWRIGHT_CHANNEL || '';
 
 // Явно перекрываем .env.local и внешние переменные: E2E работает только с памятью процесса
@@ -73,11 +75,20 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium',
-      testMatch: /admin-smoke\.spec\.mjs/,
+      testMatch: /admin-auth\.spec\.mjs/,
       use: {
         ...devices['Desktop Chrome'],
         ...chromiumUse,
         baseURL: `http://127.0.0.1:${DESKTOP_PORT}`,
+      },
+    },
+    {
+      name: 'chromium-settings',
+      testMatch: /admin-settings\.spec\.mjs/,
+      use: {
+        ...devices['Desktop Chrome'],
+        ...chromiumUse,
+        baseURL: `http://127.0.0.1:${SETTINGS_PORT}`,
       },
     },
     {
@@ -106,5 +117,7 @@ export default defineConfig({
     nextServer(MOBILE_PORT, TG_MOBILE_PORT),
     tgServer(TG_WEBKIT_PORT),
     nextServer(WEBKIT_PORT, TG_WEBKIT_PORT),
+    tgServer(TG_SETTINGS_PORT),
+    nextServer(SETTINGS_PORT, TG_SETTINGS_PORT),
   ],
 });

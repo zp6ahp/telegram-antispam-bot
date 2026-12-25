@@ -94,7 +94,6 @@ La validación de publicaciones usa un código estable y un array `errors` con c
 | `api.setup.secretWrong` | Secreto incorrecto. |
 | `api.system.readFailed` | No se pudieron leer los ajustes. Comprueba la conexión del almacenamiento. |
 | `api.system.saveFailed` | No se pudieron guardar los ajustes. Comprueba la conexión del almacenamiento. |
-| `api.system.saveError` | Error al guardar. |
 | `api.system.secretsUnreadable` | No se pudieron descifrar los secretos guardados. Introduce nuevos secretos (token, secretos del webhook/configuración, contraseña) y guarda de nuevo. |
 | `api.system.invalidAppUrl` | URL de aplicación no válida. Ejemplo: https://my-bot.vercel.app |
 | `api.system.passwordShort` | La contraseña debe tener al menos 8 caracteres. |

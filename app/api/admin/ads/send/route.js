@@ -1,3 +1,4 @@
+// @ts-check
 import { NextResponse } from 'next/server';
 import { requireGlobalAdmin, parseChatId, NO_STORE } from '@/lib/api-auth';
 import { getApi } from '@/lib/telegram';
@@ -10,6 +11,7 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 /** Ручная отправка рекламного поста прямо сейчас (только глобальные админы). */
+/** @param {Request} req */
 export async function POST(req) {
   const locale = resolveRequestLocale(req);
   const { error } = await requireGlobalAdmin(req, 'api.adsGlobalOnly');
@@ -35,7 +37,8 @@ export async function POST(req) {
     }
     return NextResponse.json({ ok: true, ad: result.ad }, { headers: NO_STORE });
   } catch (err) {
-    console.error('[ads/send] error:', err?.message || err);
+    const e = /** @type {any} */ (err);
+    console.error('[ads/send] error:', e?.message || err);
     return apiError(locale, 'api.sendPostFailed', undefined, 500);
   }
 }

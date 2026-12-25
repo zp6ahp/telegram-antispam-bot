@@ -94,7 +94,6 @@ Ad validation uses one stable code and an `errors` array of individual codes, wh
 | `api.setup.secretWrong` | Invalid secret. |
 | `api.system.readFailed` | Could not read settings. Check the storage connection. |
 | `api.system.saveFailed` | Could not save settings. Check the storage connection. |
-| `api.system.saveError` | Save error. |
 | `api.system.secretsUnreadable` | Saved secrets could not be decrypted. Enter new secrets (token, webhook/setup secrets, password) and save again. |
 | `api.system.invalidAppUrl` | Invalid application URL. Example: https://my-bot.vercel.app |
 | `api.system.passwordShort` | Password must be at least 8 characters. |

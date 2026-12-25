@@ -9,6 +9,9 @@ export const E2E_SESSION_SECRET = 'e2e-session-secret-fixed';
 /** Базовый URL фейкового Telegram API для проекта Playwright. */
 export function tgBaseFor(testInfo) {
   const name = testInfo?.project?.name || 'chromium';
+  if (name === 'chromium-settings') {
+    return `http://127.0.0.1:${process.env.E2E_TG_SETTINGS_PORT || 3996}`;
+  }
   if (name === 'webkit-mobile') {
     return `http://127.0.0.1:${process.env.E2E_TG_WEBKIT_PORT || 3997}`;
   }

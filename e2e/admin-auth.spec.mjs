@@ -4,9 +4,7 @@ import {
   BOT_TOKEN,
   LOCALES,
   PASSWORD,
-  controlTg,
   expiredSessionValue,
-  loginIfNeeded,
   logoutIfNeeded,
   resetTg,
   switchLocale,
@@ -16,7 +14,7 @@ import {
 
 test.describe.configure({ mode: 'serial' });
 
-test('admin smoke: wizard language switch EN/RU/ES persisted, wrong code localized, then setup succeeds', async ({ page, request }, testInfo) => {
+test('admin auth: wizard language switch EN/RU/ES persisted, wrong code localized, then setup succeeds', async ({ page, request }, testInfo) => {
   const tgBase = tgBaseFor(testInfo);
   await resetTg(request, tgBase);
   const pageErrors = [];
@@ -56,7 +54,7 @@ test('admin smoke: wizard language switch EN/RU/ES persisted, wrong code localiz
   expect(pageErrors).toEqual([]);
 });
 
-test('admin smoke: logout, localized wrong password, EN/RU/ES switch persisted on reload, then login', async ({ page }) => {
+test('admin auth: logout, localized wrong password, EN/RU/ES switch persisted on reload, then login', async ({ page }) => {
   await logoutIfNeeded(page);
 
   for (const locale of LOCALES) {
@@ -83,94 +81,15 @@ test('admin smoke: logout, localized wrong password, EN/RU/ES switch persisted o
   await expect(page.getByText('Webhook and application URL')).toBeVisible();
 });
 
-test('admin smoke: save settings applies webhook; fake API error shows toast with code, retry succeeds', async ({ page, request }, testInfo) => {
-  const tgBase = tgBaseFor(testInfo);
-  await loginIfNeeded(page);
-  await expect(page.locator('.lang-trigger .lang-code').first()).toHaveText('EN');
-
-  // Сохранение настроек: appUrl -> PUT /api/admin/system -> автоматическое применение вебхука.
-  const appUrlInput = page.getByPlaceholder('https://my-bot.vercel.app');
-  await appUrlInput.fill('https://e2e.example');
-  const saveButton = page.locator('.topbar-save-btn');
-  await expect(saveButton).toBeEnabled();
-  await saveButton.click();
-
-  await expect(page.locator('.toast')).toContainText(t('en', 'toast.savedWebhookApplied'));
-  await expect(page.getByText(t('en', 'system.webhookStatus.connected'))).toBeVisible();
-  await expect(page.getByText('https://e2e.example/api/webhook')).toBeVisible();
-
-  const stateAfterSave = await tgState(request, tgBase);
-  expect(stateAfterSave.webhookUrl).toBe('https://e2e.example/api/webhook');
-  expect(stateAfterSave.secretToken).toBe('secret_12345678');
-  expect(stateAfterSave.setWebhookCalls).toBeGreaterThanOrEqual(1);
-  expect(stateAfterSave.commands.map((c) => c.language_code).sort()).toEqual(['', 'es', 'ru']);
-
-  // Фейковый Telegram API возвращает ошибку: ответ API содержит код, toast — текст ошибки.
-  await controlTg(request, tgBase, { failSetWebhook: true, failDescription: 'Bad Request: E2E_WEBHOOK_FAILED' });
-  const applyButton = page.getByRole('button', { name: t('en', 'system.webhook.apply'), exact: true });
-  const [failedResponse] = await Promise.all([
-    page.waitForResponse((r) => r.url().includes('/api/admin/system/webhook') && r.request().method() === 'POST'),
-    applyButton.click(),
-  ]);
-  const failedBody = await failedResponse.json();
-  expect(failedResponse.status()).toBe(400);
-  expect(failedBody.ok).toBe(false);
-  expect(failedBody.code).toBe('api.webhook.apiError');
-  expect(failedBody.error).toContain('E2E_WEBHOOK_FAILED');
-  await expect(page.locator('.toast.toast-error')).toBeVisible();
-  await expect(page.locator('.toast.toast-error')).toContainText('E2E_WEBHOOK_FAILED');
-  await expect(page.locator('.toast.toast-error')).toContainText(t('en', 'api.webhook.apiError', { desc: '' }).trim());
-  const failedState = await tgState(request, tgBase);
-  expect(failedState.failedSetWebhookCalls).toBe(1);
-  expect(failedState.webhookUrl).toBe('https://e2e.example/api/webhook');
-
-  // Снимаем ошибку: повторное применение вебхука проходит успешно.
-  await controlTg(request, tgBase, { failSetWebhook: false });
-  const [okResponse] = await Promise.all([
-    page.waitForResponse((r) => r.url().includes('/api/admin/system/webhook') && r.request().method() === 'POST'),
-    applyButton.click(),
-  ]);
-  const okBody = await okResponse.json();
-  expect(okResponse.status()).toBe(200);
-  expect(okBody.ok).toBe(true);
-  await expect(page.locator('.toast.toast-ok')).toHaveText(t('en', 'toast.webhookApplied'));
-  const stateAfterRetry = await tgState(request, tgBase);
-  expect(stateAfterRetry.setWebhookCalls).toBeGreaterThan(stateAfterSave.setWebhookCalls);
-  expect(stateAfterRetry.failedSetWebhookCalls).toBe(1);
-});
-
-test('admin smoke: save with webhook failure shows warning toast and keeps settings saved', async ({ page, request }, testInfo) => {
-  const tgBase = tgBaseFor(testInfo);
-  await controlTg(request, tgBase, { failSetWebhook: true, failDescription: 'Bad Request: E2E_SAVE_WEBHOOK_FAILED' });
-  try {
-    await loginIfNeeded(page);
-
-    const appUrlInput = page.getByPlaceholder('https://my-bot.vercel.app');
-    await appUrlInput.fill('https://e2e-save-fail.example');
-    const [response] = await Promise.all([
-      page.waitForResponse((r) => r.url().endsWith('/api/admin/system') && r.request().method() === 'PUT'),
-      page.locator('.topbar-save-btn').click(),
-    ]);
-    const body = await response.json();
-    expect(response.status()).toBe(200);
-    expect(body.ok).toBe(true);
-    expect(body.system.appUrl).toBe('https://e2e-save-fail.example');
-    expect(body.webhookResult?.ok).toBe(false);
-    expect(body.webhookResult?.message).toContain('E2E_SAVE_WEBHOOK_FAILED');
-
-    const toast = page.locator('.toast.toast-error');
-    await expect(toast).toBeVisible();
-    await expect(toast).toContainText(t('en', 'toast.savedWebhookFailed', { message: '' }).trim());
-    await expect(toast).toContainText('E2E_SAVE_WEBHOOK_FAILED');
-    await expect(toast).toContainText('Bad Request: E2E_SAVE_WEBHOOK_FAILED');
-    await expect(page.locator('.topbar-save-btn')).toHaveText(t('en', 'topbar.saved'));
-  } finally {
-    await controlTg(request, tgBase, { failSetWebhook: false });
+test('admin auth: revoked and expired session redirect to login and /api/auth/me returns 401', async ({ page, context }) => {
+  await page.goto('/admin');
+  await page.waitForSelector('#login-password, .app-shell');
+  if (await page.locator('#login-password').isVisible().catch(() => false)) {
+    await page.fill('#login-password', PASSWORD);
+    await page.getByRole('button', { name: t('en', 'login.signIn') }).click();
   }
-});
+  await expect(page.getByText('Webhook and application URL')).toBeVisible();
 
-test('admin smoke: revoked and expired session redirect to login and /api/auth/me returns 401', async ({ page, context }) => {
-  await loginIfNeeded(page);
   const cookie = (await context.cookies()).find((item) => item.name === 'asb_session');
   expect(cookie).toBeTruthy();
   const origin = new URL(page.url()).origin;
@@ -201,7 +120,7 @@ test('admin smoke: revoked and expired session redirect to login and /api/auth/m
   expect((await me.json()).code).toBe('api.unauthorized');
 });
 
-test('admin smoke: 429 after 10 failed logins is localized and blocks correct password', async ({ page }) => {
+test('admin auth: 429 after 10 failed logins is localized and blocks correct password', async ({ page }) => {
   // Уникальный IP, чтобы лимит не пересекался с другими тестами и не зависел от порядка.
   await page.setExtraHTTPHeaders({ 'x-forwarded-for': '10.99.0.1' });
   await logoutIfNeeded(page);

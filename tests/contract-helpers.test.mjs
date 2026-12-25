@@ -8,6 +8,8 @@ const {
   makeSession, serializeSessionCookie, clearSessionCookie,
   readSessionPayload, parseCookies, hmac, COOKIE_NAME,
 } = await import('../lib/auth/session-token.js');
+const { encryptSecrets, decryptSecrets, safeEqualStr } = await import('../lib/config/crypto.js');
+const { hashPassword, verifyPasswordHash } = await import('../lib/config/password.js');
 
 let fails = 0;
 const check = (name, cond, extra = '') => {
@@ -117,6 +119,34 @@ test('session-token helpers: cookie flags, malformed/expired/revoked payloads, p
     JSON.stringify(parseCookies('a=1; =x; b=%E0%A4%A; c=%20ok')) ===
       JSON.stringify({ a: '1', b: '%E0%A4%A', c: ' ok' }) &&
       JSON.stringify(parseCookies(null)) === '{}'
+  );
+});
+
+test('crypto/password helpers: malformed blobs, safeEqualStr and invalid hashes', () => {
+  const enc = encryptSecrets({ a: 'b' });
+  check('crypto: encrypt/decrypt roundtrip and null object', decryptSecrets(enc)?.a === 'b' && decryptSecrets(encryptSecrets(null)).a === undefined);
+  check(
+    'crypto: malformed secrets blob variants return null',
+    decryptSecrets(null) === null &&
+      decryptSecrets({ ...enc, v: 2 }) === null &&
+      decryptSecrets({ ...enc, iv: '' }) === null &&
+      decryptSecrets({ ...enc, tag: '' }) === null &&
+      decryptSecrets({ ...enc, data: '' }) === null &&
+      decryptSecrets({ ...enc, tag: 'bad-tag' }) === null
+  );
+  check('safeEqualStr: equal and different values', safeEqualStr('abc', 'abc') === true && safeEqualStr('abc', 'abcd') === false && safeEqualStr(null, '') === true);
+
+  const hash = hashPassword('password123');
+  check('password: hash/verify roundtrip', verifyPasswordHash('password123', hash) === true && verifyPasswordHash('wrong', hash) === false);
+  check(
+    'password: malformed stored hashes rejected',
+    verifyPasswordHash('x', '') === false &&
+      verifyPasswordHash('x', 'bcrypt$1$2$3$4$5') === false &&
+      verifyPasswordHash('x', 'scrypt$bad$8$1$c2FsdA$aGFzaA') === false &&
+      verifyPasswordHash('x', 'scrypt$16384$8$1$$') === false &&
+      verifyPasswordHash('x', 'scrypt$100$8$1$c2FsdA$aGFzaA') === false &&
+      verifyPasswordHash('x', 'scrypt$16384$8$1$c2FsdA$') === false &&
+      verifyPasswordHash('x', 'not-a-hash') === false
   );
 });
 

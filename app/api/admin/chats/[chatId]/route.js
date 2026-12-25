@@ -1,3 +1,4 @@
+// @ts-check
 import { NextResponse } from 'next/server';
 import { requireSession, parseChatId, NO_STORE } from '@/lib/api-auth';
 import { resolveChat } from '@/lib/api/chat-access';
@@ -9,6 +10,10 @@ import { apiError } from '@/lib/api-response';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
+/**
+ * @param {Request} req
+ * @param {{ params: Promise<{ chatId: string }> }} ctx
+ */
 export async function GET(req, { params }) {
   const locale = resolveRequestLocale(req);
   const { chatId: raw } = await params;
@@ -33,6 +38,10 @@ export async function GET(req, { params }) {
   );
 }
 
+/**
+ * @param {Request} req
+ * @param {{ params: Promise<{ chatId: string }> }} ctx
+ */
 export async function PUT(req, { params }) {
   const locale = resolveRequestLocale(req);
   const { chatId: raw } = await params;
@@ -57,11 +66,16 @@ export async function PUT(req, { params }) {
     const settings = await saveSettings(chatId, patch);
     return NextResponse.json({ ok: true, settings }, { headers: NO_STORE });
   } catch (err) {
-    return apiError(locale, 'api.saveChatSettingsFailed', { error: err?.message || err }, 500);
+    const e = /** @type {any} */ (err);
+    return apiError(locale, 'api.saveChatSettingsFailed', { error: e?.message || err }, 500);
   }
 }
 
 /** Удалить запись о чате из панели (например, старый ID после превращения группы в супергруппу). */
+/**
+ * @param {Request} req
+ * @param {{ params: Promise<{ chatId: string }> }} ctx
+ */
 export async function DELETE(req, { params }) {
   const locale = resolveRequestLocale(req);
   const { session, error } = await requireSession(req);
@@ -82,6 +96,7 @@ export async function DELETE(req, { params }) {
     await removeChat(chatId);
     return NextResponse.json({ ok: true, removed: Number(chatId) }, { headers: NO_STORE });
   } catch (err) {
-    return apiError(locale, 'api.deleteChatFailed', { error: err?.message || err }, 500);
+    const e = /** @type {any} */ (err);
+    return apiError(locale, 'api.deleteChatFailed', { error: e?.message || err }, 500);
   }
 }

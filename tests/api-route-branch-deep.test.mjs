@@ -32,15 +32,19 @@ process.env.SETUP_SECRET = 'setup_12345678';
 process.env.SESSION_SECRET = 'route-deep-fixed-session-secret';
 
 const store = await import(lib('store.js'));
+const chatdata = await import(lib('chatdata.js'));
 const { makeSession, serializeSessionCookie } = await import(lib('auth.js'));
 const { t } = await import(lib('i18n/index.js'));
 const { createAd } = await import(lib('ads/repository.js'));
 const { normalizeAdInput } = await import(lib('ads/validation.js'));
+const { clearRateLimit } = await import(lib('rate-limit.js'));
 const setupRoute = await import(app('api/setup/route.js'));
+const setupInitRoute = await import(app('api/setup/init/route.js'));
 const systemHandlers = await import(app('api/admin/system/handlers.js'));
 const webhookRoute = await import(app('api/webhook/route.js'));
 const adsSendRoute = await import(app('api/admin/ads/send/route.js'));
 const chatRoute = await import(app('api/admin/chats/[chatId]/route.js'));
+const cronRoute = await import(app('api/cron/route.js'));
 
 const LOCALES = ['en', 'ru', 'es'];
 let fails = 0;
@@ -413,6 +417,227 @@ test('chat route: saveSettings and removeChat failures return localized 500', as
       }
     });
   } finally {
+    await store.kvDel('app:config');
+    restoreEnv(env);
+  }
+});
+
+test('setup route: DELETE catch, redis storage branch and dead warning branch removed', async () => {
+  const env = snapshotEnv();
+  process.env.SETUP_SECRET = 'setup_12345678';
+  process.env.BOT_TOKEN = '123:test';
+  process.env.APP_URL = 'https://asb.example.vercel.app';
+  process.env.TELEGRAM_WEBHOOK_SECRET = 'secret_12345678';
+  delete process.env.ADMIN_IDS;
+  delete process.env.ADMIN_PASSWORD;
+  await store.kvDel('app:config');
+
+  try {
+    // DELETE: не-кодированная ошибка removeWebhook -> санитизированный JSON 500.
+    await withApi({
+      deleteWebhook: async () => { throw new Error('del https://api.telegram.org/bot123:test/deleteWebhook'); },
+    }, async () => {
+      const res = await setupRoute.DELETE(makeReq('https://example.test/api/setup?secret=setup_12345678', {
+        method: 'DELETE', locale: 'en', cookie: '',
+      }));
+      const body = await res.json();
+      check(
+        'setup DELETE: plain Error catch sanitized',
+        res.status === 500 && body.ok === false && body.code === undefined &&
+          body.error === 'del Telegram API' && !body.error.includes('123:test'),
+        JSON.stringify(body)
+      );
+    });
+
+    // GET с Redis-хранилищем: storage='redis', warnings пустые.
+    await withRedisMock(() => ({ result: null }), async () => {
+      await withApi({
+        setWebhook: async () => true,
+        setMyCommands: async () => true,
+        getWebhookInfo: async () => ({ url: 'https://asb.example.vercel.app/api/webhook', pending_update_count: 0 }),
+      }, async () => {
+        const res = await setupRoute.GET(makeReq('https://example.test/api/setup?secret=setup_12345678', { locale: 'en' }));
+        const body = await res.json();
+        check(
+          'setup GET: redis storage branch returns empty warnings',
+          res.status === 200 && body.ok === true && body.storage === 'redis' &&
+            Array.isArray(body.warnings) && body.warnings.length === 0,
+          JSON.stringify(body).slice(0, 250)
+        );
+      });
+    });
+  } finally {
+    await store.kvDel('app:config');
+    restoreEnv(env);
+  }
+});
+
+test('setup init: rate limit 429 and successful webhook setup branch', async () => {
+  const env = snapshotEnv();
+  process.env.SETUP_SECRET = 'setup_12345678';
+  delete process.env.ADMIN_IDS;
+  delete process.env.ADMIN_PASSWORD;
+  await store.kvDel('app:config');
+
+  try {
+    // Rate limit: 20 запросов проходят, 21-й -> 429 api.setup.tooMany.
+    delete process.env.BOT_TOKEN;
+    delete process.env.TELEGRAM_BOT_TOKEN;
+    const ip = '10.60.0.1';
+    await clearRateLimit(`setuprate:${ip}`);
+    let lastStatus = 0;
+    for (let i = 0; i < 20; i++) {
+      const res = await setupInitRoute.POST(makeReq('https://example.test/api/setup/init', {
+        method: 'POST', locale: 'en', body: 'not-json', headers: { 'x-forwarded-for': ip },
+      }));
+      lastStatus = res.status;
+    }
+    const limited = await setupInitRoute.POST(makeReq('https://example.test/api/setup/init', {
+      method: 'POST', locale: 'en', body: 'not-json', headers: { 'x-forwarded-for': ip },
+    }));
+    const limitedBody = await limited.json();
+    check(
+      'setup init: rate limit returns 429 api.setup.tooMany',
+      lastStatus === 400 && limited.status === 429 &&
+        limitedBody.code === 'api.setup.tooMany' && limitedBody.error === t('en', 'api.setup.tooMany'),
+      JSON.stringify({ lastStatus, status: limited.status, body: limitedBody })
+    );
+    await clearRateLimit(`setuprate:${ip}`);
+
+    // Успешный webhook после setup: токен из env, appUrl/secret настроены, API замокан.
+    process.env.BOT_TOKEN = '123:test';
+    process.env.APP_URL = 'https://asb.example.vercel.app';
+    process.env.TELEGRAM_WEBHOOK_SECRET = 'secret_12345678';
+    await store.kvDel('app:config');
+    await withApi({
+      setWebhook: async () => true,
+      setMyCommands: async () => true,
+      getWebhookInfo: async () => ({
+        url: 'https://asb.example.vercel.app/api/webhook', pending_update_count: 0,
+        last_error_date: null, last_error_message: null, allowed_updates: ['message'],
+      }),
+    }, async () => {
+      await clearRateLimit('setuprate:10.60.0.2');
+      const res = await setupInitRoute.POST(makeReq('https://example.test/api/setup/init', {
+        method: 'POST', locale: 'en',
+        headers: { 'x-forwarded-for': '10.60.0.2' },
+        body: {
+          setupCode: 'setup_12345678', password: 'password123', adminIds: '123456',
+          botToken: '', botUsername: '', botId: 0,
+        },
+      }));
+      const body = await res.json();
+      check(
+        'setup init: success localizes webhookResult ok and sets session cookie',
+        res.status === 200 && body.ok === true && body.webhookResult?.ok === true &&
+          body.webhookResult?.webhookUrl === 'https://asb.example.vercel.app/api/webhook' &&
+          /asb_session=/.test(res.headers.get('set-cookie') || ''),
+        JSON.stringify(body).slice(0, 300)
+      );
+    });
+  } finally {
+    await clearRateLimit('setuprate:10.60.0.1');
+    await clearRateLimit('setuprate:10.60.0.2');
+    await store.kvDel('app:config');
+    restoreEnv(env);
+  }
+});
+
+test('cron route: runFailed catch for GET/POST with localized code', async () => {
+  const env = snapshotEnv();
+  process.env.SETUP_SECRET = 'setup_12345678';
+  delete process.env.BOT_TOKEN;
+  delete process.env.TELEGRAM_BOT_TOKEN;
+  delete process.env.UPSTASH_REDIS_REST_URL;
+  delete process.env.UPSTASH_REDIS_REST_TOKEN;
+  const prevError = console.error;
+  console.error = () => {};
+
+  try {
+    await store.kvDel('app:config');
+    for (const locale of LOCALES) {
+      const res = await cronRoute.GET(makeReq('https://example.test/api/cron?secret=setup_12345678', { locale }));
+      const body = await res.json();
+      check(
+        `cron GET ${locale}: runFailed localized 500`,
+        res.status === 500 && body.code === 'api.cron.runFailed' &&
+          body.error === t(locale, 'api.cron.runFailed'),
+        JSON.stringify(body)
+      );
+    }
+    const postRes = await cronRoute.POST(makeReq('https://example.test/api/cron?secret=setup_12345678', {
+      method: 'POST', locale: 'ru', body: {},
+    }));
+    const postBody = await postRes.json();
+    check(
+      'cron POST: runFailed catch works and is localized',
+      postRes.status === 500 && postBody.code === 'api.cron.runFailed' &&
+        postBody.error === t('ru', 'api.cron.runFailed'),
+      JSON.stringify(postBody)
+    );
+  } finally {
+    console.error = prevError;
+    await store.kvDel('app:config');
+    restoreEnv(env);
+  }
+});
+
+test('chat route: second getChatInfo race returns 404 and direct body patch is saved', async () => {
+  const env = snapshotEnv();
+  process.env.ADMIN_IDS = '123456';
+  delete process.env.ADMIN_PASSWORD;
+  const cookie = cookieFor();
+  const chatId = -9892;
+  const info = { id: chatId, title: 'Race Chat', username: '', type: 'supergroup', active: true, addedAt: 1, updatedAt: 1 };
+  const params = { params: Promise.resolve({ chatId: String(chatId) }) };
+
+  try {
+    // GET/PUT: resolveChat получает info, а повторный getChatInfo в маршруте возвращает null.
+    let infoGets = 0;
+    await withRedisMock((cmd) => {
+      const [op, key] = cmd;
+      if (op === 'GET' && key === `chat:info:${chatId}`) {
+        infoGets++;
+        return { result: infoGets % 2 === 1 ? JSON.stringify(info) : null };
+      }
+      if (op === 'GET') return { result: null };
+      if (op === 'EVAL') return { result: 1 };
+      return { result: 'OK' };
+    }, async () => {
+      for (const locale of LOCALES) {
+        let res = await chatRoute.GET(makeReq(`https://example.test/api/admin/chats/${chatId}`, { locale, cookie }), params);
+        let body = await res.json();
+        check(
+          `chat GET ${locale}: second getChatInfo null -> chatNotFound`,
+          res.status === 404 && body.code === 'api.chatNotFound' && body.error === t(locale, 'api.chatNotFound'),
+          JSON.stringify(body)
+        );
+
+        res = await chatRoute.PUT(makeReq(`https://example.test/api/admin/chats/${chatId}`, {
+          method: 'PUT', locale, cookie, body: { enabled: false },
+        }), params);
+        body = await res.json();
+        check(
+          `chat PUT ${locale}: second getChatInfo null -> chatNotFound`,
+          res.status === 404 && body.code === 'api.chatNotFound' && body.error === t(locale, 'api.chatNotFound'),
+          JSON.stringify(body)
+        );
+      }
+    });
+
+    // PUT с телом-патчем без обёртки settings (ветка body.settings ? : body).
+    await chatdata.saveChatInfo({ id: chatId, title: 'Direct Patch', type: 'supergroup' }, { active: true });
+    const res = await chatRoute.PUT(makeReq(`https://example.test/api/admin/chats/${chatId}`, {
+      method: 'PUT', locale: 'en', cookie, body: { enabled: false, silentMode: true },
+    }), params);
+    const body = await res.json();
+    check(
+      'chat PUT: direct body patch saved',
+      res.status === 200 && body.ok === true && body.settings?.enabled === false && body.settings?.silentMode === true,
+      JSON.stringify(body)
+    );
+  } finally {
+    await chatdata.removeChat(chatId).catch(() => {});
     await store.kvDel('app:config');
     restoreEnv(env);
   }

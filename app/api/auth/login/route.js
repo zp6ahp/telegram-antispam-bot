@@ -1,3 +1,4 @@
+// @ts-check
 import { NextResponse } from 'next/server';
 import { checkPassword, makeSession, serializeSessionCookie, publicUser } from '@/lib/auth';
 import { getConfig } from '@/lib/runtime-config';
@@ -12,6 +13,7 @@ export const dynamic = 'force-dynamic';
 const MAX_FAILS = 10;
 const FAIL_WINDOW_SEC = 600;
 
+/** @param {Request} req */
 export async function POST(req) {
   const locale = resolveRequestLocale(req);
   const config = await getConfig();

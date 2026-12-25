@@ -29,7 +29,6 @@ export const NON_ERROR_API_KEYS = new Set([
   'api.ads.duplicateSkippedAlert',
   'api.ads.sendError',
   'api.setup.warningRedis',
-  'api.setup.warningToken',
   'api.roleAdmin',
   'api.roleSetup',
 ]);
