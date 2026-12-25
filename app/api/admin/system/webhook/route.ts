@@ -1,4 +1,3 @@
-// @ts-check
 import { NextResponse } from 'next/server';
 import { requireGlobalAdmin, NO_STORE } from '@/lib/api-auth';
 import { getConfig, publicSystemInfo } from '@/lib/runtime-config';
@@ -12,7 +11,7 @@ export const dynamic = 'force-dynamic';
 
 /** Применить вебхук с текущими сохранёнными настройками (токен + секрет вебхука). */
 /** @param {Request} req */
-export async function POST(req) {
+export async function POST(req: Request) {
   const locale = resolveRequestLocale(req);
   const { error } = await requireGlobalAdmin(req, 'api.globalOnly', { fresh: true });
   if (error) return error;
@@ -23,7 +22,7 @@ export async function POST(req) {
     const r = await applyWebhook();
     webhookResult = { ok: true, webhookUrl: r.webhookUrl, webhook: r.webhook };
   } catch (err) {
-    const e = /** @type {any} */ (err);
+    const e = (err as any);
     if (e?.code) {
       webhookResult = { ok: false, code: e.code, params: e.params, message: localizeError(locale, e) };
     } else {

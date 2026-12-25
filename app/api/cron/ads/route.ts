@@ -1,4 +1,3 @@
-// @ts-check
 import { NextResponse } from 'next/server';
 import { requireSharedSecret, NO_STORE } from '@/lib/api-auth';
 import { getApi } from '@/lib/telegram';
@@ -10,7 +9,7 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 /** @param {Request} req */
-async function run(req) {
+async function run(req: Request) {
   const { error } = await requireSharedSecret(req);
   if (error) return error;
   try {
@@ -19,7 +18,7 @@ async function run(req) {
     await recordCronHeartbeat(result);
     return NextResponse.json(result, { headers: NO_STORE });
   } catch (err) {
-    const e = /** @type {any} */ (err);
+    const e = (err as any);
     const message = String(e?.description || e?.message || err);
     console.error('[cron] ads run error:', message);
     await recordCronHeartbeat({ ok: false, error: message });
@@ -28,11 +27,11 @@ async function run(req) {
 }
 
 /** @param {Request} req */
-export async function GET(req) {
+export async function GET(req: Request) {
   return run(req);
 }
 
 /** @param {Request} req */
-export async function POST(req) {
+export async function POST(req: Request) {
   return run(req);
 }

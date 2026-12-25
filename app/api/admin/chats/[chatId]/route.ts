@@ -1,4 +1,3 @@
-// @ts-check
 import { NextResponse } from 'next/server';
 import { requireSession, parseChatId, NO_STORE } from '@/lib/api-auth';
 import { resolveChat } from '@/lib/api/chat-access';
@@ -14,7 +13,10 @@ export const dynamic = 'force-dynamic';
  * @param {Request} req
  * @param {{ params: Promise<{ chatId: string }> }} ctx
  */
-export async function GET(req, { params }) {
+export async function GET(
+  req: Request,
+  { params }: { params: Promise<{ chatId: string }> }
+) {
   const locale = resolveRequestLocale(req);
   const { chatId: raw } = await params;
   const resolved = await resolveChat(req, raw);
@@ -42,7 +44,10 @@ export async function GET(req, { params }) {
  * @param {Request} req
  * @param {{ params: Promise<{ chatId: string }> }} ctx
  */
-export async function PUT(req, { params }) {
+export async function PUT(
+  req: Request,
+  { params }: { params: Promise<{ chatId: string }> }
+) {
   const locale = resolveRequestLocale(req);
   const { chatId: raw } = await params;
   const resolved = await resolveChat(req, raw);
@@ -66,7 +71,7 @@ export async function PUT(req, { params }) {
     const settings = await saveSettings(chatId, patch);
     return NextResponse.json({ ok: true, settings }, { headers: NO_STORE });
   } catch (err) {
-    const e = /** @type {any} */ (err);
+    const e = (err as any);
     return apiError(locale, 'api.saveChatSettingsFailed', { error: e?.message || err }, 500);
   }
 }
@@ -76,7 +81,10 @@ export async function PUT(req, { params }) {
  * @param {Request} req
  * @param {{ params: Promise<{ chatId: string }> }} ctx
  */
-export async function DELETE(req, { params }) {
+export async function DELETE(
+  req: Request,
+  { params }: { params: Promise<{ chatId: string }> }
+) {
   const locale = resolveRequestLocale(req);
   const { session, error } = await requireSession(req);
   if (error) return error;
@@ -96,7 +104,7 @@ export async function DELETE(req, { params }) {
     await removeChat(chatId);
     return NextResponse.json({ ok: true, removed: Number(chatId) }, { headers: NO_STORE });
   } catch (err) {
-    const e = /** @type {any} */ (err);
+    const e = (err as any);
     return apiError(locale, 'api.deleteChatFailed', { error: e?.message || err }, 500);
   }
 }

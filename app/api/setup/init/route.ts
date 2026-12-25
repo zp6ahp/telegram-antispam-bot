@@ -1,4 +1,3 @@
-// @ts-check
 import { NextResponse } from 'next/server';
 import { getConfig, isSetupRequired } from '@/lib/runtime-config';
 import { makeSession, serializeSessionCookie, publicUser } from '@/lib/auth';
@@ -22,7 +21,7 @@ const WINDOW_SEC = 600;
  * запроса не смогут оба создать владельца.
  */
 /** @param {Request} req */
-export async function POST(req) {
+export async function POST(req: Request) {
   const locale = resolveRequestLocale(req);
   const config = await getConfig();
   if (!isSetupRequired(config)) {

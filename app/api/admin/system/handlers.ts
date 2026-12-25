@@ -1,4 +1,3 @@
-// @ts-check
 import { NextResponse } from 'next/server';
 import { makeSession, serializeSessionCookie } from '@/lib/auth';
 import { getConfig, publicSystemInfo, updateSystemConfig } from '@/lib/runtime-config';
@@ -12,7 +11,7 @@ import { apiError } from '@/lib/api-response';
 
 /** Метаданные системы для панели (без секретов). */
 /** @param {Request} req */
-export async function handleSystemGet(req) {
+export async function handleSystemGet(req: Request) {
   const locale = resolveRequestLocale(req);
   const { error } = await requireGlobalAdmin(req);
   if (error) return error;
@@ -25,7 +24,7 @@ export async function handleSystemGet(req) {
       { headers: NO_STORE }
     );
   } catch (err) {
-    const e = /** @type {any} */ (err);
+    const e = (err as any);
     console.error('[system] GET error:', e?.message || err);
     return apiError(locale, 'api.system.readFailed', undefined, 500);
   }
@@ -33,7 +32,7 @@ export async function handleSystemGet(req) {
 
 /** Обновление системных настроек (секреты только принимаются, не возвращаются). */
 /** @param {Request} req */
-export async function handleSystemPut(req) {
+export async function handleSystemPut(req: Request) {
   const locale = resolveRequestLocale(req);
   const { error, session } = await requireGlobalAdmin(req, 'api.globalOnly', { fresh: true });
   if (error) return error;
@@ -54,7 +53,7 @@ export async function handleSystemPut(req) {
       updatedBy: session.name,
     });
   } catch (err) {
-    const e = /** @type {any} */ (err);
+    const e = (err as any);
     console.error('[system] save error:', e?.message || err);
     return apiError(locale, 'api.system.saveFailed', undefined, 500);
   }

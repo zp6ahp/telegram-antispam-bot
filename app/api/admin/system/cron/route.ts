@@ -1,4 +1,3 @@
-// @ts-check
 import { NextResponse } from 'next/server';
 import { requireGlobalAdmin, NO_STORE } from '@/lib/api-auth';
 import { getCronHeartbeat } from '@/lib/ads';
@@ -10,14 +9,14 @@ export const dynamic = 'force-dynamic';
 
 /** Статус последнего запуска cron рекламы (только глобальные админы). */
 /** @param {Request} req */
-export async function GET(req) {
+export async function GET(req: Request) {
   const { error } = await requireGlobalAdmin(req);
   if (error) return error;
   try {
     const cron = await getCronHeartbeat();
     return NextResponse.json({ ok: true, cron, serverNow: Date.now() }, { headers: NO_STORE });
   } catch (err) {
-    const e = /** @type {any} */ (err);
+    const e = (err as any);
     console.error('[cron] status read error:', e?.message || err);
     return apiError(resolveRequestLocale(req), 'api.cron.readFailed', undefined, 500);
   }

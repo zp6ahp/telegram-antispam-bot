@@ -1,4 +1,3 @@
-// @ts-check
 import { NextResponse } from 'next/server';
 import { requireSharedSecret } from '@/lib/api-auth';
 import { NO_STORE } from '@/lib/http';
@@ -10,25 +9,25 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 /** @param {Request} req */
-async function runCron(req) {
+async function runCron(req: Request) {
   const { error } = await requireSharedSecret(req);
   if (error) return error;
   try {
     const result = await runCaptchaCron();
     return NextResponse.json(result, { headers: NO_STORE });
   } catch (err) {
-    const e = /** @type {any} */ (err);
+    const e = (err as any);
     console.error('[cron] captcha run error:', e?.message || err);
     return apiError(resolveRequestLocale(req), 'api.cron.runFailed', undefined, 500);
   }
 }
 
 /** @param {Request} req */
-export async function GET(req) {
+export async function GET(req: Request) {
   return runCron(req);
 }
 
 /** @param {Request} req */
-export async function POST(req) {
+export async function POST(req: Request) {
   return runCron(req);
 }

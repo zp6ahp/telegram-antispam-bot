@@ -1,4 +1,3 @@
-// @ts-check
 import { NextResponse } from 'next/server';
 import { getRequestSecret, checkSharedSecret } from '@/lib/auth';
 import { applyWebhook, removeWebhook, sanitizeTelegramError } from '@/lib/webhook-setup';
@@ -14,7 +13,7 @@ export const dynamic = 'force-dynamic';
  * @param {Request} req
  * @param {boolean} dropPendingUpdates
  */
-async function runSetup(req, dropPendingUpdates) {
+async function runSetup(req: Request, dropPendingUpdates: boolean) {
   const locale = resolveRequestLocale(req);
   if (!(await checkSharedSecret(getRequestSecret(req)))) {
     return apiError(locale, 'api.setup.secretInvalid', undefined, 403);
@@ -32,7 +31,7 @@ async function runSetup(req, dropPendingUpdates) {
       { headers: NO_STORE }
     );
   } catch (error) {
-    const e = /** @type {any} */ (error);
+    const e = (error as any);
     if (e?.code) return apiError(locale, e.code, e.params, 500);
     return NextResponse.json(
       { ok: false, error: sanitizeTelegramError(e) },
@@ -42,19 +41,19 @@ async function runSetup(req, dropPendingUpdates) {
 }
 
 /** @param {Request} req */
-export async function GET(req) {
+export async function GET(req: Request) {
   return runSetup(req, false);
 }
 
 /** @param {Request} req */
-export async function POST(req) {
+export async function POST(req: Request) {
   const url = new URL(req.url);
   const drop = url.searchParams.get('drop') === '1';
   return runSetup(req, drop);
 }
 
 /** @param {Request} req */
-export async function DELETE(req) {
+export async function DELETE(req: Request) {
   const locale = resolveRequestLocale(req);
   if (!(await checkSharedSecret(getRequestSecret(req)))) {
     return apiError(locale, 'api.setup.secretWrong', undefined, 403);
@@ -63,7 +62,7 @@ export async function DELETE(req) {
     await removeWebhook();
     return NextResponse.json({ ok: true, webhook: 'removed' }, { headers: NO_STORE });
   } catch (error) {
-    const e = /** @type {any} */ (error);
+    const e = (error as any);
     if (e?.code) return apiError(locale, e.code, e.params, 500);
     return NextResponse.json(
       { ok: false, error: sanitizeTelegramError(e) },
