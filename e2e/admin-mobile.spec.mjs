@@ -24,6 +24,12 @@ test('admin mobile: wizard inputs 16px (no iOS zoom), sticky topbar, visible but
   await page.goto('/admin');
   await expect(page.locator('#setup-password')).toBeVisible();
 
+  // Переключатель языка доступен и на экране мастера в мобильном вьюпорте.
+  await switchLocale(page, 'ru');
+  await expect(page.getByRole('button', { name: t('ru', 'setup.form.submit') })).toBeVisible();
+  await switchLocale(page, 'en');
+  await expect(page.getByRole('button', { name: t('en', 'setup.form.submit') })).toBeVisible();
+
   // Мобильный вьюпорт: поля мастера не меньше 16px — iOS Safari не зумит при фокусе.
   const setupFontSizes = await page.evaluate(() => ({
     password: getComputedStyle(document.querySelector('#setup-password')).fontSize,

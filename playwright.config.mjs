@@ -24,6 +24,7 @@ const serverEnv = (tgPort) => ({
   ADMIN_ID: '',
   ADMIN_PASSWORD: '',
   TELEGRAM_WEBHOOK_SECRET: 'secret_12345678',
+  SESSION_SECRET: 'e2e-session-secret-fixed',
   UPSTASH_REDIS_REST_URL: '',
   UPSTASH_REDIS_REST_TOKEN: '',
   KV_REST_API_URL: '',

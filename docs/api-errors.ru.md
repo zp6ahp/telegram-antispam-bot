@@ -39,6 +39,7 @@
 
 - `ACCESS_UNKNOWN` — `resolveChat` подменяет `code` на `ACCESS_UNKNOWN` при ошибке проверки доступа (503); `error` локализуется через `api.accessUnknown`.
 - `POST /api/webhook` — эндпоинт вебхука Telegram, по дизайну возвращает plain text (`forbidden`, `webhook secret is not configured`, `service unavailable`) и не локализуется. `GET /api/webhook` — JSON health-check.
+- `POST /api/admin/system/webhook` нормализует ошибку Telegram API в `api.webhook.apiError` (`params.desc` санитизирован, без токена/URL) и возвращает её и в верхнеуровневом `error`, и в `webhookResult`.
 - Некодированные ошибки `/api/setup` — санитизированные сообщения Telegram API (`sanitizeTelegramError`); кодированные ошибки используют `apiError`.
 - `api.ads.sendError` — запасная подпись, сохраняемая в `ad.lastError`/результатах отправки, а не код ошибки API.
 - `api.ads.duplicateSkippedAlert` — текст алерта для heartbeat cron и панели, а не код ошибки.
@@ -128,6 +129,4 @@
 | `api.cron.readFailed` | Не удалось прочитать статус cron. |
 | `api.cron.runFailed` | Ошибка выполнения cron. Проверьте логи. |
 
-- `POST /api/admin/system/webhook` нормализует ошибку Telegram API в `api.webhook.apiError` (`params.desc` санитизирован, без токена/URL) и возвращает её и в верхнеуровневом `error`, и в `webhookResult`.
-
-Source of truth: `lib/error-codes.js`. Coverage guards: `tests/error-codes.test.mjs` and `npm run check:contracts`.
+Источник истины: `lib/error-codes.js`. Проверки: `tests/error-codes.test.mjs` и `npm run check:contracts`.

@@ -5,6 +5,7 @@ const TG_BASE = `http://127.0.0.1:${process.env.E2E_TG_PORT || 3999}`;
 const PASSWORD = 'e2e-password-123';
 const BOT_TOKEN = '123456:ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghi';
 const LOCALES = ['ru', 'es', 'en'];
+const E2E_SESSION_SECRET = 'e2e-session-secret-fixed';
 
 test.describe.configure({ mode: 'serial' });
 
@@ -19,7 +20,35 @@ async function switchLocale(page, locale) {
   await expect(page.locator('html')).toHaveAttribute('lang', locale);
 }
 
-test('admin smoke: wizard wrong code is localized, then setup succeeds', async ({ page, request }) => {
+/** Подписанная cookie с истёкшим exp (сервер E2E использует тот же SESSION_SECRET). */
+async function expiredSessionValue() {
+  const prev = process.env.SESSION_SECRET;
+  process.env.SESSION_SECRET = E2E_SESSION_SECRET;
+  try {
+    const { hmac } = await import('../lib/auth/session-token.js');
+    const payload = {
+      uid: 0, name: 'Admin', via: 'password', av: 1,
+      sid: 'e2e-expired-sid', exp: Date.now() - 60000,
+    };
+    const body = Buffer.from(JSON.stringify(payload)).toString('base64url');
+    return `${body}.${hmac(body)}`;
+  } finally {
+    if (prev === undefined) delete process.env.SESSION_SECRET;
+    else process.env.SESSION_SECRET = prev;
+  }
+}
+
+async function loginIfNeeded(page) {
+  await page.goto('/admin');
+  await page.waitForSelector('#login-password, .app-shell');
+  if (await page.locator('#login-password').isVisible().catch(() => false)) {
+    await page.fill('#login-password', PASSWORD);
+    await page.getByRole('button', { name: t('en', 'login.signIn') }).click();
+  }
+  await expect(page.getByText('Webhook and application URL')).toBeVisible();
+}
+
+test('admin smoke: wizard language switch EN/RU/ES persisted, wrong code localized, then setup succeeds', async ({ page, request }) => {
   await request.post(`${TG_BASE}/reset`);
   const pageErrors = [];
   page.on('pageerror', (error) => pageErrors.push(String(error)));
@@ -27,7 +56,19 @@ test('admin smoke: wizard wrong code is localized, then setup succeeds', async (
   await page.goto('/admin');
   await expect(page.locator('#setup-password')).toBeVisible();
 
-  // Неверный код первого входа: серверный код api.setup.invalidCode -> локализованная ошибка.
+  // Переключение языка на экране мастера первого запуска + сохранение после reload.
+  for (const locale of LOCALES) {
+    await switchLocale(page, locale);
+    await expect(page.locator('.login-title')).toHaveText(t(locale, 'setup.title'));
+    await expect(page.getByRole('button', { name: t(locale, 'setup.form.submit') })).toBeVisible();
+    await page.reload();
+    await expect(page.locator('#setup-password')).toBeVisible();
+    await expect(page.locator('.lang-trigger .lang-code').first()).toHaveText(locale.toUpperCase());
+    await expect(page.locator('html')).toHaveAttribute('lang', locale);
+    await expect(page.locator('.login-title')).toHaveText(t(locale, 'setup.title'));
+  }
+
+  // Неверный код первого входа: серверный код api.setup.invalidCode -> локализованная ошибка (EN).
   await page.fill('#setup-password', PASSWORD);
   await page.fill('#setup-password2', PASSWORD);
   await page.fill('#setup-token', BOT_TOKEN);
@@ -80,14 +121,7 @@ test('admin smoke: logout, localized wrong password, EN/RU/ES switch persisted o
 });
 
 test('admin smoke: save settings applies webhook; fake API error shows toast with code, retry succeeds', async ({ page, request }) => {
-  await page.goto('/admin');
-  await page.waitForSelector('#login-password, .app-shell');
-  // Контекст нового теста чистый: входим паролем, затем проверяем сохранение и вебхук.
-  if (await page.locator('#login-password').isVisible().catch(() => false)) {
-    await page.fill('#login-password', PASSWORD);
-    await page.getByRole('button', { name: t('en', 'login.signIn') }).click();
-  }
-  await expect(page.getByText('Webhook and application URL')).toBeVisible();
+  await loginIfNeeded(page);
   await expect(page.locator('.lang-trigger .lang-code').first()).toHaveText('EN');
 
   // Сохранение настроек: appUrl -> PUT /api/admin/system -> автоматическое применение вебхука.
@@ -141,4 +175,98 @@ test('admin smoke: save settings applies webhook; fake API error shows toast wit
   const stateAfterRetry = await (await request.get(`${TG_BASE}/state`)).json();
   expect(stateAfterRetry.setWebhookCalls).toBeGreaterThan(stateAfterSave.setWebhookCalls);
   expect(stateAfterRetry.failedSetWebhookCalls).toBe(1);
+});
+
+test('admin smoke: save with webhook failure shows warning toast and keeps settings saved', async ({ page, request }) => {
+  await request.post(`${TG_BASE}/control`, {
+    data: { failSetWebhook: true, failDescription: 'Bad Request: E2E_SAVE_WEBHOOK_FAILED' },
+  });
+  try {
+    await loginIfNeeded(page);
+
+    const appUrlInput = page.getByPlaceholder('https://my-bot.vercel.app');
+    await appUrlInput.fill('https://e2e-save-fail.example');
+    const [response] = await Promise.all([
+      page.waitForResponse((r) => r.url().endsWith('/api/admin/system') && r.request().method() === 'PUT'),
+      page.locator('.topbar-save-btn').click(),
+    ]);
+    const body = await response.json();
+    expect(response.status()).toBe(200);
+    expect(body.ok).toBe(true);
+    expect(body.system.appUrl).toBe('https://e2e-save-fail.example');
+    expect(body.webhookResult?.ok).toBe(false);
+    expect(body.webhookResult?.message).toContain('E2E_SAVE_WEBHOOK_FAILED');
+
+    const toast = page.locator('.toast.toast-error');
+    await expect(toast).toBeVisible();
+    await expect(toast).toContainText(t('en', 'toast.savedWebhookFailed', { message: '' }).trim());
+    await expect(toast).toContainText('E2E_SAVE_WEBHOOK_FAILED');
+    await expect(toast).toContainText('Bad Request: E2E_SAVE_WEBHOOK_FAILED');
+    await expect(page.locator('.topbar-save-btn')).toHaveText(t('en', 'topbar.saved'));
+  } finally {
+    await request.post(`${TG_BASE}/control`, { data: { failSetWebhook: false } });
+  }
+});
+
+test('admin smoke: revoked and expired session redirect to login and /api/auth/me returns 401', async ({ page, context }) => {
+  await loginIfNeeded(page);
+  const cookie = (await context.cookies()).find((item) => item.name === 'asb_session');
+  expect(cookie).toBeTruthy();
+  const origin = new URL(page.url()).origin;
+
+  // Logout отзывает sid; возвращаем старую cookie — сервер должен её отклонить.
+  await page.getByRole('button', { name: t('en', 'sidebar.logout') }).click();
+  await expect(page.locator('#login-password')).toBeVisible();
+  await context.addCookies([cookie]);
+  await page.goto('/admin');
+  await expect(page.locator('#login-password')).toBeVisible();
+  let me = await page.request.get('/api/auth/me');
+  expect(me.status()).toBe(401);
+  expect((await me.json()).code).toBe('api.unauthorized');
+
+  // Подписанная, но истёкшая cookie: подпись валидна, exp в прошлом -> 401 и экран входа.
+  await context.addCookies([{
+    name: 'asb_session',
+    value: await expiredSessionValue(),
+    url: origin,
+    httpOnly: true,
+    sameSite: 'Lax',
+  }]);
+  await page.goto('/admin');
+  await expect(page.locator('#login-password')).toBeVisible();
+  await expect(page.locator('.app-shell')).toHaveCount(0);
+  me = await page.request.get('/api/auth/me');
+  expect(me.status()).toBe(401);
+  expect((await me.json()).code).toBe('api.unauthorized');
+});
+
+test('admin smoke: 429 after 10 failed logins is localized and blocks correct password', async ({ page }) => {
+  await page.goto('/admin');
+  await page.waitForSelector('#login-password, .app-shell');
+  if (await page.getByRole('button', { name: t('en', 'sidebar.logout') }).isVisible().catch(() => false)) {
+    await page.getByRole('button', { name: t('en', 'sidebar.logout') }).click();
+  }
+  await expect(page.locator('#login-password')).toBeVisible();
+
+  for (let attempt = 1; attempt <= 10; attempt++) {
+    await page.fill('#login-password', `wrong-password-${attempt}`);
+    const [resp] = await Promise.all([
+      page.waitForResponse((r) => r.url().includes('/api/auth/login') && r.request().method() === 'POST'),
+      page.getByRole('button', { name: t('en', 'login.signIn') }).click(),
+    ]);
+    expect(resp.status()).toBe(401);
+    const body = await resp.json();
+    expect(body.code).toBe('api.auth.wrongPassword');
+  }
+
+  // 11-я попытка отклоняется по лимиту даже с верным паролем.
+  await page.fill('#login-password', PASSWORD);
+  const [lockedResp] = await Promise.all([
+    page.waitForResponse((r) => r.url().includes('/api/auth/login') && r.request().method() === 'POST'),
+    page.getByRole('button', { name: t('en', 'login.signIn') }).click(),
+  ]);
+  const lockedBody = await lockedResp.json();
+  expect(lockedResp.status()).toBe(429);
+  expect(lockedBody.code).toBe('api.auth.tooManyFails');
+  await expect(page.locator('.alert-error')).toHaveText(t('en', 'api.auth.tooManyFails'));
 });

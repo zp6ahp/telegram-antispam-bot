@@ -471,15 +471,6 @@ test('webhook route: plain-text 503/403 responses documented and not localized',
       res.status === 200 && health.ok === true && health.service === 'telegram-antispam-bot',
       JSON.stringify(health)
     );
-
-    // Документация фиксирует plain-text контракт.
-    const docs = await import('node:fs').then((fs) => fs.readFileSync(path.resolve(ROOT_DIR, 'docs/api-errors.md'), 'utf8'));
-    check(
-      'docs/api-errors documents plain-text /api/webhook responses',
-      docs.includes('/api/webhook') && docs.includes('webhook secret is not configured') &&
-        docs.includes('service unavailable') && docs.includes('forbidden'),
-      'docs missing webhook plain-text notes'
-    );
   } finally {
     console.error = prevError;
     await store.kvDel('app:config');

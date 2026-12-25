@@ -39,6 +39,7 @@ Ad validation uses one stable code and an `errors` array of individual codes, wh
 
 - `ACCESS_UNKNOWN` — `resolveChat` overrides `code` with `ACCESS_UNKNOWN` for a 503 access-check failure; `error` is localized via `api.accessUnknown`.
 - `POST /api/webhook` is a Telegram webhook endpoint and returns plain text (`forbidden`, `webhook secret is not configured`, `service unavailable`) by design; it is not localized. `GET /api/webhook` is a JSON health check.
+- `POST /api/admin/system/webhook` normalizes a Telegram API failure into `api.webhook.apiError` (`params.desc` sanitized, no token/URL) and returns it both in the top-level `error` and in `webhookResult`.
 - `/api/setup` non-coded errors are sanitized Telegram API messages (`sanitizeTelegramError`); coded errors use `apiError`.
 - `api.ads.sendError` is a fallback label stored in `ad.lastError`/send results, not an API error code.
 - `api.ads.duplicateSkippedAlert` is an alert label used in the cron heartbeat and panel, not an error code.
@@ -127,7 +128,5 @@ Ad validation uses one stable code and an `errors` array of individual codes, wh
 | `api.ads.manualPending` | The previous manual send is not confirmed (result not saved). Check the chat before retrying. |
 | `api.cron.readFailed` | Could not read cron status. |
 | `api.cron.runFailed` | Cron job failed. Check the logs. |
-
-- `POST /api/admin/system/webhook` normalizes a Telegram API failure into `api.webhook.apiError` (`params.desc` sanitized, no token/URL) and returns it both in the top-level `error` and in `webhookResult`.
 
 Source of truth: `lib/error-codes.js`. Coverage guards: `tests/error-codes.test.mjs` and `npm run check:contracts`.

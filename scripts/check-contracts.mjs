@@ -2,7 +2,8 @@
 /**
  * Проверка контрактов после сборки:
  *  1) все коды из lib/error-codes.js переведены на en/ru/es и не имеют опечаток в исходниках;
- *  2) в клиентском бандле (.next/static) нет серверных ключей bot.* / api.*,
+ *  2) документация api-errors содержит все коды и plain-text контракт /api/webhook;
+ *  3) в клиентском бандле (.next/static) нет серверных ключей bot.* / api.*,
  *     кроме явно разрешённых клиентских ключей (тех, что есть в lib/i18n/client.js).
  *
  * Запуск: npm run build && npm run check:contracts
@@ -10,6 +11,11 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
+import {
+  checkApiErrorDocs,
+  checkCatalogTranslations,
+  scanErrorCodeSources,
+} from './lib/error-code-scan.mjs';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const problems = [];
@@ -20,60 +26,30 @@ const i18n = await import('../lib/i18n/index.js');
 const clientI18n = await import('../lib/i18n/client.js');
 
 // 1. Каталог кодов ошибок: переводы + отсутствие опечаток в исходниках.
-const NON_ERROR_API_KEYS = new Set([
-  'api.ads.duplicateSkippedAlert',
-  'api.ads.sendError',
-  'api.setup.warningRedis',
-  'api.setup.warningToken',
-  'api.roleAdmin',
-  'api.roleSetup',
-]);
-for (const code of API_ERROR_CODES) {
-  if (!i18n.hasMessage(code)) {
-    problems.push(`error code ${code}: missing in dictionaries`);
-    continue;
-  }
-  for (const locale of ['en', 'ru', 'es']) {
-    const text = i18n.t(locale, code);
-    if (!text || text === code) problems.push(`error code ${code}: empty ${locale} translation`);
-  }
-}
+const translations = checkCatalogTranslations({
+  codes: API_ERROR_CODES,
+  hasMessage: i18n.hasMessage,
+  t: i18n.t,
+});
+for (const code of translations.missingKeys) problems.push(`error code ${code}: missing in dictionaries`);
+for (const item of translations.missingLocales) problems.push(`error code ${item.slice(0, item.lastIndexOf(':'))}: empty ${item.slice(item.lastIndexOf(':') + 1)} translation`);
 info.push(`error codes checked: ${API_ERROR_CODES.length}`);
 
-const SKIP_FILES = new Set([
-  path.join('scripts', 'check-contracts.mjs'),
-  path.join('lib', 'error-codes.js'),
-  path.join('lib', 'i18n', 'messages', 'api.js'),
-  path.join('lib', 'i18n', 'messages', 'panel', 'system.js'),
-  path.join('lib', 'i18n', 'messages', 'panel', 'settings', 'stop.js'),
-  path.join('lib', 'i18n', 'messages', 'panel', 'settings', 'newbies.js'),
-  path.join('lib', 'i18n', 'messages', 'panel', 'settings', 'rules.js'),
-  path.join('lib', 'i18n', 'messages', 'bot.js'),
-  path.join('lib', 'i18n', 'messages', 'common.js'),
-  path.join('lib', 'i18n', 'messages', 'panel.js'),
-]);
-const walk = (dir, out = []) => {
-  for (const entry of fs.readdirSync(path.join(ROOT, dir), { withFileTypes: true })) {
-    const rel = path.join(dir, entry.name);
-    if (entry.isDirectory()) walk(rel, out);
-    else if (/\.(?:js|mjs)$/.test(entry.name)) out.push(rel);
-  }
-  return out;
-};
-const sourceDirs = ['lib', 'app', 'scripts', 'components'].filter((d) => fs.existsSync(path.join(ROOT, d)));
-for (const rel of sourceDirs.flatMap((dir) => walk(dir))) {
-  if (SKIP_FILES.has(rel)) continue;
-  const text = fs.readFileSync(path.join(ROOT, rel), 'utf8');
-  for (const match of text.matchAll(/'((?:api)\.[A-Za-z0-9_.]+)'/g)) {
-    const code = match[1];
-    if (!isApiErrorCode(code) && !NON_ERROR_API_KEYS.has(code)) {
-      const line = text.slice(0, match.index).split('\n').length;
-      problems.push(`unknown api code literal ${code} at ${rel}:${line}`);
-    }
-  }
+const scan = scanErrorCodeSources({ rootDir: ROOT });
+for (const item of scan.unknownLiterals) {
+  problems.push(`unknown api code literal ${item.code} at ${item.where}`);
 }
+for (const call of scan.directCalls) {
+  if (!isApiErrorCode(call.code)) problems.push(`unknown api code in ${call.name} call at ${call.where}: ${call.code}`);
+}
+info.push(`source files scanned: ${scan.filesScanned}`);
 
-// 2. Клиентский бандл: никаких серверных ключей bot.* / api.*.
+// 2. Документация: коды каталога и plain-text контракт /api/webhook.
+const docs = checkApiErrorDocs({ rootDir: ROOT, codes: API_ERROR_CODES });
+for (const problem of docs.problems) problems.push(`docs: ${problem}`);
+info.push(`api-errors docs checked: ${docs.docsChecked}`);
+
+// 3. Клиентский бандл: никаких серверных ключей bot.* / api.*.
 const staticDir = path.join(ROOT, '.next', 'static');
 if (!fs.existsSync(staticDir)) {
   problems.push('.next/static not found — run npm run build first');

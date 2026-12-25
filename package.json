@@ -15,6 +15,8 @@
     "setup": "node scripts/set-webhook.mjs",
     "check:redis-cas": "node scripts/check-redis-cas.mjs",
     "check:contracts": "node scripts/check-contracts.mjs",
+    "docs:errors": "node scripts/build-api-errors.mjs",
+    "docs:errors:check": "node scripts/build-api-errors.mjs --check",
     "recover-migration": "node scripts/recover-migration.mjs",
     "ads:inflight": "node scripts/ads-inflight.mjs",
     "test": "ASB_DEFAULT_LOCALE=ru node --experimental-loader ./tests/jsx-loader.mjs --test tests/",

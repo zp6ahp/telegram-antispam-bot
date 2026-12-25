@@ -39,6 +39,7 @@ La validación de publicaciones usa un código estable y un array `errors` con c
 
 - `ACCESS_UNKNOWN` — `resolveChat` sustituye `code` por `ACCESS_UNKNOWN` ante un fallo de comprobación de acceso (503); `error` se localiza con `api.accessUnknown`.
 - `POST /api/webhook` es el webhook de Telegram y devuelve texto plano (`forbidden`, `webhook secret is not configured`, `service unavailable`) por diseño; no se localiza. `GET /api/webhook` es un health check JSON.
+- `POST /api/admin/system/webhook` normaliza un fallo de la API de Telegram como `api.webhook.apiError` (`params.desc` saneado, sin token/URL) y lo devuelve tanto en `error` como en `webhookResult`.
 - Los errores sin código de `/api/setup` son mensajes saneados de Telegram API (`sanitizeTelegramError`); los errores con código usan `apiError`.
 - `api.ads.sendError` es una etiqueta de respaldo guardada en `ad.lastError`/resultados de envío, no un código de error de API.
 - `api.ads.duplicateSkippedAlert` es una etiqueta de alerta para el heartbeat del cron y el panel, no un código de error.
@@ -128,6 +129,4 @@ La validación de publicaciones usa un código estable y un array `errors` con c
 | `api.cron.readFailed` | No se pudo leer el estado del cron. |
 | `api.cron.runFailed` | El cron falló. Revisa los registros. |
 
-- `POST /api/admin/system/webhook` normaliza un fallo de la API de Telegram como `api.webhook.apiError` (`params.desc` saneado, sin token/URL) y lo devuelve tanto en `error` como en `webhookResult`.
-
-Source of truth: `lib/error-codes.js`. Coverage guards: `tests/error-codes.test.mjs` and `npm run check:contracts`.
+Fuente de verdad: `lib/error-codes.js`. Guardas de cobertura: `tests/error-codes.test.mjs` y `npm run check:contracts`.
