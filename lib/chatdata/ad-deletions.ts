@@ -1,5 +1,5 @@
 import { getJSON, setJSON, kvDel, withLock } from '../store.ts';
-import { AD_DELETIONS_KEY } from '../ads/keys.js';
+import { AD_DELETIONS_KEY } from '../ads/keys.ts';
 
 /** Атомарно преобразует очередь автоудалений рекламы (null — удалить запись). */
 export async function updateAdDeletions(transform: (entry: any) => any): Promise<void> {

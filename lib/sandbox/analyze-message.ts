@@ -1,5 +1,5 @@
 import { analyzeLinks } from '../moderation/text/links.ts';
-import { t, DEFAULT_LOCALE} from '../i18n/index.js';
+import { t, DEFAULT_LOCALE} from '../i18n/index.ts';
 
 const SANDBOX_ENTITY_KEYS: Record<string, string> = {
   url: 'mod.sandbox.label.url',

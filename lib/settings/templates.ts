@@ -1,4 +1,4 @@
-import { LOCALES, t } from '../i18n/client.js';
+import { LOCALES, t } from '../i18n/client.ts';
 import type { Settings } from './schema.ts';
 
 export const TEMPLATE_KEYS: Record<string, string> = {

@@ -1,6 +1,6 @@
 import { getJSON, setMembers } from '../store.ts';
 import { getSettings } from '../settings-store.ts';
-import { ADS_CHATS_KEY, AD_DELETIONS_KEY } from '../ads/keys.js';
+import { ADS_CHATS_KEY, AD_DELETIONS_KEY } from '../ads/keys.ts';
 import { getChatInfo } from './info.ts';
 
 export interface MigrationMovedKey {

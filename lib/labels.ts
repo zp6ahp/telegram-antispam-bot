@@ -1,4 +1,4 @@
-import { hasMessage, t, DEFAULT_LOCALE } from './i18n/client.js';
+import { hasMessage, t, DEFAULT_LOCALE } from './i18n/client.ts';
 
 /** Локализованная подпись фильтра по его коду. */
 export function filterLabel(filter: unknown, locale: string = DEFAULT_LOCALE): string {

@@ -128,44 +128,10 @@ interface AsbMessageContext extends AsbBotContext {
 
 // ---------- Ads ----------
 
-type AsbScheduleType = 'once' | 'daily' | 'weekly' | 'interval';
-
-interface AsbAdSchedule {
-  type: AsbScheduleType;
-  time: string;
-  days: number[];
-  intervalHours: number;
-  timezone: string;
-  runAt: number;
-}
-
-interface AsbAdFields {
-  name: string;
-  text: string;
-  photoUrl: string;
-  buttonText: string;
-  buttonUrl: string;
-  pin: boolean;
-  disableNotification: boolean;
-  deleteAfterMinutes: number;
-  enabled: boolean;
-  schedule: AsbAdSchedule;
-}
-
-interface AsbAd extends AsbAdFields {
-  id: string;
-  chatId: number;
-  nextRunAt: number;
-  sentCount: number;
-  lastRunAt: number;
-  lastError: string;
-  createdAt: number;
-  updatedAt: number;
-  lastMessageId?: number;
-  retryCount?: number;
-  inFlight?: { runAt?: number; idempotencyKey?: string; startedAt?: number } | null;
-  manualInFlight?: { idempotencyKey?: string; startedAt?: number } | null;
-}
+type AsbScheduleType = import('../lib/ads/schema.ts').AdScheduleType;
+type AsbAdSchedule = import('../lib/ads/schema.ts').AdSchedule;
+type AsbAdFields = import('../lib/ads/schema.ts').AdFields;
+type AsbAd = import('../lib/ads/schema.ts').Ad;
 
 interface AsbAdSendResult {
   ok: boolean;

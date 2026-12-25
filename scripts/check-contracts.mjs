@@ -21,9 +21,9 @@ const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const problems = [];
 const info = [];
 
-const { API_ERROR_CODES, isApiErrorCode } = await import('../lib/error-codes.js');
-const i18n = await import('../lib/i18n/index.js');
-const clientI18n = await import('../lib/i18n/client.js');
+const { API_ERROR_CODES, isApiErrorCode } = await import('../lib/error-codes.ts');
+const i18n = await import('../lib/i18n/index.ts');
+const clientI18n = await import('../lib/i18n/client.ts');
 
 // 1. Каталог кодов ошибок: переводы + отсутствие опечаток в исходниках.
 const translations = checkCatalogTranslations({

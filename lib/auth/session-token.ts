@@ -1,6 +1,6 @@
 import crypto from 'node:crypto';
 import { getSessionSigningKey, safeEqualStr } from '../config.ts';
-import { DEFAULT_LOCALE, t } from '../i18n/index.js';
+import { DEFAULT_LOCALE, t } from '../i18n/index.ts';
 
 export const COOKIE_NAME = 'asb_session';
 export const SESSION_TTL_SEC = 7 * 24 * 3600;

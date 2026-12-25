@@ -1,6 +1,6 @@
 // @ts-check
 import { escapeHtml, mention, truncate, formatDuration } from '../format.ts';
-import { t, DEFAULT_LOCALE} from '../i18n/index.js';
+import { t, DEFAULT_LOCALE} from '../i18n/index.ts';
 
 /** Определяет действие и длительность мута для сработавшего фильтра. */
 export function resolveViolationAction(

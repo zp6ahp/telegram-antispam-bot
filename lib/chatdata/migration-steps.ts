@@ -1,7 +1,7 @@
 import { setJSON, setAdd, kvKeys, kvRename } from '../store.ts';
 import { saveSettings } from '../settings-store.ts';
 import { sanitizeStats } from '../stats.ts';
-import { ADS_CHATS_KEY } from '../ads/keys.js';
+import { ADS_CHATS_KEY } from '../ads/keys.ts';
 import { updateAdDeletions } from './ad-deletions.ts';
 import { saveChatInfo } from './info.ts';
 import { CHAT_SCOPED_PREFIXES } from './chat-keys.ts';

@@ -13,7 +13,7 @@
  */
 
 import { getConfig } from '../lib/runtime-config.ts';
-import { applyWebhook, removeWebhook, BOT_COMMANDS, sanitizeTelegramError } from '../lib/webhook-setup.js';
+import { applyWebhook, removeWebhook, BOT_COMMANDS, sanitizeTelegramError } from '../lib/webhook-setup.ts';
 import { loadLocalEnv } from './load-env.mjs';
 
 loadLocalEnv();

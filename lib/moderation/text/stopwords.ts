@@ -1,7 +1,7 @@
 // @ts-check
 import { truncate } from '../../format.ts';
 import { normalizeText } from './normalize.ts';
-import { t, DEFAULT_LOCALE} from '../../i18n/index.js';
+import { t, DEFAULT_LOCALE} from '../../i18n/index.ts';
 
 function escapeRegExp(s: unknown): string {
   return String(s).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');

@@ -1,5 +1,5 @@
 import * as v from 'valibot';
-import { DEFAULT_LOCALE, normalizeLocale } from '../i18n/client.js';
+import { DEFAULT_LOCALE, normalizeLocale } from '../i18n/client.ts';
 import { createSettingsSchema, type Settings } from './schema.ts';
 
 /**

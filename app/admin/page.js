@@ -1,5 +1,5 @@
 import AdminApp from '@/components/AdminApp';
-import { getServerLocale } from '@/lib/i18n/server.js';
+import { getServerLocale } from '@/lib/i18n/server.ts';
 import { t } from '@/lib/i18n';
 
 export const dynamic = 'force-dynamic';

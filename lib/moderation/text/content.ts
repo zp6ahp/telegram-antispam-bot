@@ -1,5 +1,5 @@
 // @ts-check
-import { t, DEFAULT_LOCALE} from '../../i18n/index.js';
+import { t, DEFAULT_LOCALE} from '../../i18n/index.ts';
 
 export function analyzeCaps(
   text: unknown,

@@ -1,7 +1,7 @@
 import { getConfig, isGlobalAdminInConfig } from '../runtime-config.ts';
 import { COOKIE_NAME, parseCookies, readSessionPayload } from './session-token.ts';
 import { isSessionRevoked } from './session-revoke.ts';
-import { DEFAULT_LOCALE, t } from '../i18n/index.js';
+import { DEFAULT_LOCALE, t } from '../i18n/index.ts';
 
 export {
   makeSession,

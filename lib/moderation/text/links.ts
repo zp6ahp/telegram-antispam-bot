@@ -1,6 +1,6 @@
 // @ts-check
 import { truncate } from '../../format.ts';
-import { t, DEFAULT_LOCALE} from '../../i18n/index.js';
+import { t, DEFAULT_LOCALE} from '../../i18n/index.ts';
 
 const EMAIL_RE = /[a-z0-9._%+-]+@[a-z0-9.-]+\.[a-z]{2,24}/gi;
 const INVITE_RE = /(?:https?:\/\/)?(?:t\.me|telegram\.me|telegram\.dog)\/(?:\+|joinchat\/)[^\s<>"']+/gi;

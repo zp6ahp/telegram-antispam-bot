@@ -1,7 +1,7 @@
 import { kvDel, kvKeys, setRemove } from '../store.ts';
-import { ADS_CHATS_KEY } from '../ads/keys.js';
+import { ADS_CHATS_KEY } from '../ads/keys.ts';
 import { updateAdDeletions } from './ad-deletions.ts';
-import { releasePendingCaptchaUsers } from '../captcha/cleanup.js';
+import { releasePendingCaptchaUsers } from '../captcha/cleanup.ts';
 import { listChatScopedKeys, migrationMarkerKey, migrationSnapshotKey } from './chat-keys.ts';
 
 export async function removeChat(

@@ -36,7 +36,7 @@ async function authAndChatContractChecks() {
     void response;
   }
   if (sessionResult.session) {
-    const globalFlag: boolean = sessionResult.session.global;
+    const globalFlag: boolean = Boolean(sessionResult.session.global);
     const via: string = sessionResult.session.via;
     void globalFlag; void via;
   }
@@ -47,7 +47,7 @@ async function authAndChatContractChecks() {
     void status;
   }
   if (adminResult.session) {
-    const globalFlag: boolean = adminResult.session.global;
+    const globalFlag: boolean = Boolean(adminResult.session.global);
     void globalFlag;
   }
 

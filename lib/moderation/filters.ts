@@ -8,7 +8,7 @@ import {
   isChannelForward,
   hashText,
 } from './text-analysis.ts';
-import { t, DEFAULT_LOCALE} from '../i18n/index.js';
+import { t, DEFAULT_LOCALE} from '../i18n/index.ts';
 
 function makeViolation(filter: string, section: AsbSettingsSection, reason: string | undefined): AsbViolation {
   const muteMinutes = 'muteMinutes' in section ? section.muteMinutes : undefined;

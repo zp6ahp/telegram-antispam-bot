@@ -1,5 +1,5 @@
 import { analyzeStopWords } from '../moderation/text/stopwords.ts';
-import { t, DEFAULT_LOCALE} from '../i18n/index.js';
+import { t, DEFAULT_LOCALE} from '../i18n/index.ts';
 
 /** Эвристика для описания профиля (bio): ссылка/инвайт/@username вместе со стоп-словом. */
 export function analyzeBio(

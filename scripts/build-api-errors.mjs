@@ -9,8 +9,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { API_ERROR_CODES } from '../lib/error-codes.js';
-import { t } from '../lib/i18n/index.js';
+import { API_ERROR_CODES } from '../lib/error-codes.ts';
+import { t } from '../lib/i18n/index.ts';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const TEMPLATE_DIR = path.join(ROOT, 'scripts', 'api-errors-templates');

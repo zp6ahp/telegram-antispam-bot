@@ -3,7 +3,7 @@ import { getWarns, saveWarns, bumpStats } from '../chatdata.ts';
 import { withLock } from '../store.ts';
 import { escapeHtml, mention, truncate, formatDuration } from '../format.ts';
 import { executePunishment } from './punishments.ts';
-import { t, DEFAULT_LOCALE} from '../i18n/index.js';
+import { t, DEFAULT_LOCALE} from '../i18n/index.ts';
 
 /**
  * Выдаёт пользователю предупреждение. Если достигнут лимит — выполняет наказание

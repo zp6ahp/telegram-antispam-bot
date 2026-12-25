@@ -1,5 +1,5 @@
 import * as v from 'valibot';
-import { normalizeLocale, t } from '../i18n/client.js';
+import { normalizeLocale, t } from '../i18n/client.ts';
 import {
   CAPTCHA_FAIL_ACTIONS,
   CAPTCHA_MODES,

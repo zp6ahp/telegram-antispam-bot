@@ -4,7 +4,7 @@
  */
 import fs from 'node:fs';
 import path from 'node:path';
-import { isApiErrorCode } from '../../lib/error-codes.js';
+import { isApiErrorCode } from '../../lib/error-codes.ts';
 
 export const SCAN_DIRS = ['lib', 'app', 'scripts', 'components'];
 
@@ -13,15 +13,15 @@ export const SKIP_FILES = new Set([
   path.join('scripts', 'check-contracts.mjs'),
   path.join('scripts', 'build-api-errors.mjs'),
   path.join('scripts', 'lib', 'error-code-scan.mjs'),
-  path.join('lib', 'error-codes.js'),
-  path.join('lib', 'i18n', 'messages', 'api.js'),
-  path.join('lib', 'i18n', 'messages', 'panel', 'system.js'),
-  path.join('lib', 'i18n', 'messages', 'panel', 'settings', 'stop.js'),
-  path.join('lib', 'i18n', 'messages', 'panel', 'settings', 'newbies.js'),
-  path.join('lib', 'i18n', 'messages', 'panel', 'settings', 'rules.js'),
-  path.join('lib', 'i18n', 'messages', 'bot.js'),
-  path.join('lib', 'i18n', 'messages', 'common.js'),
-  path.join('lib', 'i18n', 'messages', 'panel.js'),
+  path.join('lib', 'error-codes.ts'),
+  path.join('lib', 'i18n', 'messages', 'api.ts'),
+  path.join('lib', 'i18n', 'messages', 'panel', 'system.ts'),
+  path.join('lib', 'i18n', 'messages', 'panel', 'settings', 'stop.ts'),
+  path.join('lib', 'i18n', 'messages', 'panel', 'settings', 'newbies.ts'),
+  path.join('lib', 'i18n', 'messages', 'panel', 'settings', 'rules.ts'),
+  path.join('lib', 'i18n', 'messages', 'bot.ts'),
+  path.join('lib', 'i18n', 'messages', 'common.ts'),
+  path.join('lib', 'i18n', 'messages', 'panel.ts'),
 ]);
 
 // Строки API, не являющиеся кодами ошибок: роли, предупреждения, подписи, алерты.

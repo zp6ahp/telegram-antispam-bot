@@ -1,4 +1,4 @@
-import { t, DEFAULT_LOCALE } from './i18n/client.js';
+import { t, DEFAULT_LOCALE } from './i18n/client.ts';
 
 export function escapeHtml(value: unknown): string {
   return String(value ?? '')

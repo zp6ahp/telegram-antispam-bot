@@ -3,8 +3,8 @@ import { addLog } from '../chatdata.ts';
 import { tg } from '../telegram.ts';
 import { escapeHtml, mention, truncate, formatDuration } from '../format.ts';
 import { filterLabel, logLabel } from '../labels.ts';
-import { settingsLocale } from '../bot/helpers/locale.js';
-import { t } from '../i18n/index.js';
+import { settingsLocale } from '../bot/helpers/locale.ts';
+import { t } from '../i18n/index.ts';
 
 function channelMessage(chatTitle: string, entry: AsbLogEntryInput, locale: string): string {
   const label = logLabel(entry.type, locale);

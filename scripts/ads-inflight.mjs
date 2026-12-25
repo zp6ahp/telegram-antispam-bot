@@ -7,7 +7,7 @@
  *   npm run ads:inflight -- --clear <chatId> <adId>
  */
 import { loadLocalEnv } from './load-env.mjs';
-import { listInflightAds, clearAdInflight } from '../lib/ads/inflight-admin.js';
+import { listInflightAds, clearAdInflight } from '../lib/ads/inflight-admin.ts';
 
 loadLocalEnv();
 
