@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import useChatActions from './useChatActions';
 import { useI18n } from '../i18n/I18nProvider';
-import { swapDefaultTemplates } from '@/lib/settings/templates.js';
+import { swapDefaultTemplates } from '@/lib/settings/templates.ts';
 
 /**
  * Данные выбранного чата: загрузка, черновик настроек, сохранение изменений

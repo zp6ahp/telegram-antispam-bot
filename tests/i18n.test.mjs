@@ -136,6 +136,8 @@ test('i18n dictionaries, locale resolution, settings, bot and API messages', asy
   const probe = execFileSync(
     process.execPath,
     [
+      '--experimental-loader',
+      './tests/jsx-loader.mjs',
       '--input-type=module',
       '-e',
       "const i=await import('./lib/i18n/index.js'); const s=await import('./lib/settings.js'); const st=await import('./lib/settings-store.js'); const {setJSON}=await import('./lib/store.js'); console.log(JSON.stringify({def:i.DEFAULT_LOCALE,de:i.resolveLocale('de'),legacy:s.sanitizeSettings({enabled:true}).language,empty:s.sanitizeSettings({}).language,welcome:s.sanitizeSettings({}).welcome.text,rules:s.sanitizeSettings({}).rules.text,defaultLang:s.DEFAULT_SETTINGS.language}));",

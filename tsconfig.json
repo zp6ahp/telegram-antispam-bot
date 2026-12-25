@@ -29,12 +29,18 @@
       {
         "name": "next"
       }
-    ]
+    ],
+    "allowImportingTsExtensions": true
   },
   "include": [
     "lib/**/*.js",
+    "lib/**/*.ts",
     "app/**/*.js",
+    "app/**/*.ts",
+    "app/**/*.tsx",
     "components/**/*.js",
+    "components/**/*.ts",
+    "components/**/*.tsx",
     "types/**/*.ts",
     ".next/types/**/*.ts",
     ".next/dev/types/**/*.ts"

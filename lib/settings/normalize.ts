@@ -1,6 +1,6 @@
-import { toList } from './primitives.js';
+import { toList } from './primitives.ts';
 
-export function normalizeDomain(/** @type {any} */ value) {
+export function normalizeDomain(value: unknown): string {
   let d = String(value || '')
     .trim()
     .toLowerCase();
@@ -13,10 +13,9 @@ export function normalizeDomain(/** @type {any} */ value) {
   return d;
 }
 
-export function normalizeIdList(/** @type {any} */ v) {
-  return toList(v, {
+export function normalizeIdList(value: unknown): string[] {
+  return toList(value, {
     max: 300,
     map: (s) => String(s).replace(/[^\d-]/g, ''),
   }).filter((s) => /^-?\d+$/.test(s));
 }
-

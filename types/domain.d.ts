@@ -1,142 +1,25 @@
 // Доменные типы AntiSpam Bot. Глобальные (не модуль), доступны во всех JS-файлах
 // с checkJs без import-typedef в каждом модуле.
 
-type AsbLocale = 'en' | 'ru' | 'es';
-
-// ---------- Settings ----------
-
-type AsbFilterAction = 'delete' | 'warn' | 'mute' | 'kick' | 'ban';
-type AsbWarnAction = 'mute' | 'kick' | 'ban';
-type AsbCaptchaMode = 'button' | 'emoji';
-type AsbCaptchaFailAction = 'kick' | 'ban' | 'none';
-type AsbSpamDbAction = 'ban' | 'kick';
-
-interface AsbFilterSettings {
-  enabled: boolean;
-  action: AsbFilterAction;
-  muteMinutes: number;
-}
-
-interface AsbLinksSettings extends AsbFilterSettings {
-  allowDomains: string[];
-  blockUsernames: boolean;
-  blockInvites: boolean;
-  allowEmails: boolean;
-}
-
-interface AsbStopWordsSettings extends AsbFilterSettings {
-  matchSubstring: boolean;
-  useRegex: boolean;
-  words: string[];
-}
-
-interface AsbFloodSettings extends AsbFilterSettings {
-  count: number;
-  windowSec: number;
-}
-
-interface AsbDuplicatesSettings extends AsbFilterSettings {
-  count: number;
-  windowSec: number;
-}
-
-interface AsbCapsSettings {
-  enabled: boolean;
-  percent: number;
-  minLength: number;
-  action: AsbFilterAction;
-}
-
-interface AsbEmojiSettings {
-  enabled: boolean;
-  maxCount: number;
-  action: AsbFilterAction;
-}
-
-interface AsbForwardsSettings {
-  enabled: boolean;
-  action: AsbFilterAction;
-  blockChannelSenders: boolean;
-}
-
-interface AsbSpamDbSettings {
-  enabled: boolean;
-  cas: boolean;
-  lols: boolean;
-  onJoin: boolean;
-  inSandbox: boolean;
-  action: AsbSpamDbAction;
-  cacheMinutes: number;
-}
-
-interface AsbSandboxSettings {
-  enabled: boolean;
-  messagesToTrust: number;
-  maxMessageLength: number;
-  blockTelegramLinks: boolean;
-  blockLinksMentions: boolean;
-  blockForwards: boolean;
-  blockMedia: boolean;
-  checkBio: boolean;
-  action: AsbFilterAction;
-}
-
-interface AsbCaptchaSettings {
-  enabled: boolean;
-  mode: AsbCaptchaMode;
-  timeoutSec: number;
-  failAction: AsbCaptchaFailAction;
-}
-
-interface AsbWelcomeSettings {
-  enabled: boolean;
-  text: string;
-}
-
-interface AsbWarningsSettings {
-  max: number;
-  action: AsbWarnAction;
-  muteMinutes: number;
-  expireDays: number;
-}
-
-interface AsbRulesSettings {
-  text: string;
-}
-
-interface AsbSettings {
-  language: string;
-  enabled: boolean;
-  exemptAdmins: boolean;
-  deleteSpam: boolean;
-  silentMode: boolean;
-  logChannelId: string;
-  trustedUsers: string[];
-  links: AsbLinksSettings;
-  stopWords: AsbStopWordsSettings;
-  flood: AsbFloodSettings;
-  duplicates: AsbDuplicatesSettings;
-  caps: AsbCapsSettings;
-  emoji: AsbEmojiSettings;
-  forwards: AsbForwardsSettings;
-  spamDb: AsbSpamDbSettings;
-  sandbox: AsbSandboxSettings;
-  captcha: AsbCaptchaSettings;
-  welcome: AsbWelcomeSettings;
-  warnings: AsbWarningsSettings;
-  rules: AsbRulesSettings;
-}
-
-type AsbSettingsSection =
-  | AsbLinksSettings
-  | AsbStopWordsSettings
-  | AsbFloodSettings
-  | AsbDuplicatesSettings
-  | AsbCapsSettings
-  | AsbEmojiSettings
-  | AsbForwardsSettings
-  | AsbSpamDbSettings
-  | AsbSandboxSettings;
+// ---------- Settings (выводятся из Valibot-схемы: single source of truth) ----------
+type AsbSettings = import('../lib/settings/schema.js').Settings;
+type AsbSettingsSection = import('../lib/settings/schema.js').SettingsSection;
+type AsbLocale = import('../lib/settings/options.js').Locale;
+type AsbFilterAction = import('../lib/settings/options.js').FilterAction;
+type AsbWarnAction = import('../lib/settings/options.js').WarnAction;
+type AsbLinksSettings = AsbSettings['links'];
+type AsbStopWordsSettings = AsbSettings['stopWords'];
+type AsbFloodSettings = AsbSettings['flood'];
+type AsbDuplicatesSettings = AsbSettings['duplicates'];
+type AsbCapsSettings = AsbSettings['caps'];
+type AsbEmojiSettings = AsbSettings['emoji'];
+type AsbForwardsSettings = AsbSettings['forwards'];
+type AsbSpamDbSettings = AsbSettings['spamDb'];
+type AsbSandboxSettings = AsbSettings['sandbox'];
+type AsbCaptchaSettings = AsbSettings['captcha'];
+type AsbWelcomeSettings = AsbSettings['welcome'];
+type AsbWarningsSettings = AsbSettings['warnings'];
+type AsbRulesSettings = AsbSettings['rules'];
 
 // ---------- Telegram ----------
 

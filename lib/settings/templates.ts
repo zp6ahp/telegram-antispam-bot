@@ -1,21 +1,19 @@
 import { LOCALES, t } from '../i18n/client.js';
+import type { Settings } from './schema.ts';
 
-/** @type {Record<string, string>} */
-export const TEMPLATE_KEYS = {
+export const TEMPLATE_KEYS: Record<string, string> = {
   welcome: 'content.welcome.default',
   rules: 'content.rules.default',
 };
 
 /** Является ли текст одним из стандартных шаблонов (на любом языке). */
-/** @param {string} kind @param {unknown} text @returns {boolean} */
-export function isDefaultTemplate(kind, text) {
+export function isDefaultTemplate(kind: string, text: unknown): boolean {
   const key = TEMPLATE_KEYS[kind];
   if (!key) return false;
   return LOCALES.some((locale) => t(locale, key) === text);
 }
 
-/** @param {string} kind @param {string} locale @returns {string} */
-export function localizedTemplate(kind, locale) {
+export function localizedTemplate(kind: string, locale: string): string {
   return t(locale, TEMPLATE_KEYS[kind] || '');
 }
 
@@ -23,12 +21,10 @@ export function localizedTemplate(kind, locale) {
  * При смене языка чата подставляет переведённые шаблоны правил/приветствия,
  * но не перезаписывает пользовательский текст.
  */
-/**
- * @param {AsbSettings | null | undefined} settings
- * @param {string} nextLanguage
- * @returns {AsbSettings | null | undefined}
- */
-export function swapDefaultTemplates(settings, nextLanguage) {
+export function swapDefaultTemplates(
+  settings: Settings | null | undefined,
+  nextLanguage: string
+): Settings | null | undefined {
   if (!settings || typeof settings !== 'object') return settings;
   const next = { ...settings };
   if (next.welcome?.text && isDefaultTemplate('welcome', next.welcome.text)) {
