@@ -2,6 +2,7 @@ import type { AsbCaptchaRecord, AsbChatId, AsbTelegramApi } from '@/types/domain
 import { getJSON } from '../store.ts';
 import { getApi } from '../telegram.ts';
 import { restorePermissions } from '../moderation/punishments.ts';
+import { logger } from '../logger.ts';
 
 /** Снимает ограничения с пользователей, у которых остались ожидающие капчи (например, перед удалением чата из панели). */
 export async function releasePendingCaptchaUsers(
@@ -26,7 +27,7 @@ export async function releasePendingCaptchaUsers(
           return res.ok;
         } catch (error) {
           const e = error as { message?: string } | null | undefined;
-          console.warn('[captcha] release failed:', chatId, userId, e?.message || error);
+          logger.warn('[captcha] release failed:', chatId, userId, e?.message || error);
           return false;
         }
       })

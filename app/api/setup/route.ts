@@ -9,10 +9,7 @@ import { apiError } from '@/lib/api-response';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-/**
- * @param {Request} req
- * @param {boolean} dropPendingUpdates
- */
+
 async function runSetup(req: Request, dropPendingUpdates: boolean) {
   const locale = resolveRequestLocale(req);
   if (!(await checkSharedSecret(getRequestSecret(req)))) {
@@ -39,20 +36,14 @@ async function runSetup(req: Request, dropPendingUpdates: boolean) {
     );
   }
 }
-
-/** @param {Request} req */
 export async function GET(req: Request) {
   return runSetup(req, false);
 }
-
-/** @param {Request} req */
 export async function POST(req: Request) {
   const url = new URL(req.url);
   const drop = url.searchParams.get('drop') === '1';
   return runSetup(req, drop);
 }
-
-/** @param {Request} req */
 export async function DELETE(req: Request) {
   const locale = resolveRequestLocale(req);
   if (!(await checkSharedSecret(getRequestSecret(req)))) {

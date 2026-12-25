@@ -5,15 +5,7 @@ import { tg } from '../../telegram.ts';
 import { fullName } from '../../format.ts';
 import { moderatorName } from './replies.ts';
 
-/**
- * @param {AsbMessageContext} ctx
- * @param {string} type
- * @param {AsbTelegramUser | null | undefined} user
- * @param {string} reason
- * @param {Partial<AsbLogEntry>} [extra]
- * @param {AsbSettings | null} [preloadedSettings]
- * @returns {Promise<AsbLogEntry | null>}
- */
+
 export async function logManual(
   ctx: AsbMessageContext,
   type: string,

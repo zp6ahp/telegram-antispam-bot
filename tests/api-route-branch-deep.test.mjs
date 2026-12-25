@@ -55,6 +55,13 @@ const check = (name, cond, extra = '') => {
 };
 
 function makeReq(url, { locale = 'en', cookie = '', body, method = 'GET', headers = {} } = {}) {
+  const parsedUrl = new URL(url);
+  const legacySecret = parsedUrl.searchParams.get('secret');
+  if (legacySecret) {
+    parsedUrl.searchParams.delete('secret');
+    url = parsedUrl.toString();
+    headers = { authorization: `Bearer ${legacySecret}`, ...headers };
+  }
   const h = { 'x-asb-locale': locale, ...headers };
   if (cookie) h.cookie = cookie;
   if (body !== undefined) h['content-type'] = 'application/json';
@@ -647,7 +654,8 @@ test('cron/ads route: forbidden, success and runFailed catch branches', async ()
   await store.kvDel('app:config');
   await store.kvDel('ads:lock');
   try {
-    const forbidden = await cronAdsRoute.GET(makeReq('https://example.test/api/cron/ads', { locale: 'en' }));
+    const forbidden = await cronAdsRoute.POST(makeReq('https://example.test/api/cron/ads', { method: 'POST', locale: 'en', body: {} }));
+    check('cron routes: GET method is not exported', typeof cronRoute.GET === 'undefined' && typeof cronAdsRoute.GET === 'undefined');
     const forbiddenBody = await forbidden.json();
     check(
       'cron/ads: forbidden without secret localized',
@@ -659,7 +667,7 @@ test('cron/ads route: forbidden, success and runFailed catch branches', async ()
       sendMessage: async () => ({ message_id: 1 }),
       deleteMessage: async () => true,
     }, async () => {
-      const res = await cronAdsRoute.GET(makeReq('https://example.test/api/cron/ads?secret=setup_12345678', { locale: 'en' }));
+      const res = await cronAdsRoute.POST(makeReq('https://example.test/api/cron/ads?secret=setup_12345678', { method: 'POST', locale: 'en', body: {} }));
       const body = await res.json();
       check(
         'cron/ads: authorized success returns summary',
@@ -675,7 +683,7 @@ test('cron/ads route: forbidden, success and runFailed catch branches', async ()
 
     delete process.env.BOT_TOKEN;
     delete process.env.TELEGRAM_BOT_TOKEN;
-    const failed = await cronAdsRoute.GET(makeReq('https://example.test/api/cron/ads?secret=setup_12345678', { locale: 'en' }));
+    const failed = await cronAdsRoute.POST(makeReq('https://example.test/api/cron/ads?secret=setup_12345678', { method: 'POST', locale: 'en', body: {} }));
     const failedBody = await failed.json();
     check(
       'cron/ads: missing token -> runFailed localized',
@@ -690,7 +698,7 @@ test('cron/ads route: forbidden, success and runFailed catch branches', async ()
   }
 });
 
-test('cron route: runFailed catch for GET/POST with localized code', async () => {
+test('cron route: runFailed catch for POST with localized code', async () => {
   const env = snapshotEnv();
   process.env.SETUP_SECRET = 'setup_12345678';
   delete process.env.BOT_TOKEN;
@@ -703,10 +711,10 @@ test('cron route: runFailed catch for GET/POST with localized code', async () =>
   try {
     await store.kvDel('app:config');
     for (const locale of LOCALES) {
-      const res = await cronRoute.GET(makeReq('https://example.test/api/cron?secret=setup_12345678', { locale }));
+      const res = await cronRoute.POST(makeReq('https://example.test/api/cron?secret=setup_12345678', { method: 'POST', locale }));
       const body = await res.json();
       check(
-        `cron GET ${locale}: runFailed localized 500`,
+        `cron POST ${locale}: runFailed localized 500`,
         res.status === 500 && body.code === 'api.cron.runFailed' &&
           body.error === t(locale, 'api.cron.runFailed'),
         JSON.stringify(body)
@@ -729,10 +737,10 @@ test('cron route: runFailed catch for GET/POST with localized code', async () =>
       if (cmd[0] === 'GET') return { result: null };
       return { result: 1 };
     }, async () => {
-      const res = await cronRoute.GET(makeReq('https://example.test/api/cron?secret=setup_12345678', { locale: 'en' }));
+      const res = await cronRoute.POST(makeReq('https://example.test/api/cron?secret=setup_12345678', { method: 'POST', locale: 'en' }));
       const body = await res.json();
       check(
-        'cron GET: non-Error rejection fallback localized 500',
+        'cron POST: non-Error rejection fallback localized 500',
         res.status === 500 && body.code === 'api.cron.runFailed',
         JSON.stringify(body)
       );

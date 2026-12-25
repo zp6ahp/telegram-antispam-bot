@@ -1,5 +1,5 @@
 import type { AsbChatId, AsbChatInfo } from '@/types/domain.ts';
-import { getJSON, setJSON, setAdd, setMembers, withLock } from '../store.ts';
+import { getJSON, getJSONMany, setJSON, setAdd, setMembers, withLock } from '../store.ts';
 
 export async function getChatIds(): Promise<string[]> {
   return setMembers('chats');
@@ -7,6 +7,12 @@ export async function getChatIds(): Promise<string[]> {
 
 export async function getChatInfo(chatId: AsbChatId): Promise<AsbChatInfo | null> {
   return getJSON<AsbChatInfo>(`chat:info:${chatId}`, null);
+}
+
+/** Батч-чтение информации о чатах (один redisPipeline на все ключи). */
+export async function getChatInfos(chatIds: AsbChatId[]): Promise<(AsbChatInfo | null)[]> {
+  const rows = await getJSONMany(chatIds.map((id) => `chat:info:${id}`));
+  return rows.map((item) => (item && typeof item === 'object' ? (item as AsbChatInfo) : null));
 }
 
 export interface SaveChatInfoInput {

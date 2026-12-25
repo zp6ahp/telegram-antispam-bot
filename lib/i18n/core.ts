@@ -75,7 +75,7 @@ export function resolveRequestLocale(req: LocaleRequestLike | null | undefined):
 function interpolate(text: string, vars?: Record<string, unknown>): string {
   if (!vars) return text;
   return String(text).replace(/\{(\w+)\}/g, (m, name) =>
-    Object.prototype.hasOwnProperty.call(vars, name) ? String(vars[name]) : m
+    Object.hasOwn(vars, name) ? String(vars[name]) : m
   );
 }
 
@@ -90,7 +90,7 @@ export interface I18nApi {
 
 /** Создаёт набор функций перевода для объединённого словаря. */
 export function createI18n(messages: MessagesDictionary): I18nApi {
-  const hasMessage = (key: string): boolean => Object.prototype.hasOwnProperty.call(messages, key);
+  const hasMessage = (key: string): boolean => Object.hasOwn(messages, key);
   const messageKeys = (): string[] => Object.keys(messages);
   const t = (locale: unknown, key: string, vars?: Record<string, unknown>): string => {
     const loc = resolveLocale(locale);

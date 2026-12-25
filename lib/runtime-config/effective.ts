@@ -7,7 +7,41 @@ import { readConfigDoc, normalizeDoc } from './doc.ts';
  * переменные окружения используются как fallback для первого запуска/совместимости.
  * Секреты расшифровываются только в памяти сервера и никогда не возвращаются наружу.
  */
-export async function getConfig(): Promise<AsbRuntimeConfig> {
+const DEFAULT_CONFIG_CACHE_MS = 3000;
+
+interface ConfigCacheEntry {
+  value: AsbRuntimeConfig;
+  expiresAt: number;
+}
+
+let configCache: ConfigCacheEntry | null = null;
+let configEpoch = 0;
+
+function configCacheTtlMs(): number {
+  const raw = process.env.ASB_CONFIG_CACHE_MS;
+  if (raw !== undefined && raw !== '') {
+    const n = Number(raw);
+    if (Number.isFinite(n) && n >= 0) return n;
+  }
+  return process.env.NODE_ENV === 'production' ? DEFAULT_CONFIG_CACHE_MS : 0;
+}
+
+/** Сбрасывает кэш эффективной конфигурации (вызывается после любой записи app:config). */
+export function invalidateConfigCache(): void {
+  configCache = null;
+  configEpoch++;
+}
+
+/**
+ * Эффективная конфигурация с коротким per-instance кэшем (по умолчанию 3 c в production).
+ * Изменения в панели инвалидируют кэш локально; другие инстансы подхватят их по TTL.
+ */
+export async function getConfig({ fresh = false }: { fresh?: boolean } = {}): Promise<AsbRuntimeConfig> {
+  const ttlMs = configCacheTtlMs();
+  if (!fresh && ttlMs > 0 && configCache && configCache.expiresAt > Date.now()) {
+    return configCache.value;
+  }
+  const epoch = configEpoch;
   const env = getEnvFallback();
   const raw = await readConfigDoc();
   const doc = raw ? normalizeDoc(raw) : null;
@@ -36,7 +70,7 @@ export async function getConfig(): Promise<AsbRuntimeConfig> {
   const botId = doc?.botId || (botToken.includes(':') ? Number(botToken.split(':')[0]) || 0 : 0);
   const casApiKey = panel.casApiKey || env.casApiKey || '';
 
-  return {
+  const config: AsbRuntimeConfig = {
     botToken,
     webhookSecret,
     setupSecret,
@@ -80,4 +114,8 @@ export async function getConfig(): Promise<AsbRuntimeConfig> {
     detectedAppUrl: env.appUrl,
     storageConfigured: getStorageConfig().configured,
   };
+  if (ttlMs > 0 && epoch === configEpoch) {
+    configCache = { value: config, expiresAt: Date.now() + ttlMs };
+  }
+  return config;
 }

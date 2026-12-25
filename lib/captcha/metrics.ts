@@ -8,8 +8,8 @@ interface CaptchaCleanupMetrics {
   [key: string]: number;
 }
 
-const metrics: CaptchaCleanupMetrics =
-  globalThis.__asbCaptchaCleanupMetrics || (globalThis.__asbCaptchaCleanupMetrics = { published: 0, consumed: 0 });
+const metrics: CaptchaCleanupMetrics = globalThis.__asbCaptchaCleanupMetrics ?? { published: 0, consumed: 0 };
+if (!globalThis.__asbCaptchaCleanupMetrics) globalThis.__asbCaptchaCleanupMetrics = metrics;
 
 function distributedEnabled(): boolean {
   return process.env.CAPTCHA_CLEANUP_DISTRIBUTED === '1';

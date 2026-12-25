@@ -1,4 +1,3 @@
-// @ts-check
 import { kvSetNX, kvCompareAndDel, kvCompareAndExpire } from '../store.ts';
 
 export const ADS_LOCK_KEY = 'ads:lock';

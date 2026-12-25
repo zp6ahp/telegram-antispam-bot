@@ -27,7 +27,7 @@ export interface SpamDbResult {
 export async function checkSpamDb(userId: number, settings: AsbSettings): Promise<SpamDbResult> {
   const locale = settings?.language || DEFAULT_LOCALE;
   const cfg = settings?.spamDb;
-  if (!cfg || !cfg.enabled) return { hit: false, disabled: true };
+  if (!cfg?.enabled) return { hit: false, disabled: true };
   if (!cfg.cas && !cfg.lols) return { hit: false };
 
   let casKey = '';

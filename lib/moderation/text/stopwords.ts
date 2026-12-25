@@ -1,5 +1,4 @@
 import type { AsbStopWordsSettings } from '@/types/domain.ts';
-// @ts-check
 import { truncate } from '../../format.ts';
 import { normalizeText } from './normalize.ts';
 import { t, DEFAULT_LOCALE} from '../../i18n/index.ts';

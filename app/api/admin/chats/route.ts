@@ -4,8 +4,6 @@ import { getAccessibleChats } from '@/lib/auth';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
-
-/** @param {Request} req */
 export async function GET(req: Request) {
   const { session, error } = await requireSession(req);
   if (error) return error;

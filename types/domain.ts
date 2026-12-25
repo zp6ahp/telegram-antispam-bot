@@ -31,7 +31,6 @@ export interface AsbTelegramUser {
   last_name?: string;
   username?: string;
   language_code?: string;
-  [key: string]: unknown;
 }
 
 export interface AsbTelegramChat {
@@ -40,7 +39,6 @@ export interface AsbTelegramChat {
   title?: string;
   username?: string;
   permissions?: Record<string, boolean | undefined>;
-  [key: string]: unknown;
 }
 
 export interface AsbMessageEntity {
@@ -49,7 +47,6 @@ export interface AsbMessageEntity {
   length?: number;
   url?: string;
   user?: AsbTelegramUser;
-  [key: string]: unknown;
 }
 
 export interface AsbTelegramMessage {
@@ -79,7 +76,19 @@ export interface AsbTelegramMessage {
   channel_chat_created?: boolean;
   migrate_to_chat_id?: number;
   migrate_from_chat_id?: number;
-  [key: string]: unknown;
+  pinned_message?: AsbTelegramMessage;
+  photo?: unknown;
+  document?: unknown;
+  video?: unknown;
+  animation?: unknown;
+  sticker?: unknown;
+  audio?: unknown;
+  voice?: unknown;
+  video_note?: unknown;
+  contact?: unknown;
+  location?: unknown;
+  venue?: unknown;
+  poll?: unknown;
 }
 
 export interface AsbTelegramCallbackQuery {
@@ -92,24 +101,22 @@ export interface AsbTelegramCallbackQuery {
 export interface AsbChatMemberUpdated {
   chat?: AsbTelegramChat;
   user?: AsbTelegramUser;
-  old_chat_member?: { status?: string; user?: AsbTelegramUser; [key: string]: unknown };
-  new_chat_member?: { status?: string; is_member?: boolean; user?: AsbTelegramUser; [key: string]: unknown };
-  [key: string]: unknown;
+  old_chat_member?: { status?: string; user?: AsbTelegramUser };
+  new_chat_member?: { status?: string; is_member?: boolean; user?: AsbTelegramUser };
 }
 
 export interface AsbTelegramMessageRef {
   message_id: number;
-  [key: string]: unknown;
 }
 
 export interface AsbChatMemberInfo {
   status?: string;
   custom_title?: string;
-  [key: string]: unknown;
 }
 
 export interface AsbChatFullInfo extends AsbTelegramChat {
   permissions?: Record<string, boolean | undefined>;
+  bio?: string;
 }
 
 export interface AsbWebhookInfo {
@@ -118,7 +125,6 @@ export interface AsbWebhookInfo {
   last_error_date?: number;
   last_error_message?: string;
   allowed_updates?: string[];
-  [key: string]: unknown;
 }
 
 export interface AsbTelegramApi {
@@ -142,7 +148,7 @@ export interface AsbTelegramApi {
   deleteWebhook(options?: Record<string, unknown>): Promise<unknown>;
   getWebhookInfo(): Promise<AsbWebhookInfo>;
   setMyCommands(commands: { command: string; description: string }[], options?: Record<string, unknown>): Promise<unknown>;
-  getMe(): Promise<{ id?: number; username?: string; [key: string]: unknown }>;
+  getMe(): Promise<{ id?: number; username?: string }>;
 }
 
 export interface AsbBotContext {

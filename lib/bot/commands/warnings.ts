@@ -1,4 +1,4 @@
-import type { AsbBotRegistrar, AsbMessageContext, AsbSettings } from '@/types/domain.ts';
+import type { AsbBotRegistrar, AsbMessageContext, AsbSettings, AsbWarnResult } from '@/types/domain.ts';
 import { getWarns, saveWarns, clearWarns } from '../../chatdata.ts';
 import { warnUser, buildWarnNotice, logEvent } from '../../moderation.ts';
 import { escapeHtml, mention, fullName, truncate } from '../../format.ts';
@@ -23,7 +23,7 @@ export function registerWarningCommands(bot: AsbBotRegistrar) {
       return;
     }
     const reason = target.reasonText || t(locale, 'bot.warn.defaultReason');
-    let w;
+    let w: AsbWarnResult;
     try {
       w = await warnUser({
         api: ctx.api,

@@ -36,7 +36,7 @@ export default function LogsTab({ logs, onRefresh, loading = false }: LogsTabPro
         title={t('logs.title')}
         subtitle={t('logs.subtitle')}
         actions={
-          <button className="btn btn-ghost btn-sm" onClick={onRefresh} disabled={loading}>
+          <button type="button" className="btn btn-ghost btn-sm" onClick={onRefresh} disabled={loading}>
             {loading ? t('common.refreshing') : t('common.refresh')}
           </button>
         }
@@ -45,8 +45,8 @@ export default function LogsTab({ logs, onRefresh, loading = false }: LogsTabPro
           <div className="empty">{t('logs.empty')}</div>
         ) : (
           <div className="log-list">
-            {list.map((l, i) => (
-              <div className="log-row" key={`${l.t}-${i}`}>
+            {list.map((l) => (
+              <div className="log-row" key={`${l.t}-${l.type}-${l.userId ?? 'system'}`}>
                 <span className={`pill pill-${TONES[l.type] || 'muted'}`}>
                   {logLabel(l.type, locale) || t('logs.event')}
                 </span>

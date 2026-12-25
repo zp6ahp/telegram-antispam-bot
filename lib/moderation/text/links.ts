@@ -1,5 +1,4 @@
 import type { AsbLinksSettings } from '@/types/domain.ts';
-// @ts-check
 import { truncate } from '../../format.ts';
 import { t, DEFAULT_LOCALE} from '../../i18n/index.ts';
 
@@ -52,14 +51,14 @@ export function analyzeLinks(
     work = work.replace(EMAIL_RE, ' ');
   } else {
     const emails = raw.match(EMAIL_RE);
-    if (emails && emails.length) {
+    if (emails?.length) {
       return { hit: true, reason: t(locale, 'mod.reason.email', { value: truncate(emails[0], 60) }) };
     }
   }
 
   if (st.blockInvites) {
     const invites = work.match(INVITE_RE);
-    if (invites && invites.length) {
+    if (invites?.length) {
       return { hit: true, reason: t(locale, 'mod.reason.invite', { value: truncate(invites[0], 60) }) };
     }
   }
@@ -67,9 +66,16 @@ export function analyzeLinks(
   const candidates: string[] = [];
   EXPLICIT_URL_RE.lastIndex = 0;
   BARE_DOMAIN_RE.lastIndex = 0;
-  let m;
-  while ((m = EXPLICIT_URL_RE.exec(work))) candidates.push(m[0]);
-  while ((m = BARE_DOMAIN_RE.exec(work))) candidates.push(m[0]);
+  let m: RegExpExecArray | null = EXPLICIT_URL_RE.exec(work);
+  while (m) {
+    candidates.push(m[0]);
+    m = EXPLICIT_URL_RE.exec(work);
+  }
+  m = BARE_DOMAIN_RE.exec(work);
+  while (m) {
+    candidates.push(m[0]);
+    m = BARE_DOMAIN_RE.exec(work);
+  }
 
   const offenders: string[] = [];
   const seen = new Set<string>();
@@ -96,8 +102,11 @@ export function analyzeLinks(
   if (st.blockUsernames) {
     const usernameRe = /(^|[^\p{L}\p{N}_@])@([a-zA-Z][a-zA-Z0-9_]{3,31})\b/gu;
     const usernames: string[] = [];
-    let u;
-    while ((u = usernameRe.exec(work))) usernames.push(`@${u[2]}`);
+    let u: RegExpExecArray | null = usernameRe.exec(work);
+    while (u) {
+      usernames.push(`@${u[2]}`);
+      u = usernameRe.exec(work);
+    }
     if (usernames.length) {
       return {
         hit: true,

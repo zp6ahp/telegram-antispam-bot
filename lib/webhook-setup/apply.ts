@@ -4,13 +4,13 @@ import { getBotCommands, ALLOWED_UPDATES } from './constants.ts';
 import { sanitizeTelegramError } from './api.ts';
 import { AppError } from '../errors.ts';
 import type { AsbWebhookInfo } from '@/types/domain.ts';
+import { logger } from '../logger.ts';
 
 /**
  * Устанавливает вебхук Telegram на ${appUrl}/api/webhook и меню команд
  * на английском (по умолчанию), русском и испанском.
  * Требует токен бота и секрет вебхука (чтобы входящие запросы проверялись).
  */
-/** @param {{ dropPendingUpdates?: boolean }} [options] */
 export async function applyWebhook({ dropPendingUpdates = false }: { dropPendingUpdates?: boolean } = {}) {
   const config = await getConfig();
   if (!config.botToken) {
@@ -48,7 +48,7 @@ export async function applyWebhook({ dropPendingUpdates = false }: { dropPending
   } catch (error) {
     commandsOk = false;
     commandsError = sanitizeTelegramError(error, config.botToken);
-    console.warn('[webhook] setMyCommands failed:', commandsError);
+    logger.warn('[webhook] setMyCommands failed:', commandsError);
   }
   let info: AsbWebhookInfo | null = null;
   let webhookInfoError = '';
@@ -56,7 +56,7 @@ export async function applyWebhook({ dropPendingUpdates = false }: { dropPending
     info = await api.getWebhookInfo();
   } catch (error) {
     webhookInfoError = sanitizeTelegramError(error, config.botToken);
-    console.warn('[webhook] getWebhookInfo failed:', webhookInfoError);
+    logger.warn('[webhook] getWebhookInfo failed:', webhookInfoError);
   }
   return {
     webhookUrl,
@@ -75,8 +75,6 @@ export async function applyWebhook({ dropPendingUpdates = false }: { dropPending
     ...(webhookInfoError ? { webhookInfoError } : {}),
   };
 }
-
-/** @param {{ dropPendingUpdates?: boolean }} [options] */
 export async function removeWebhook({ dropPendingUpdates = false }: { dropPendingUpdates?: boolean } = {}): Promise<{ ok: true }> {
   const api = await getApi();
   await api.deleteWebhook({ drop_pending_updates: Boolean(dropPendingUpdates) });

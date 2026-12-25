@@ -85,7 +85,7 @@ test('unit helpers coverage', async () => {
 
   // auth secrets helpers
   check('publicUser', JSON.stringify(secrets.publicUser({ uid: 5, name: 'A', global: true, via: 'telegram' })) === '{"id":5,"name":"A","global":true,"via":"telegram"}');
-  check('getRequestSecret: bearer/header/query', secrets.getRequestSecret({ headers: new Headers({ authorization: 'Bearer abc' }), url: 'https://x' }) === 'abc' && secrets.getRequestSecret({ headers: new Headers({ 'x-cron-secret': 'c' }), url: 'https://x' }) === 'c' && secrets.getRequestSecret({ headers: new Headers(), url: 'https://x/?secret=q' }) === 'q');
+  check('getRequestSecret: bearer/header only, query ignored', secrets.getRequestSecret({ headers: new Headers({ authorization: 'Bearer abc' }), url: 'https://x' }) === 'abc' && secrets.getRequestSecret({ headers: new Headers({ 'x-cron-secret': 'c' }), url: 'https://x' }) === 'c' && secrets.getRequestSecret({ headers: new Headers(), url: 'https://x/?secret=q' }) === '');
   process.env.ADMIN_PASSWORD = 'env-password-123';
   check('checkPassword: env password', (await secrets.checkPassword('env-password-123')) === true && (await secrets.checkPassword('nope')) === false);
   delete process.env.ADMIN_PASSWORD;

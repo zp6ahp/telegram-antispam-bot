@@ -85,7 +85,7 @@ export default function useAdminSave({
 
       if (savedSystem) {
         const wr = savedSystem.webhookResult;
-        if (wr && wr.ok) {
+        if (wr?.ok) {
           showToast(t('toast.savedWebhookApplied'));
         } else if (wr && !wr.skipped && wr.message) {
           showToast(t('toast.savedWebhookFailed', { message: wr.message }), 'error');

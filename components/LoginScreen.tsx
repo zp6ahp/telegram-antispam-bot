@@ -56,7 +56,6 @@ export default function LoginScreen({ onLoggedIn, notice }: LoginScreenProps) {
             id="login-password"
             className="input"
             type="password"
-            autoFocus
             value={password}
             onChange={(e) => setPassword(e.target.value)}
             placeholder="ADMIN_PASSWORD"

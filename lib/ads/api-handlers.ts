@@ -6,6 +6,7 @@ import { normalizeAdInput } from './validation.ts';
 import { readJsonBody } from '../http.ts';
 import { resolveRequestLocale, t } from '../i18n/index.ts';
 import { apiError } from '../api-response.ts';
+import { errorMessage } from '../errors.ts';
 
 interface AdsError {
   code?: string;
@@ -14,15 +15,11 @@ interface AdsError {
 
 const adsErrorStatus = (err: unknown): number => ((err as AdsError | null | undefined)?.code === 'ADS_BUSY' ? 409 : 500);
 
-function errorText(err: unknown): string {
-  const e = err as AdsError | null | undefined;
-  return String(e?.message || err);
-}
 
 function saveError(locale: string, err: unknown) {
   const e = err as AdsError | null | undefined;
   if (e?.code === 'ADS_BUSY') return apiError(locale, 'api.ads.busy', undefined, adsErrorStatus(e));
-  return apiError(locale, 'api.savePostFailed', { error: errorText(e) }, adsErrorStatus(e));
+  return apiError(locale, 'api.savePostFailed', { error: errorMessage(e) }, adsErrorStatus(e));
 }
 
 /** Единый контракт ошибки валидации рекламы: code + errors[] + локализованный error. */
@@ -117,6 +114,6 @@ export async function handleAdsDelete(req: Request) {
     }
     return NextResponse.json({ ok: true, removed: id }, { headers: NO_STORE });
   } catch (err) {
-    return apiError(locale, 'api.deletePostFailed', { error: errorText(err) }, adsErrorStatus(err));
+    return apiError(locale, 'api.deletePostFailed', { error: errorMessage(err) }, adsErrorStatus(err));
   }
 }

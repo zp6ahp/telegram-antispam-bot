@@ -6,12 +6,12 @@ import { readJsonBody } from '@/lib/http';
 import { resolveRequestLocale } from '@/lib/i18n';
 import { apiError } from '@/lib/api-response';
 import { errorMessage } from '@/lib/errors';
+import { logger } from '@/lib/logger.ts';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 /** Ручная отправка рекламного поста прямо сейчас (только глобальные админы). */
-/** @param {Request} req */
 export async function POST(req: Request) {
   const locale = resolveRequestLocale(req);
   const { error } = await requireGlobalAdmin(req, 'api.adsGlobalOnly');
@@ -37,7 +37,7 @@ export async function POST(req: Request) {
     }
     return NextResponse.json({ ok: true, ad: result.ad }, { headers: NO_STORE });
   } catch (err) {
-    console.error('[ads/send] error:', errorMessage(err));
+    logger.error('[ads/send] error:', errorMessage(err));
     return apiError(locale, 'api.sendPostFailed', undefined, 500);
   }
 }

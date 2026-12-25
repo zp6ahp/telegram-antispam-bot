@@ -4,8 +4,6 @@ import { NO_STORE } from '@/lib/http';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
-
-/** @param {Request} req */
 export async function POST(req: Request) {
   try {
     const session = await getSession(req);

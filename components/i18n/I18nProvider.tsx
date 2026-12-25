@@ -48,6 +48,7 @@ function persistLocale(locale: string): void {
     /* ignore */
   }
   try {
+    // biome-ignore lint/suspicious/noDocumentCookie: Cookie Store API is not available in all Telegram WebViews; this cookie is non-sensitive UI locale only
     document.cookie = `${COOKIE_NAME}=${encodeURIComponent(locale)}; path=/; max-age=${COOKIE_MAX_AGE}; SameSite=Lax`;
   } catch {
     /* ignore */

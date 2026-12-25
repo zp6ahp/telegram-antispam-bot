@@ -123,7 +123,7 @@ test('chat route error paths and cron route', async () => {
   delete process.env.ADMIN_IDS;
 
   // --- /api/cron route ---
-  let cronRes = await cronRoute.GET(new Request('https://example.test/api/cron'));
+  let cronRes = await cronRoute.POST(new Request('https://example.test/api/cron', { method: 'POST' }));
   const cronForbidden = await cronRes.json();
   check('route cron: forbidden without secret -> 403', cronRes.status === 403 && cronForbidden.code === 'api.forbidden' && cronForbidden.error === t('ru', 'api.forbidden'), `status=${cronRes.status}`);
 
@@ -131,7 +131,7 @@ test('chat route error paths and cron route', async () => {
   try {
     // Пустой список чатов -> успешный ответ с no-store (getConfig читает память)
     await store.setMembers;
-    cronRes = await cronRoute.GET(new Request('https://example.test/api/cron?secret=setup_12345678'));
+    cronRes = await cronRoute.POST(new Request('https://example.test/api/cron', { method: 'POST', headers: { authorization: 'Bearer setup_12345678' } }));
     const cronBody = await cronRes.json();
     check('route cron: authorized returns summary with no-store', cronRes.status === 200 && cronBody.ok === true && Array.isArray(cronBody.details) && cronRes.headers.get('cache-control') === 'no-store', JSON.stringify({ status: cronRes.status, body: cronBody, headers: [...cronRes.headers.entries()] }));
   } finally {

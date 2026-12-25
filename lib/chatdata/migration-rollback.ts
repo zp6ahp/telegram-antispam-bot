@@ -2,6 +2,7 @@ import { setJSON, setAdd, setRemove, kvDel, kvRename } from '../store.ts';
 import { ADS_CHATS_KEY, AD_DELETIONS_KEY } from '../ads/keys.ts';
 import type { MigrationReport, MigrationRollbackError } from './migration-marker.ts';
 import type { MigrationSnapshot } from './migration-snapshot.ts';
+import { errorMessage } from '../errors.ts';
 
 export interface RollbackOps {
   setJSON(key: string, value: unknown, ttlSec?: number): Promise<unknown>;
@@ -13,13 +14,6 @@ export interface RollbackOps {
 
 const defaultOps: RollbackOps = { setJSON, setAdd, setRemove, kvDel, kvRename };
 
-function errorText(error: unknown): string {
-  if (error && typeof error === 'object' && 'message' in error) {
-    const message = (error as { message?: unknown }).message;
-    if (message) return String(message);
-  }
-  return String(error);
-}
 
 /**
  * Откатывает частично выполненную миграцию чата к снимку.
@@ -52,7 +46,7 @@ export async function rollbackMigration(
       operation,
       target,
       attempts: retries + 1,
-      error: errorText(lastError).slice(0, 300),
+      error: errorMessage(lastError).slice(0, 300),
     });
     return false;
   };

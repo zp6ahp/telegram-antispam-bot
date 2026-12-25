@@ -15,10 +15,7 @@ import {
  * Ленивая очистка просроченных капч с локальным кэшем:
  * если карта пуста или просроченных записей нет — не читаем настройки и не запускаем обработку.
  */
-/**
- * @param {{ chat: AsbTelegramChat | null | undefined, api?: AsbTelegramApi | null, processExpired?: AsbProcessExpiredFn }} input
- * @returns {Promise<number>}
- */
+
 export async function cleanupExpiredCaptchasIfNeeded({
   chat,
   api = null,

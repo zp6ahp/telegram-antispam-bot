@@ -2,9 +2,7 @@ import type { AsbCaptchaRecord, AsbChatId, AsbTelegramApi, AsbTelegramMessage } 
 import { tg } from '../../telegram.ts';
 
 /** Удаляет сообщение пользователя с активной капчей и сообщает, что сообщение заблокировано. */
-/**
- * @returns {Promise<boolean>}
- */
+
 export async function blockIfPendingCaptcha({
   api,
   chatId,

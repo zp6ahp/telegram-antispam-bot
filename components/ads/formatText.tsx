@@ -121,7 +121,7 @@ export function applyLinkToValue({ value, start, end, url, placeholder = null }:
   const safeUrl = String(url).replace(/"/g, '&quot;');
   const inner = selected || placeholder || t(DEFAULT_LOCALE, 'ads.format.linkPlaceholder');
   const open = `<a href="${safeUrl}">`;
-  const nextValue = before + open + inner + '</a>' + after;
+  const nextValue = `${before}${open}${inner}</a>${after}`;
   return {
     nextValue,
     selStart: start + open.length,

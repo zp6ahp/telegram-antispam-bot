@@ -301,8 +301,7 @@ There you can, without editing code or env:
 - **Telegram webhook secret** — generated automatically on first run or with the
   "Generate" button. Used as the webhook `secret_token` and verified on every Telegram
   request. After saving, the secret is hidden.
-- **Setup and cron secret (`SETUP_SECRET`)** — for `/api/setup?secret=…`,
-  `/api/cron?secret=…` and `/api/cron/ads?secret=…`. If unset, the webhook secret is used.
+- **Setup and cron secret (`SETUP_SECRET`)** — passed only in headers (`Authorization: Bearer <secret>` or `X-Setup-Secret` / `X-Cron-Secret`) to `/api/setup`, `/api/cron` and `/api/cron/ads` (cron endpoints accept POST only). If unset, the webhook secret is used.
   Hints for both secrets and the **"⏰ Cron"** block with a ready URL are in
   **Basic → Bot & Access** («Основные → Бот и доступ»).
 - **Public URL (`APP_URL`)** — defaults to the Vercel domain; you can specify your own
@@ -379,7 +378,7 @@ groups, so replying to a message or specifying an ID is more reliable.
 7. Captcha: a new member is restricted for `timeoutSec` (minimum 35 sec) and receives
    a message with a button. After the correct click, restrictions are lifted and the captcha
    message is deleted. On timeout, `failAction` is applied.
-   Expired captchas can also be cleaned by an external cron request `GET /api/cron`.
+   Expired captchas can also be cleaned by an external cron request `POST /api/cron`.
 
 Telegram limitations: the bot can delete messages no older than 48 hours; captcha and mute
 require the "Restrict members" admin right; captcha is not applied to bots
@@ -473,7 +472,7 @@ The header buttons work with both chat settings and system settings:
 | Global administrator IDs | [@userinfobot](https://t.me/userinfobot) or `/id` in the bot | First-run wizard or **Basic → Bot & Access → Panel access** | Numeric Telegram IDs separated by commas or new lines. The panel list overrides the `ADMIN_IDS` env variable. |
 | Public application URL | Your HTTPS domain or the Vercel domain | **Basic → Bot & Access → Webhook and application URL** | Leave empty to use the automatic Vercel domain. Telegram webhooks require `https://`. Used for the webhook and links in messages/rules. |
 | Telegram webhook secret | Generated automatically or with **Generate** | **Basic → Bot & Access → Secrets** | 8–256 characters: Latin letters, digits, `_`, `-`. Required for `/api/webhook`. After changing, click Save (the webhook is re-applied). Hidden after saving. |
-| Setup and cron secret (`SETUP_SECRET`) | Generate or set your own | **Basic → Bot & Access → Secrets** | Used for `/api/setup`, `/api/cron`, `/api/cron/ads` via `?secret=…` or `Authorization: Bearer …`. If empty, the webhook secret is used. |
+| Setup and cron secret (`SETUP_SECRET`) | Generate or set your own | **Basic → Bot & Access → Secrets** | Used for `/api/setup`, `/api/cron`, `/api/cron/ads` via `Authorization: Bearer …` (or `X-Cron-Secret` / `X-Setup-Secret` header). If empty, the webhook secret is used. |
 | CAS API key (Combot Anti-Spam) | [combot.org](https://combot.org) via Telegram → **Settings → API key** | **Basic → Bot & Access → Secrets → CAS API key** | Optional; required only for CAS checks. LOLS works without a key. Stored encrypted and write-only. |
 | Log channel | Telegram channel ID (`-100…`) or `@channel_username` | **Overview → Logs and trusted users → Log channel ID** | The bot must be an administrator of the channel. All punishments, reports, and captcha events are sent there. |
 | Trusted users | Telegram IDs | **Overview → Logs and trusted users → Trusted users** | IDs separated by commas or new lines; these users are never moderated. |
@@ -483,7 +482,7 @@ The header buttons work with both chat settings and system settings:
 | Rules and welcome | Write your own or use defaults | **Basic → Rules & Welcome** | Rules are shown by `/rules` and at `/rules/<chat_id>`. Welcome supports `{name}`, `{chat}`, `{rules_url}`, `{rules}` and Telegram HTML. Default templates follow the chat language. |
 | Warnings | Your moderation policy | **Antispam → Warnings** | Maximum warnings, punishment at limit, mute duration, expiration days. |
 | Scheduled ads | Your ad content | **Ads → Posts & Schedule** | Create a post, choose schedule (once/daily/weekly/every N hours), timezone, button, pin, auto-delete; save inside the editor. |
-| Ad cron | Copy from the panel | **Basic → Bot & Access → Cron** → paste into [cron-job.org](https://cron-job.org) | URL `https://<domain>/api/cron/ads?secret=<SETUP_SECRET>`; interval 1 minute, method GET. Required for scheduled posts and auto-deletion. |
+| Ad cron | Copy from the panel | **Basic → Bot & Access → Cron** → paste into [cron-job.org](https://cron-job.org) | URL `https://<domain>/api/cron/ads`; method POST, interval 1 minute, header `Authorization: Bearer <SETUP_SECRET>`. Required for scheduled posts and auto-deletion. |
 | Telegram bot rights | Group administrator settings | Group → Administrators → bot permissions | Enable **Delete messages**, **Ban users**, **Restrict members** (captcha/mute), **Pin messages** (optional for `/pin`). Also disable privacy mode in @BotFather or make the bot an admin. |
 
 ### 5. First setup checklist
@@ -527,12 +526,13 @@ external cron calls a protected endpoint every minute. A ready URL with a copy b
 and instructions is in the panel: **⚙️ Basic → Bot & Access → ⏰ Cron**:
 
 ```
-GET https://<your-domain>/api/cron/ads?secret=<SECRET>
+POST https://<your-domain>/api/cron/ads
+Authorization: Bearer <SECRET>
 ```
 
 `SECRET` is the "Setup and cron secret" from **Basic → Bot & Access → Secrets**
 (if it is not set, the webhook secret is used). Setting up in [cron-job.org](https://cron-job.org):
-Create cronjob → URL above → Schedule "Every 1 minute" → GET method → Save.
+Create cronjob → URL above → Schedule "Every 1 minute" → POST method → add header `Authorization: Bearer <SECRET>` → Save.
 The endpoint returns JSON `{"ok":true,"sent":N,"failed":M,"skipped":S,"recovered":R,"deleted":K,"chats":C}`
 (if the lock is already held by another run — `{"ok":true,"locked":true,...}` with zero counters).
 Concurrent runs are protected by a Redis lock; auto-deletions are processed in the same call.
@@ -594,9 +594,9 @@ only the source ("saved in the panel" / "from environment variables" / "not set"
 | Method and path | Purpose |
 | --- | --- |
 | `POST /api/webhook` | Receive Telegram updates (only with the correct secret token) |
-| `GET/POST/DELETE /api/setup?secret=…` | Install / reset pending updates / remove the webhook and commands |
-| `GET/POST /api/cron?secret=…` | Process expired captchas in all chats (optional) |
-| `GET/POST /api/cron/ads?secret=…` | Send scheduled ad posts and run auto-deletions (cron-job.org every minute) |
+| `GET/POST/DELETE /api/setup` | Install / reset pending updates / remove the webhook and commands (`Authorization: Bearer <SETUP_SECRET>`) |
+| `POST /api/cron` | Process expired captchas in all chats (optional; `Authorization: Bearer <SETUP_SECRET>`) |
+| `POST /api/cron/ads` | Send scheduled ad posts and run auto-deletions (cron-job.org every minute; `Authorization: Bearer <SETUP_SECRET>`) |
 | `GET /api/admin/ads?chatId=…` | List a chat's ad posts (global admins only) |
 | `POST/PUT/DELETE /api/admin/ads` | Create / update / delete an ad post |
 | `POST /api/admin/ads/send` | "Send now" for the selected post |
@@ -652,7 +652,7 @@ ALLOW_REDIS_CAS_FALLBACK=1
 API error contract: [`docs/api-errors.md`](docs/api-errors.md) — response shape `{ ok: false, code, error }`, localization rules, non-localizable service responses and the full catalog from `lib/error-codes.ts`. CI checks it with `npm run check:contracts` after the build.
 
 Build check: `npm run build`.
-Code checks and tests: `npm run lint` (check-scope for tests/scripts + Biome `noExplicitAny` for TypeScript), `npm run typecheck`, `npm test`, `npm run test:coverage`, `npm run test:coverage:components` (autotests live in `tests/` and run
+Code checks and tests: `npm run lint` (check-scope for tests/scripts + Biome `noExplicitAny` for TypeScript), `npm run typecheck`, `npm test`, `npm run test:coverage`, `npm run test:coverage:components`, `npm run test:e2e` (including CSP and axe a11y), `npm run bench:webhook` (autotests live in `tests/` and run
 via built-in `node --test` + JSX loader; overall report thresholds 80/90/80, components — 80/90/80; CI — `.github/workflows/ci.yml`).
 E2E smoke: `npm run test:e2e` (Playwright desktop + Pixel 7 mobile Chromium + iPhone 13 WebKit projects; requires a prior `npm run build`; locally install browsers with `npx playwright install chromium webkit` and optionally use `PLAYWRIGHT_CHANNEL=chrome` for Chromium projects; in CI Chromium and WebKit are installed automatically, their cache is keyed by `package-lock.json`, and failed runs upload `playwright-report/` and `test-results/`). Contract/bundle check: `npm run check:contracts` (after build). API docs regenerate/check: `npm run docs:errors` / `npm run docs:errors:check` (also in CI).
 
@@ -711,7 +711,7 @@ E2E smoke: `npm run test:e2e` (Playwright desktop + Pixel 7 mobile Chromium + iP
 - **Webhook.** The webhook secret is required for applying it; every incoming request is compared
   against it in constant time. If the secret is not configured, `/api/webhook` returns 503 and does not
   process updates (fail-closed). For `/api/setup` and `/api/cron`, the setup secret (or webhook
-  secret) is used. The preferred way to pass it is `Authorization: Bearer <secret>`; `?secret=` is supported for compatibility with cron-job.org.
+  secret) is used. The secret is accepted only in headers: `Authorization: Bearer <secret>` or `X-Setup-Secret` / `X-Cron-Secret`. Cron endpoints accept `POST` only; query-string secrets are not supported.
 - **Validation.** `appUrl` — only `http(s)` without credentials; token — format check and
   `getMe`; secrets — `[A-Za-z0-9_-]{8,256}`; administrator IDs — strictly numeric.
   All API responses are sent with `Cache-Control: no-store`.
@@ -731,7 +731,7 @@ E2E smoke: `npm run test:e2e` (Playwright desktop + Pixel 7 mobile Chromium + iP
 | Webhook was not applied after saving the token | Check "Public URL" — HTTPS is required. On Vercel it is filled automatically; for local development a tunnel is needed |
 | Webhook returns 403 | The webhook secret in Telegram does not match the one saved in the panel. Click "Apply webhook" (or save the settings again) |
 | "Failed to decrypt saved secrets" | `CONFIG_ENCRYPTION_KEY` / `SESSION_SECRET` / Redis REST token changed. Re-enter the bot token, secrets, and a new password |
-| `/api/setup` or `/api/cron` return 403 | Wrong `secret`. Use the setup secret from the panel (or `SETUP_SECRET`/webhook secret if it is not set) |
+| `/api/setup` or `/api/cron` return 403 | Wrong or missing header secret. Send `Authorization: Bearer <secret>` (or `X-Cron-Secret`) with the setup secret from the panel (or `SETUP_SECRET`/webhook secret if it is not set); cron endpoints require POST |
 | Captcha does not work | The bot lacks the "Restrict members" right, or the timeout is less than 35 sec (raised to 35 automatically) |
 | `/purge` did not delete everything | Telegram only allows deleting messages younger than 48 hours; the command limit is 100 messages |
 

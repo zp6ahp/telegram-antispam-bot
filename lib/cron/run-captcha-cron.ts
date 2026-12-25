@@ -3,6 +3,7 @@ import { processExpiredCaptchas } from '../captcha.ts';
 import { getApi } from '../telegram.ts';
 import type { AsbProcessExpiredFn, AsbTelegramApi } from '@/types/domain.ts';
 import { errorMessage } from '../errors.ts';
+import { logger } from '../logger.ts';
 
 /** Обрабатывает просроченные капчи по всем активным чатам с изоляцией ошибок. */
 export async function runCaptchaCron({
@@ -17,7 +18,7 @@ export async function runCaptchaCron({
   for (const id of ids) {
     try {
       const info = await getChatInfo(id);
-      if (!info || !info.active) continue;
+      if (!info?.active) continue;
       const settings = await getSettings(id);
       if (!settings.enabled) continue;
       const count = await processExpired({
@@ -31,7 +32,7 @@ export async function runCaptchaCron({
         details.push({ chatId: Number(id), processed: count });
       }
     } catch (chatError) {
-      console.warn('[cron] chat processing failed:', id, errorMessage(chatError));
+      logger.warn('[cron] chat processing failed:', id, errorMessage(chatError));
       errors.push({ chatId: Number(id), error: errorMessage(chatError).slice(0, 200) });
     }
   }

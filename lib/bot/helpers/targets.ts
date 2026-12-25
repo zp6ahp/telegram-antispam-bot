@@ -1,15 +1,11 @@
 import type { AsbBotContext, AsbTelegramMessage, AsbTelegramUser } from '@/types/domain.ts';
 import { parseDuration } from '../../format.ts';
-
-/** @param {unknown} text @returns {string[]} */
 export function splitTokens(text: unknown): string[] {
   return String(text || '')
     .trim()
     .split(/\s+/)
     .filter(Boolean);
 }
-
-/** @param {unknown} argsText @returns {string} */
 export function stripTargetToken(argsText: unknown): string {
   const tokens = splitTokens(argsText);
   if (!tokens.length) return '';
@@ -20,9 +16,6 @@ export function stripTargetToken(argsText: unknown): string {
 /**
  * Определяет пользователя-цель команды: из ответа (reply), из text_mention
  * или по числовому ID в начале текста.
- * @param {AsbBotContext} ctx
- * @param {string} [argsText]
- * @returns {{user: AsbTelegramUser, reasonText: string, fromReply?: boolean, numeric?: boolean}|null}
  */
 export interface AsbResolvedTarget {
   user: AsbTelegramUser;
@@ -65,7 +58,6 @@ export function resolveTarget(ctx: AsbBotContext, argsText = ''): AsbResolvedTar
 }
 
 /** Для /mute: вытаскивает длительность из начала текста команды. */
-/** @param {AsbBotContext} ctx @param {unknown} raw @returns {{ durationMs: number|null, rest: string }} */
 export function parseLeadingDuration(ctx: AsbBotContext, raw: unknown): { durationMs: number | null; rest: string } {
   const tokens = splitTokens(raw);
   if (!tokens.length) return { durationMs: null, rest: String(raw || '').trim() };

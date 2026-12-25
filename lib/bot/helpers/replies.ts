@@ -4,8 +4,7 @@ import { getChatAdminStatus } from '../../telegram.ts';
 import { t } from '../../i18n/index.ts';
 import { resolveCtxLocale, ctxLocale, settingsLocale } from './locale.ts';
 import { errorMessage } from '../../errors.ts';
-
-/** @param {AsbTelegramUser | null | undefined} user @returns {string} */
+import { logger } from '../../logger.ts';
 export function moderatorName(user: AsbTelegramUser | null | undefined): string {
   const name = fullName(user);
   return user?.username ? `${name} (@${user.username})` : name;
@@ -24,12 +23,10 @@ export async function replyHtml(
       ...extra,
     });
   } catch (error) {
-    console.warn('[reply]', errorMessage(error));
+    logger.warn('[reply]', errorMessage(error));
     return null;
   }
 }
-
-/** @param {AsbMessageContext} ctx @param {{ settings?: AsbSettings | null, locale?: string }} [options] @returns {Promise<boolean>} */
 export async function ensureAdmin(
   ctx: AsbMessageContext,
   { settings = null, locale = '' }: { settings?: AsbSettings | null; locale?: string } = {}

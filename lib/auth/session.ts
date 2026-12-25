@@ -28,7 +28,7 @@ export async function getSession(
 
   if (await isSessionRevoked(payload.sid, { fresh, exp: payload.exp })) return null;
 
-  const config = await getConfig();
+  const config = await getConfig({ fresh });
   if ((Number(payload.av) || 0) !== Number(config.authVersion || 1)) return null;
 
   let global = false;

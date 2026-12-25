@@ -3,8 +3,7 @@ import { getSettings } from '../../settings-store.ts';
 import { handleCaptchaCallback, processExpiredCaptchas } from '../../captcha.ts';
 import { settingsLocale, userLocale } from '../helpers/locale.ts';
 import { t } from '../../i18n/index.ts';
-
-/** @param {AsbBotRegistrar} bot */
+import { logger } from '../../logger.ts';
 export function registerCaptchaCallback(bot: AsbBotRegistrar): void {
   bot.callbackQuery(/^cap:/, async (ctx) => {
     const message = ctx.callbackQuery.message;
@@ -30,7 +29,6 @@ export function registerCaptchaCallback(bot: AsbBotRegistrar): void {
         .answerCallbackQuery({ text: res.answer, show_alert: Boolean(res.alert) })
         .catch(() => {});
       if (res.expired) {
-        /** @type {AsbSettings} */
         const captchaSettings: AsbSettings =
           settings.enabled && settings.captcha?.enabled
             ? settings
@@ -43,7 +41,7 @@ export function registerCaptchaCallback(bot: AsbBotRegistrar): void {
         });
       }
     } catch (error) {
-      console.error('[captcha callback]', error);
+      logger.error('[captcha callback]', error);
       await ctx
         .answerCallbackQuery({ text: t(locale, 'bot.captcha.callbackError') })
         .catch(() => {});

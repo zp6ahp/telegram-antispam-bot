@@ -8,8 +8,6 @@ import { handleChannelSender } from './messages/channel-sender.ts';
 import { handleServiceMessage } from './messages/service.ts';
 import { blockIfPendingCaptcha } from './messages/captcha-gate.ts';
 import { moderateMessage } from './messages/moderation.ts';
-
-/** @param {AsbMessageContext} ctx @returns {Promise<void>} */
 export async function handleMessage(ctx: AsbMessageContext): Promise<void> {
   const msg = ctx.msg;
   const chat = ctx.chat;

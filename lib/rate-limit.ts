@@ -5,9 +5,8 @@ interface RateLimitEntry {
   exp: number;
 }
 
-const mem: Map<string, RateLimitEntry> =
-  (globalThis.__asbRateLimit as Map<string, RateLimitEntry> | undefined) ||
-  (globalThis.__asbRateLimit = new Map<string, RateLimitEntry>());
+const mem: Map<string, RateLimitEntry> = globalThis.__asbRateLimit ?? new Map<string, RateLimitEntry>();
+if (!globalThis.__asbRateLimit) globalThis.__asbRateLimit = mem;
 
 function memGet(key: string): number {
   const e = mem.get(key);

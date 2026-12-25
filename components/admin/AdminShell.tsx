@@ -4,13 +4,20 @@ import Sidebar from './Sidebar';
 import AdminToast from './AdminToast';
 import AdminMain from './AdminMain';
 import type useAdminApp from './useAdminApp';
+import { useI18n } from '../i18n/I18nProvider';
 
 /** Разметка оболочки админки (сайдбар + основная часть + toast). */
 export default function AdminShell({ app }: { app: ReturnType<typeof useAdminApp> }) {
+  const { t } = useI18n();
   return (
     <div className="app-shell">
       {app.sidebarOpen && (
-        <div className="sidebar-backdrop" onClick={() => app.setSidebarOpen(false)} />
+        <button
+          type="button"
+          className="sidebar-backdrop"
+          aria-label={t('topbar.closeChats')}
+          onClick={() => app.setSidebarOpen(false)}
+        />
       )}
       <Sidebar
         chats={app.chats}

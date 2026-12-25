@@ -29,13 +29,13 @@ export async function requireGlobalAdmin(
 ): Promise<SessionAuthResult> {
   const { session, error } = await requireSession(req, { fresh });
   if (error) return { error };
-  if (!session!.global) {
+  if (!session.global) {
     return { error: apiError(resolveRequestLocale(req), code || 'api.globalOnly', undefined, 403) };
   }
   return { session };
 }
 
-/** Проверяет общий секрет для cron/setup-эндпоинтов (?secret=… или Authorization: Bearer). */
+/** Проверяет общий секрет для cron/setup-эндпоинтов (Authorization: Bearer или X-Cron-Secret/X-Setup-Secret). */
 export async function requireSharedSecret(req: Request): Promise<{ error?: Response }> {
   if (!(await checkSharedSecret(getRequestSecret(req)))) {
     return { error: apiError(resolveRequestLocale(req), 'api.forbidden', undefined, 403) };

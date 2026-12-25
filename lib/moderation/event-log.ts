@@ -1,11 +1,11 @@
 import type { AsbChatId, AsbLogEntry, AsbLogEntryInput, AsbSettings, AsbTelegramApi } from '@/types/domain.ts';
-// @ts-check
 import { addLog } from '../chatdata.ts';
 import { tg } from '../telegram.ts';
 import { escapeHtml, mention, truncate, formatDuration } from '../format.ts';
 import { filterLabel, logLabel } from '../labels.ts';
 import { settingsLocale } from '../bot/helpers/locale.ts';
 import { t } from '../i18n/index.ts';
+import { logger } from '../logger.ts';
 
 function channelMessage(chatTitle: string, entry: AsbLogEntryInput, locale: string): string {
   const label = logLabel(entry.type, locale);
@@ -58,7 +58,7 @@ export async function logEvent({
         link_preview_options: { is_disabled: true },
       })
     );
-    if (!res.ok) console.warn('[logChannel]', res.error);
+    if (!res.ok) logger.warn('[logChannel]', res.error);
   }
   return saved;
 }

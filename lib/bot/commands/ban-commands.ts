@@ -12,8 +12,6 @@ export function registerBanCommands(bot: AsbBotRegistrar) {
   bot.command('kick', (ctx: AsbMessageContext) => handleManualPunish(ctx, 'kick'));
   bot.command('unban', (ctx: AsbMessageContext) => handleManualPunish(ctx, 'unban'));
 }
-
-/** @param {AsbMessageContext} ctx @param {string} type @returns {Promise<void>} */
 async function handleManualPunish(ctx: AsbMessageContext, type: string): Promise<void> {
   const { settings, locale } = await resolveCtxState(ctx);
   if (!(await ensureAdmin(ctx, { settings, locale }))) return;
@@ -29,7 +27,7 @@ async function handleManualPunish(ctx: AsbMessageContext, type: string): Promise
   }
   const reason = target.reasonText || t(locale, `bot.punish.reason.${type}`);
 
-  let res;
+  let res: { ok: boolean; error?: string };
   if (type === 'unban') {
     res = await tg(() => ctx.api.unbanChatMember(ctx.chat.id, target.user.id, { only_if_banned: true }));
   } else {

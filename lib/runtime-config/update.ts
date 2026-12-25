@@ -1,6 +1,7 @@
 import { setJSON, withLock } from '../store.ts';
 import { encryptSecrets, decryptSecrets, parseAdminIdList, hashPassword } from '../config.ts';
 import { CONFIG_KEY, readConfigDoc, normalizeDoc } from './doc.ts';
+import { invalidateConfigCache } from './effective.ts';
 
 export interface SystemConfigPatch {
   adminIds?: unknown;
@@ -85,6 +86,7 @@ export async function updateSystemConfig(
     doc.version = 1;
 
     await setJSON(CONFIG_KEY, doc);
+    invalidateConfigCache();
     return { ok: true, passwordChanged, secretsReset };
   });
 }

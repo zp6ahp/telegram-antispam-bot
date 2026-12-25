@@ -1,8 +1,7 @@
 import type { AsbBotRegistrar } from '@/types/domain.ts';
 import { handleNewMember } from '../join.ts';
 import { errorMessage } from '../../errors.ts';
-
-/** @param {AsbBotRegistrar} bot */
+import { logger } from '../../logger.ts';
 export function registerMemberJoinEvents(bot: AsbBotRegistrar): void {
   bot.on('chat_member', async (ctx) => {
     const upd = ctx.chatMember;
@@ -19,7 +18,7 @@ export function registerMemberJoinEvents(bot: AsbBotRegistrar): void {
     try {
       await handleNewMember({ api: ctx.api, chat, user: newM.user });
     } catch (error) {
-      console.warn('[chat_member]', errorMessage(error));
+      logger.warn('[chat_member]', errorMessage(error));
     }
   });
 }

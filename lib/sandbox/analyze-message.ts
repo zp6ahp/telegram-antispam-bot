@@ -9,7 +9,8 @@ const SANDBOX_ENTITY_KEYS: Record<string, string> = {
   custom_emoji: 'mod.sandbox.label.custom_emoji',
 };
 
-const SANDBOX_MEDIA_FIELDS: [string, string][] = [
+type SandboxMediaField = 'photo' | 'document' | 'video' | 'animation' | 'sticker' | 'audio' | 'voice' | 'video_note' | 'contact' | 'location' | 'venue' | 'poll';
+const SANDBOX_MEDIA_FIELDS: [SandboxMediaField, string][] = [
   ['photo', 'photo'],
   ['document', 'document'],
   ['video', 'video'],
@@ -92,8 +93,8 @@ export function analyzeSandboxMessage(
   }
 
   if (s.blockLinksMentions) {
-    const badEntity = entities.find((e) => e && e.type && SANDBOX_ENTITY_KEYS[e.type]);
-    if (badEntity && badEntity.type) {
+    const badEntity = entities.find((e) => e?.type && SANDBOX_ENTITY_KEYS[e.type]);
+    if (badEntity?.type) {
       return {
         hit: true,
         reason: t(locale, 'mod.reason.sandbox.forbidden', {

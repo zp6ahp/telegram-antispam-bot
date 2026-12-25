@@ -90,7 +90,7 @@ La validación de publicaciones usa un código estable y un array `errors` con c
 | `api.setup.saveFailed` | No se pudieron guardar los ajustes. Comprueba la conexión con Redis. |
 | `api.setup.savedRereadFailed` | Ajustes guardados, pero no se pudo volver a leer la configuración. |
 | `api.setup.tokenMissing` | Token del bot no indicado — añádelo en la sección «Ajustes del bot». |
-| `api.setup.secretInvalid` | Secreto incorrecto. Pasa ?secret=SETUP_SECRET (o Authorization: Bearer <SETUP_SECRET>). El secreto se configura en el panel: «Ajustes del bot» → «Secreto de configuración». |
+| `api.setup.secretInvalid` | Secreto incorrecto. Pasa Authorization: Bearer <SETUP_SECRET> (o la cabecera X-Setup-Secret / X-Cron-Secret). El secreto se configura en el panel: «Ajustes del bot» → «Secreto de configuración». |
 | `api.setup.secretWrong` | Secreto incorrecto. |
 | `api.system.readFailed` | No se pudieron leer los ajustes. Comprueba la conexión del almacenamiento. |
 | `api.system.saveFailed` | No se pudieron guardar los ajustes. Comprueba la conexión del almacenamiento. |

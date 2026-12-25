@@ -1,5 +1,5 @@
 import type { AsbChatId, AsbChatInfo } from '@/types/domain.ts';
-import { getChatIds, getChatInfo } from '../chatdata.ts';
+import { getChatIds, getChatInfo, getChatInfos } from '../chatdata.ts';
 import { getChatAdminStatus } from '../telegram.ts';
 import { mapLimit } from '../async.ts';
 
@@ -10,7 +10,7 @@ export async function getAccessibleChats(
 ): Promise<AsbChatInfo[]> {
   if (!session) return [];
   const ids = await getChatIds();
-  const infos = (await Promise.all(ids.map((id) => getChatInfo(id)))).filter(Boolean) as AsbChatInfo[];
+  const infos = (await getChatInfos(ids)).filter((info): info is AsbChatInfo => Boolean(info));
   const checked = await mapLimit(infos, 5, async (info) => {
     if (session.global) return info;
     if (!info.active) return null;

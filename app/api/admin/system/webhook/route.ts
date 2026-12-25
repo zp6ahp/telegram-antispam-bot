@@ -10,7 +10,6 @@ export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 /** Применить вебхук с текущими сохранёнными настройками (токен + секрет вебхука). */
-/** @param {Request} req */
 export async function POST(req: Request) {
   const locale = resolveRequestLocale(req);
   const { error } = await requireGlobalAdmin(req, 'api.globalOnly', { fresh: true });

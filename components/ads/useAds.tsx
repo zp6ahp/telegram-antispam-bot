@@ -2,7 +2,7 @@
 import type { AsbAd } from '@/types/domain.ts';
 import type { AsbAdDraft, AsbAdNotice, AsbSetDraftField } from '@/types/ui.ts';
 
-import { useCallback, useEffect, useState, type Dispatch, type SetStateAction } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { makeDraft } from './adsSerialize';
 import { fetchAds } from './adsApi';
 import useAdActions from './useAdActions';
@@ -37,7 +37,7 @@ export default function useAds(chatId: number | string) {
     setDraft(null);
     setNotice(null);
     load();
-  }, [chatId, load]);
+  }, [load]);
 
   const setDraftField: AsbSetDraftField = (key, value) =>
     setDraft((prev) => (prev ? ({ ...prev, [key]: value } as AsbAdDraft) : prev));

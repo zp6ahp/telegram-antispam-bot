@@ -26,7 +26,6 @@ export default function PasswordFields({
         id="setup-password"
         className="input"
         type="password"
-        autoFocus
         value={password}
         onChange={(e) => onPasswordChange(e.target.value)}
         placeholder={t('setup.password.placeholder')}

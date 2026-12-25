@@ -1,5 +1,4 @@
 import type { AsbChatId, AsbSettings, AsbSettingsSection, AsbTelegramMessage, AsbViolation } from '@/types/domain.ts';
-// @ts-check
 import { getJSON, setJSON, kvDel, withLock, isLockTimeout } from '../store.ts';
 import {
   analyzeLinks,
@@ -10,6 +9,7 @@ import {
   hashText,
 } from './text-analysis.ts';
 import { t, DEFAULT_LOCALE} from '../i18n/index.ts';
+import { logger } from '../logger.ts';
 
 function makeViolation(filter: string, section: AsbSettingsSection, reason: string | undefined): AsbViolation {
   const muteMinutes = 'muteMinutes' in section ? section.muteMinutes : undefined;
@@ -86,7 +86,7 @@ export async function runFilters({
       });
     } catch (error) {
       if (!isLockTimeout(error)) throw error;
-      console.warn('[filters] flood lock timeout, counter skipped:', chatId, userId);
+      logger.warn('[filters] flood lock timeout, counter skipped:', chatId, userId);
     }
     if (violation) return violation;
   }
@@ -119,7 +119,7 @@ export async function runFilters({
       });
     } catch (error) {
       if (!isLockTimeout(error)) throw error;
-      console.warn('[filters] duplicates lock timeout, counter skipped:', chatId, userId);
+      logger.warn('[filters] duplicates lock timeout, counter skipped:', chatId, userId);
     }
     if (violation) return violation;
   }

@@ -56,6 +56,13 @@ const check = (name, cond, extra = '') => {
 };
 
 function makeReq(url, { locale = 'en', cookie = '', body, method = 'GET', ip = '10.45.0.10', headers = {} } = {}) {
+  const parsedUrl = new URL(url);
+  const legacySecret = parsedUrl.searchParams.get('secret');
+  if (legacySecret) {
+    parsedUrl.searchParams.delete('secret');
+    url = parsedUrl.toString();
+    headers = { authorization: `Bearer ${legacySecret}`, ...headers };
+  }
   const h = { 'x-asb-locale': locale, 'x-forwarded-for': ip, ...headers };
   if (cookie) h.cookie = cookie;
   if (body !== undefined) h['content-type'] = 'application/json';

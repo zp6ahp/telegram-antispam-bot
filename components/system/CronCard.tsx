@@ -104,10 +104,13 @@ export default function CronCard({ initialCron, serverNow, appUrl }: CronCardPro
       <div className="field">
         <div className="field-label">{t('system.cron.urlLabel')}</div>
         <div className="code-row">
-          <code>{cronUrl}?secret={t('system.cron.secretPlaceholder')}</code>
+          <code>POST {cronUrl}</code>
           <button type="button" className="btn btn-ghost btn-sm" onClick={copyCronUrl}>
             {copiedCron ? t('common.copied') : t('system.cron.copyUrl')}
           </button>
+        </div>
+        <div className="code-row">
+          <code>Authorization: Bearer {t('system.cron.secretPlaceholder')}</code>
         </div>
         <div className="field-hint">
           {t('system.cron.urlHint.1')} <code>{t('system.cron.secretPlaceholder')}</code>{' '}

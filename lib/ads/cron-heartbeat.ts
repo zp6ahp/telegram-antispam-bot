@@ -1,6 +1,7 @@
 import type { AsbCronHeartbeat } from '@/types/domain.ts';
 import { getJSON, setJSON, withLock } from '../store.ts';
 import { t, DEFAULT_LOCALE} from '../i18n/index.ts';
+import { logger } from '../logger.ts';
 
 const CRON_HEARTBEAT_KEY = 'cron:ads:last';
 export const SKIPPED_ALERT_THRESHOLD = 3;
@@ -39,7 +40,7 @@ export async function recordCronHeartbeat(result: Partial<AsbCronHeartbeat> = {}
         runs: (Number(prev?.runs) || 0) + 1,
       };
       await setJSON(CRON_HEARTBEAT_KEY, entry, 30 * 24 * 3600);
-      if (alert) console.warn('[ads] cron heartbeat alert:', alert);
+      if (alert) logger.warn('[ads] cron heartbeat alert:', alert);
       return entry;
     });
   } catch {

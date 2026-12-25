@@ -8,6 +8,7 @@ import { startTrustForNewMember } from '../sandbox.ts';
 import { updateCaptchaMap } from './store.ts';
 import { settingsLocale } from '../bot/helpers/locale.ts';
 import { t } from '../i18n/index.ts';
+import { logger } from '../logger.ts';
 
 export async function handleCaptchaCallback({
   api,
@@ -103,7 +104,7 @@ export async function handleCaptchaCallback({
       await startTrustForNewMember(chatId, user, settings);
     } catch (error) {
       const e = error as { message?: string } | null | undefined;
-      console.warn('[sandbox] start trust failed:', e?.message || error);
+      logger.warn('[sandbox] start trust failed:', e?.message || error);
     }
   }
   await logEvent({

@@ -8,7 +8,7 @@ import type {
   AsbLogEntry,
   AsbSettings,
 } from '@/types/domain.ts';
-import { getJSON, setMembers } from '../store.ts';
+import { getJSON, getJSONMany, setMembers } from '../store.ts';
 import { getSettings } from '../settings-store.ts';
 import { ADS_CHATS_KEY, AD_DELETIONS_KEY } from '../ads/keys.ts';
 import { getChatInfo } from './info.ts';
@@ -53,24 +53,25 @@ export async function captureMigrationSnapshot({
   newId: AsbChatId;
   newKeys: Record<string, string>;
 }): Promise<MigrationSnapshot> {
-  const [oldInfo, oldSettings, oldStats, oldLogs, oldCaptchas, oldAds, oldAdDeletions] =
-    await Promise.all([
-      getChatInfo(oldId),
-      getSettings(oldId),
-      getJSON<AsbChatStats>(`chat:stats:${oldId}`, null),
-      getJSON<AsbLogEntry[]>(`chat:logs:${oldId}`, null),
-      getJSON<Record<string, AsbCaptchaRecord>>(`captchas:${oldId}`, null),
-      getJSON<AsbAd[]>(`ads:${oldId}`, null),
-      getJSON<AsbAdDeletionEntry[]>(AD_DELETIONS_KEY, null),
-    ]);
+  const [oldInfo, oldSettings, rows] = await Promise.all([
+    getChatInfo(oldId),
+    getSettings(oldId),
+    getJSONMany([
+      `chat:stats:${oldId}`,
+      `chat:logs:${oldId}`,
+      `captchas:${oldId}`,
+      `ads:${oldId}`,
+      AD_DELETIONS_KEY,
+    ]),
+  ]);
   const old: MigrationSnapshotOld = {
     info: oldInfo,
     settings: oldSettings,
-    stats: oldStats,
-    logs: oldLogs,
-    captchas: oldCaptchas,
-    ads: oldAds,
-    adDeletions: oldAdDeletions,
+    stats: (rows[0] as AsbChatStats | null) ?? null,
+    logs: (rows[1] as AsbLogEntry[] | null) ?? null,
+    captchas: (rows[2] as Record<string, AsbCaptchaRecord> | null) ?? null,
+    ads: (rows[3] as AsbAd[] | null) ?? null,
+    adDeletions: (rows[4] as AsbAdDeletionEntry[] | null) ?? null,
   };
   const entries = Object.entries(newKeys);
   const beforeValues = await Promise.all(entries.map(([, key]) => getJSON(key, null)));

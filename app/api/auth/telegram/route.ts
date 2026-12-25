@@ -17,7 +17,6 @@ export const dynamic = 'force-dynamic';
  * Вход в панель через Telegram Mini App: клиент присылает initData,
  * подписанный Telegram, сервер проверяет подпись и выдаёт HttpOnly-cookie сессию.
  */
-/** @param {Request} req */
 export async function POST(req: Request) {
   const locale = resolveRequestLocale(req);
   const body = (await readJsonBody(req)) || {};

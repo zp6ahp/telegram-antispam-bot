@@ -1,3 +1,4 @@
+import { incMetric, startTimer } from '../metrics.ts';
 import { getStorageConfig } from '../config.ts';
 
 export type RedisArg = string | number | boolean;
@@ -8,6 +9,19 @@ interface RedisPipelineItem {
 }
 
 export async function redisPipeline(commands: RedisArg[][]): Promise<unknown[]> {
+  incMetric('redis.commands', commands.length);
+  const stopTimer = startTimer('redis.pipeline_ms');
+  try {
+    return await redisPipelineInner(commands);
+  } catch (error) {
+    incMetric('redis.errors');
+    throw error;
+  } finally {
+    stopTimer();
+  }
+}
+
+async function redisPipelineInner(commands: RedisArg[][]): Promise<unknown[]> {
   const c = getStorageConfig();
   const res = await fetch(`${c.redisUrl.replace(/\/+$/, '')}/pipeline`, {
     method: 'POST',

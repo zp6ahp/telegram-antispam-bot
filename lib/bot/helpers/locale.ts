@@ -4,8 +4,6 @@ import { DEFAULT_LOCALE, resolveLocale, resolveTelegramLocale } from '../../i18n
 
 /**
  * Язык из настроек чата (en по умолчанию).
- * @param {AsbSettings | null | undefined} settings
- * @returns {string}
  */
 export function settingsLocale(settings: AsbSettings | null | undefined): string {
   return resolveLocale(settings?.language);
@@ -13,8 +11,6 @@ export function settingsLocale(settings: AsbSettings | null | undefined): string
 
 /**
  * Язык личного чата по language_code пользователя Telegram.
- * @param {AsbBotContext | null | undefined} ctx
- * @returns {string}
  */
 export function userLocale(ctx: AsbBotContext | null | undefined): string {
   return resolveTelegramLocale(ctx?.from?.language_code);
@@ -22,9 +18,6 @@ export function userLocale(ctx: AsbBotContext | null | undefined): string {
 
 /**
  * Синхронная локаль: для лички — язык пользователя, для группы — язык настроек.
- * @param {AsbBotContext | null | undefined} ctx
- * @param {AsbSettings | null | undefined} [settings]
- * @returns {string}
  */
 export function ctxLocale(ctx: AsbBotContext | null | undefined, settings: AsbSettings | null | undefined): string {
   if (ctx?.chat?.type === 'private') return userLocale(ctx);
@@ -33,8 +26,6 @@ export function ctxLocale(ctx: AsbBotContext | null | undefined, settings: AsbSe
 
 /**
  * Асинхронная локаль с чтением настроек чата (для команд и проверок прав).
- * @param {AsbBotContext | null | undefined} ctx
- * @returns {Promise<string>}
  */
 export async function resolveCtxLocale(ctx: AsbBotContext | null | undefined): Promise<string> {
   if (!ctx?.chat) return DEFAULT_LOCALE;
@@ -48,8 +39,6 @@ export async function resolveCtxLocale(ctx: AsbBotContext | null | undefined): P
 
 /**
  * Возвращает локаль и настройки чата за одно чтение (для команд и проверок прав).
- * @param {AsbBotContext | null | undefined} ctx
- * @returns {Promise<{ locale: string, settings: AsbSettings | null }>}
  */
 export async function resolveCtxState(
   ctx: AsbBotContext | null | undefined

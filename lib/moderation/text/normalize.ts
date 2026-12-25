@@ -1,4 +1,3 @@
-// @ts-check
 const ZERO_WIDTH_RE = /[\u200B-\u200F\u202A-\u202E\u2060-\u2064\uFEFF\u00AD]/g;
 const HOMOGLYPHS: Record<string, string> = {
   a: 'а',

@@ -2,12 +2,10 @@ import type { AsbBotContext, AsbTelegramChat, AsbTelegramMessage } from '@/types
 import { handleNewMember } from '../join.ts';
 import { handleChatMigration } from './migration.ts';
 import { errorMessage } from '../../errors.ts';
+import { logger } from '../../logger.ts';
 
 /** Обрабатывает сервисные сообщения (вход, миграция, служебные события). */
-/**
- * @param {{ ctx: AsbBotContext, chat: AsbTelegramChat, msg: AsbTelegramMessage }} input
- * @returns {Promise<boolean>}
- */
+
 export async function handleServiceMessage({
   ctx,
   chat,
@@ -22,7 +20,7 @@ export async function handleServiceMessage({
       try {
         await handleNewMember({ api: ctx.api, chat, user, replyTo: msg.message_id });
       } catch (error) {
-        console.warn('[new member]', errorMessage(error));
+        logger.warn('[new member]', errorMessage(error));
       }
     }
     return true;

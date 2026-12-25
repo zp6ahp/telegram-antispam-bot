@@ -8,7 +8,7 @@ import { useI18n } from '../i18n/I18nProvider';
 
 /** Основные переключатели и настройки логов/доверенных пользователей. */
 export default function OverviewToggles({ draft, setField }: AsbSettingsCardProps) {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const languageOptions = LOCALES.map((loc) => ({ value: loc, label: t(`locale.${loc}`) }));
   return (
     <div className="overview-grid">

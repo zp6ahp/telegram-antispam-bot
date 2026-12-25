@@ -6,8 +6,7 @@ import { getSettings } from '../../settings-store.ts';
 import { settingsLocale } from '../helpers/locale.ts';
 import { t, DEFAULT_LOCALE} from '../../i18n/index.ts';
 import { errorMessage } from '../../errors.ts';
-
-/** @param {AsbBotRegistrar} bot */
+import { logger } from '../../logger.ts';
 export function registerChatLifecycleEvents(bot: AsbBotRegistrar): void {
   bot.on('my_chat_member', async (ctx) => {
     const upd = ctx.myChatMember;
@@ -20,7 +19,7 @@ export function registerChatLifecycleEvents(bot: AsbBotRegistrar): void {
       try {
         await markChatInactive(chat.id);
       } catch (error) {
-        console.warn('[my_chat_member] mark inactive failed:', errorMessage(error));
+        logger.warn('[my_chat_member] mark inactive failed:', errorMessage(error));
       }
       return;
     }
@@ -28,7 +27,7 @@ export function registerChatLifecycleEvents(bot: AsbBotRegistrar): void {
       try {
         await saveChatInfo(chat, { active: true });
       } catch (error) {
-        console.warn('[my_chat_member] save chat info failed:', errorMessage(error));
+        logger.warn('[my_chat_member] save chat info failed:', errorMessage(error));
       }
       const wasAbsent = oldStatus === 'left' || oldStatus === 'kicked';
       if (wasAbsent) {

@@ -1,9 +1,9 @@
 import type { AsbAd, AsbAdSendResult, AsbTelegramApi } from '@/types/domain.ts';
-// @ts-check
 import { tg } from '../telegram.ts';
 import { queueDeletion } from './deletions.ts';
 import { t, DEFAULT_LOCALE} from '../i18n/index.ts';
 import type { AsbChatId } from '@/types/domain.ts';
+import { logger } from '../logger.ts';
 
 export async function sendAd(api: AsbTelegramApi, chatId: AsbChatId, ad: AsbAd): Promise<AsbAdSendResult> {
   const options: {
@@ -33,7 +33,7 @@ export async function sendAd(api: AsbTelegramApi, chatId: AsbChatId, ad: AsbAd):
       await queueDeletion(chatId, messageId, Date.now() + Number(ad.deleteAfterMinutes) * 60000);
     } catch (error) {
       const e = error as { message?: string } | null | undefined;
-      console.warn('[ads] queue deletion failed:', chatId, messageId, e?.message || error);
+      logger.warn('[ads] queue deletion failed:', chatId, messageId, e?.message || error);
     }
   }
   return { ok: true, messageId };

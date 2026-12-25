@@ -1,5 +1,4 @@
 import type { AsbAd, AsbAdFields, AsbChatId } from '@/types/domain.ts';
-// @ts-check
 import crypto from 'node:crypto';
 import { getJSON, setJSON, setAdd, setRemove } from '../store.ts';
 import { computeNextRun, initialNextRun } from './schedule.ts';

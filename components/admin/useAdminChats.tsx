@@ -43,6 +43,7 @@ export default function useAdminChats({
   );
   const dirty = chatDirty || sysDirty;
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: reload chat only when phase or activeChatId changes; showToast/t are stable
   useEffect(() => {
     if (phase !== 'ready' || !activeChatId) {
       setChatData(null);
@@ -74,7 +75,6 @@ export default function useAdminChats({
     return () => {
       cancelled = true;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [phase, activeChatId]);
 
   const setField = (path: string, value: AsbFieldValue): void => {

@@ -8,6 +8,13 @@ export default {
     ru: '📱 На смартфоне панель можно установить как приложение: в Chrome — меню ⋮ → «Установить приложение», в Safari на iPhone — «Поделиться» → «На экран „Домой“».',
     es: '📱 En el móvil el panel se puede instalar como aplicación: en Chrome — menú ⋮ → «Instalar aplicación», en Safari en iPhone — «Compartir» → «Añadir a pantalla de inicio».',
   },
+  'error.title': { en: 'Something went wrong', ru: 'Что-то пошло не так', es: 'Algo salió mal' },
+  'error.body': {
+    en: 'The panel could not render this screen. Try reloading the page; if the error repeats, check the application logs.',
+    ru: 'Панель не смогла отобразить этот экран. Попробуйте перезагрузить страницу; если ошибка повторяется — проверьте логи приложения.',
+    es: 'El panel no pudo mostrar esta pantalla. Intenta recargar la página; si el error se repite, revisa los registros de la aplicación.',
+  },
+  'error.retry': { en: 'Try again', ru: 'Попробовать снова', es: 'Reintentar' },
   'pwa.install': { en: '📲 Install app', ru: '📲 Установить приложение', es: '📲 Instalar aplicación' },
   'pwa.hide': { en: 'Hide', ru: 'Скрыть', es: 'Ocultar' },
 

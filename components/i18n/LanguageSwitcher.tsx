@@ -45,7 +45,7 @@ export default function LanguageSwitcher({ className = '', reloadOnChange = fals
   };
 
   const currentName = translate(locale, `locale.${locale}`);
-  const ariaLabel = `${translate(locale, 'locale.aria')}: ${currentName}`;
+  const ariaLabel = `${locale.toUpperCase()} — ${translate(locale, 'locale.aria')}: ${currentName}`;
 
   return (
     <div

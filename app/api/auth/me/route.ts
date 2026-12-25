@@ -8,8 +8,6 @@ import { apiError } from '@/lib/api-response';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
-
-/** @param {Request} req */
 export async function GET(req: Request) {
   const locale = resolveRequestLocale(req);
   const session = await getSession(req);

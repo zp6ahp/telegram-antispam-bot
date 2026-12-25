@@ -72,9 +72,9 @@ export default {
   'api.setup.savedRereadFailed': { en: 'Settings saved, but config could not be re-read.', ru: 'Настройки сохранены, но не удалось перечитать конфигурацию.', es: 'Ajustes guardados, pero no se pudo volver a leer la configuración.' },
   'api.setup.tokenMissing': { en: 'Bot token is not specified — add it in the "Bot settings" section.', ru: 'Токен бота не указан — добавьте его в разделе «Настройки бота».', es: 'Token del bot no indicado — añádelo en la sección «Ajustes del bot».' },
   'api.setup.secretInvalid': {
-    en: 'Invalid secret. Pass ?secret=SETUP_SECRET (or Authorization: Bearer <SETUP_SECRET>). The secret is configured in the panel: "Bot settings" → "Setup secret".',
-    ru: 'Неверный секрет. Передайте ?secret=SETUP_SECRET (или Authorization: Bearer <SETUP_SECRET>). Секрет настраивается в админке: «Настройки бота» → «Секрет настройки».',
-    es: 'Secreto incorrecto. Pasa ?secret=SETUP_SECRET (o Authorization: Bearer <SETUP_SECRET>). El secreto se configura en el panel: «Ajustes del bot» → «Secreto de configuración».',
+    en: 'Invalid secret. Pass Authorization: Bearer <SETUP_SECRET> (or X-Setup-Secret / X-Cron-Secret header). The secret is configured in the panel: "Bot settings" → "Setup secret".',
+    ru: 'Неверный секрет. Передайте Authorization: Bearer <SETUP_SECRET> (или заголовок X-Setup-Secret / X-Cron-Secret). Секрет настраивается в админке: «Настройки бота» → «Секрет настройки».',
+    es: 'Secreto incorrecto. Pasa Authorization: Bearer <SETUP_SECRET> (o la cabecera X-Setup-Secret / X-Cron-Secret). El secreto se configura en el panel: «Ajustes del bot» → «Secreto de configuración».',
   },
   'api.setup.secretWrong': { en: 'Invalid secret.', ru: 'Неверный секрет.', es: 'Secreto incorrecto.' },
   'api.setup.warningRedis': {

@@ -6,14 +6,17 @@ import { cleanupExpiredCaptchasIfNeeded } from './captcha/lazy-cleanup.ts';
 import { errorMessage } from './errors.ts';
 import { registerCommands } from './bot/commands.ts';
 import { registerEvents } from './bot/events.ts';
+import { logger } from './logger.ts';
 
 const g = globalThis;
 
 function registerHandlers(bot: Bot) {
   bot.catch((err) => {
     const e = err as { error?: { description?: string; message?: string }; message?: string };
-    console.error('[bot] unhandled error:', e?.error?.description || e?.error?.message || e?.message || err);
+    logger.error('[bot] unhandled error:', e?.error?.description || e?.error?.message || e?.message || err);
   });
+  // grammY Bot с его строгими Context-типами приводится к минимальному AsbBotRegistrar;
+  // совместимость имён методов проверяется в types/api-contract.ts.
   registerCommands(bot as unknown as AsbBotRegistrar);
   registerEvents(bot as unknown as AsbBotRegistrar);
 }
@@ -59,7 +62,7 @@ export async function handleUpdate(update: Update): Promise<void> {
     try {
       await cleanupExpiredCaptchasIfNeeded({ chat: chat as unknown as AsbTelegramChat });
     } catch (error) {
-      console.warn('[cleanup]', errorMessage(error));
+      logger.warn('[cleanup]', errorMessage(error));
     }
   }
 

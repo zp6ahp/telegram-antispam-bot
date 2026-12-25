@@ -17,6 +17,7 @@ interface UseAdminInitInput {
 
 export default function useAdminInit({ loadMe, setNotices, setPhase }: UseAdminInitInput) {
   const { t } = useI18n();
+  // biome-ignore lint/correctness/useExhaustiveDependencies: init runs once on mount; loadMe/setNotices/setPhase are stable parent callbacks
   useEffect(() => {
     let active = true;
     (async () => {
@@ -37,6 +38,5 @@ export default function useAdminInit({ loadMe, setNotices, setPhase }: UseAdminI
     return () => {
       active = false;
     };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 }

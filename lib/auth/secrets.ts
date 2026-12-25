@@ -7,7 +7,7 @@ import { getConfig } from '../runtime-config.ts';
  * используется только он; иначе — ADMIN_PASSWORD из переменных окружения.
  */
 export async function checkPassword(provided: unknown): Promise<boolean> {
-  const config = await getConfig();
+  const config = await getConfig({ fresh: true });
   const pw = String(provided ?? '');
   if (config.adminPasswordSet) {
     return verifyPasswordHash(pw, config.adminPasswordHash);
@@ -22,18 +22,11 @@ export function getRequestSecret(req: Request): string {
   const auth = req.headers.get('authorization') || '';
   const bearer = auth.toLowerCase().startsWith('bearer ') ? auth.slice(7).trim() : '';
   if (bearer) return bearer;
-  const header = req.headers.get('x-cron-secret') || req.headers.get('x-setup-secret');
-  if (header) return header;
-  try {
-    const url = new URL(req.url);
-    return url.searchParams.get('secret') || '';
-  } catch {
-    return '';
-  }
+  return req.headers.get('x-cron-secret') || req.headers.get('x-setup-secret') || '';
 }
 
 export async function checkSharedSecret(provided: unknown): Promise<boolean> {
-  const config = await getConfig();
+  const config = await getConfig({ fresh: true });
   if (!config.setupSecret || !provided) return false;
   return safeEqualStr(provided, config.setupSecret);
 }

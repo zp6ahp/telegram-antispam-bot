@@ -1,9 +1,12 @@
 import { getJSON, setJSON, kvDel, withLock } from '../store.ts';
+import { clearSettingsCache } from '../settings-store.ts';
 import { migrationMarkerKey, migrationSnapshotKey } from './chat-keys.ts';
 import { rollbackMigration } from './migration-rollback.ts';
 import type { MigrationReport, MigrationRollbackError } from './migration-marker.ts';
 import type { MigrationSnapshot } from './migration-snapshot.ts';
 import type { AsbChatId } from '@/types/domain.ts';
+import { errorMessage } from '../errors.ts';
+import { logger } from '../logger.ts';
 
 interface RecoveryMarker {
   from?: unknown;
@@ -21,13 +24,6 @@ interface RecoveryMarker {
 const MARKER_TTL_SEC = 24 * 3600;
 const MAX_MARKER_ERRORS = 20;
 
-function errorText(error: unknown): string {
-  if (error && typeof error === 'object' && 'message' in error) {
-    const message = (error as { message?: unknown }).message;
-    if (message) return String(message);
-  }
-  return String(error);
-}
 
 /**
  * Повторно запускает откат миграции по маркеру `rollbackIncomplete` и снимку.
@@ -56,6 +52,7 @@ export async function recoverIncompleteMigration(
     let report: MigrationReport;
     try {
       const result = await rollbackFn(snapshot);
+      clearSettingsCache();
       if (result && typeof result === 'object') {
         const res = result as { ok?: unknown; errors?: unknown };
         report = {
@@ -75,7 +72,7 @@ export async function recoverIncompleteMigration(
           {
             operation: 'rollback',
             target: `${oldId}->${marker.to}`,
-            error: errorText(error).slice(0, 300),
+            error: errorMessage(error).slice(0, 300),
           },
         ],
       };
@@ -96,7 +93,7 @@ export async function recoverIncompleteMigration(
       }
       return { ok: true, recovered: true, marker: updated };
     }
-    console.error('[chatdata] migration recovery failed:', oldId, JSON.stringify(errors));
+    logger.error('[chatdata] migration recovery failed:', oldId, JSON.stringify(errors));
     return { ok: false, marker: updated, errors };
   });
 }

@@ -1,6 +1,7 @@
 import type { AsbChatId, AsbSettings, AsbTelegramUser, AsbTrustRecord } from '@/types/domain.ts';
 import { getJSON, setJSON } from '../store.ts';
 import { getChatAdminStatus } from '../telegram.ts';
+import { logger } from '../logger.ts';
 
 // Непроверенный новичок не должен «зависать» в песочнице 90 дней: если он так и не
 // дошёл до доверия, запись истекает через неделю. Доверенные записи живут 30 дней,
@@ -77,6 +78,6 @@ export async function advanceTrust({
     await saveTrust(chatId, user.id, trust);
   } catch (error) {
     const e = error as { message?: string } | null | undefined;
-    console.warn('[trust]', e?.message || error);
+    logger.warn('[trust]', e?.message || error);
   }
 }

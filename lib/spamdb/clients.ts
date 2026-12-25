@@ -69,7 +69,7 @@ export async function checkCas(
     const url = `https://api.cas.chat/check?user_id=${encodeURIComponent(userId)}&api_key=${encodeURIComponent(key)}`;
     // При неверном ключе CAS отвечает редиректом на combot.org — не идём по нему.
     const data = asRecord<CasResponse>(await fetchJson(url, { redirect: 'manual' }));
-    if (!data || data.ok !== true) {
+    if (data?.ok !== true) {
       return { hit: false, error: data?.description ? String(data.description) : data?.error ? String(data.error) : 'api_error' };
     }
     const r = data.result as CasResponse | boolean | null | undefined;

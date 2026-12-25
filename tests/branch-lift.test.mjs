@@ -239,7 +239,7 @@ test('auth secrets and session branches', async () => {
     check('getRequestSecret: bearer', secrets.getRequestSecret(req({ authorization: 'Bearer tok123' })) === 'tok123');
     check('getRequestSecret: cron header', secrets.getRequestSecret(req({ 'x-cron-secret': 'cron123' })) === 'cron123');
     check('getRequestSecret: setup header', secrets.getRequestSecret(req({ 'x-setup-secret': 'setup123' })) === 'setup123');
-    check('getRequestSecret: query secret', secrets.getRequestSecret(req({}, 'https://example.test/?secret=q123')) === 'q123');
+    check('getRequestSecret: query secret ignored', secrets.getRequestSecret(req({}, 'https://example.test/?secret=q123')) === '');
     check('getRequestSecret: none', secrets.getRequestSecret(req()) === '');
     check('checkSharedSecret: not configured', (await secrets.checkSharedSecret('x')) === false);
     check('publicUser: null', secrets.publicUser(null) === null);

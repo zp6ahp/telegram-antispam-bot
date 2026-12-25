@@ -11,6 +11,7 @@ import { fullName } from '../format.ts';
 import { settingsLocale } from './helpers/locale.ts';
 import { t } from '../i18n/index.ts';
 import { errorMessage } from '../errors.ts';
+import { logger } from '../logger.ts';
 
 export async function handleNewMember({
   api,
@@ -30,7 +31,7 @@ export async function handleNewMember({
   try {
     await saveChatInfo(chat, { active: true });
   } catch (error) {
-    console.warn('[join] save chat info failed:', errorMessage(error));
+    logger.warn('[join] save chat info failed:', errorMessage(error));
   }
   // Если модерация чата выключена — не приветствуем, не выдаём капчу и не проверяем базы.
   if (!settings.enabled) return;
@@ -74,7 +75,7 @@ export async function handleNewMember({
         return;
       }
     } catch (error) {
-      console.warn('[spamdb join]', errorMessage(error));
+      logger.warn('[spamdb join]', errorMessage(error));
     }
   }
 
@@ -82,7 +83,7 @@ export async function handleNewMember({
     try {
       await sendWelcome({ api, chat, chatId, user, settings, replyTo });
     } catch (error) {
-      console.warn('[welcome]', errorMessage(error));
+      logger.warn('[welcome]', errorMessage(error));
     }
   }
   if (settings.captcha.enabled) {
@@ -93,13 +94,13 @@ export async function handleNewMember({
         await startTrustForNewMember(chatId, user, settings);
       }
     } catch (error) {
-      console.warn('[captcha]', errorMessage(error));
+      logger.warn('[captcha]', errorMessage(error));
     }
   } else if (settings.sandbox?.enabled) {
     try {
       await startTrustForNewMember(chatId, user, settings);
     } catch (error) {
-      console.warn('[sandbox]', errorMessage(error));
+      logger.warn('[sandbox]', errorMessage(error));
     }
   }
 }

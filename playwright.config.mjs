@@ -75,7 +75,7 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium',
-      testMatch: /admin-auth\.spec\.mjs/,
+      testMatch: /admin-auth\.spec\.mjs|security-a11y\.spec\.mjs/,
       use: {
         ...devices['Desktop Chrome'],
         ...chromiumUse,

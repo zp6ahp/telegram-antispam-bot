@@ -1,5 +1,6 @@
 import type { AsbChatId, AsbLogEntry, AsbLogEntryInput } from '@/types/domain.ts';
 import { getJSON, setJSON, withLock, isLockTimeout } from '../store.ts';
+import { logger } from '../logger.ts';
 
 export async function getLogs(chatId: AsbChatId): Promise<AsbLogEntry[]> {
   const logs = await getJSON<AsbLogEntry[]>(`chat:logs:${chatId}`, []);
@@ -18,7 +19,7 @@ export async function addLog(chatId: AsbChatId, entry: AsbLogEntryInput): Promis
     });
   } catch (error) {
     if (!isLockTimeout(error)) throw error;
-    console.warn('[logs] lock timeout, entry skipped:', chatId);
+    logger.warn('[logs] lock timeout, entry skipped:', chatId);
     return null;
   }
 }

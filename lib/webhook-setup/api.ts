@@ -6,8 +6,6 @@ import { t, DEFAULT_LOCALE } from '../i18n/index.ts';
 /**
  * Проверяет токен бота через getMe. Возвращает код ошибки без локализованной строки;
  * перевод выполняется на границе API. Сообщения не содержат токен и URL запроса.
- * @param {unknown} token
- * @returns {Promise<{ok:true, botId:number, username:string, firstName:string}|{ok:false, code:string, params?:Record<string, unknown>}>}
  */
 export async function verifyBotToken(token: unknown): Promise<{
   ok: true;
@@ -29,15 +27,23 @@ export async function verifyBotToken(token: unknown): Promise<{
       signal: AbortSignal.timeout(8000),
     });
     const data = (await res.json().catch(() => null)) as { ok?: boolean; description?: unknown; result?: Record<string, unknown> } | null;
-    if (!data || data.ok !== true || !data.result) {
-      const desc = data && data.description ? String(data.description).slice(0, 140) : `HTTP ${res.status}`;
+    if (!data) {
+      return {
+        ok: false,
+        code: 'api.webhook.tokenRejected',
+        params: { desc: `HTTP ${res.status}` },
+      };
+    }
+    const result = data.result;
+    if (data.ok !== true || !result) {
+      const desc = data.description ? String(data.description).slice(0, 140) : `HTTP ${res.status}`;
       return { ok: false, code: 'api.webhook.tokenRejected', params: { desc } };
     }
     return {
       ok: true,
-      botId: Number(data.result.id) || 0,
-      username: String(data.result.username || ''),
-      firstName: String(data.result.first_name || ''),
+      botId: Number(result.id) || 0,
+      username: String(result.username || ''),
+      firstName: String(result.first_name || ''),
     };
   } catch {
     return { ok: false, code: 'api.webhook.unreachable' };
@@ -86,11 +92,19 @@ export async function getWebhookStatus(): Promise<WebhookStatus> {
       signal: AbortSignal.timeout(6000),
     });
     const data = (await res.json().catch(() => null)) as { ok?: boolean; description?: unknown; result?: Record<string, unknown> } | null;
-    if (!data || data.ok !== true || !data.result) {
-      const desc = data && data.description ? String(data.description).slice(0, 160) : `HTTP ${res.status}`;
+    if (!data) {
+      return {
+        ok: false,
+        reason: 'api_error',
+        code: 'api.webhook.apiError',
+        params: { desc: `HTTP ${res.status}` },
+      };
+    }
+    const info = data.result;
+    if (data.ok !== true || !info) {
+      const desc = data.description ? String(data.description).slice(0, 160) : `HTTP ${res.status}`;
       return { ok: false, reason: 'api_error', code: 'api.webhook.apiError', params: { desc } };
     }
-    const info = data.result as Record<string, unknown>;
     const expectedUrl = config.appUrl ? `${config.appUrl}/api/webhook` : '';
     return {
       ok: true,

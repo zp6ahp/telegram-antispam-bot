@@ -5,6 +5,7 @@ import { ADS_CHATS_KEY } from './keys.ts';
 import { acquireAdsLock, releaseAdsLock, refreshAdsLock } from './lock.ts';
 import { processDeletions } from './deletions.ts';
 import { processChatAds } from './process-chat.ts';
+import { logger } from '../logger.ts';
 
 export { RETRY_BASE_MS, MAX_RETRY_DELAY_MS, MAX_AD_RETRIES } from './result.ts';
 
@@ -49,7 +50,7 @@ export async function processDueAds(
           skipped += e.partial.skipped || 0;
           recovered += e.partial.recovered || 0;
         }
-        console.error('[ads] chat processing failed:', chatIdStr, e?.message || error);
+        logger.error('[ads] chat processing failed:', chatIdStr, e?.message || error);
       }
     }
     const deleted = await processDeletions(api, now);

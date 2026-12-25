@@ -13,14 +13,10 @@ import {
 import type { MigrationReport, MigrationRollbackError } from './migration-marker.ts';
 import type { AsbChatId, AsbChatInfo } from '@/types/domain.ts';
 import type { MigrationMovedKey, MigrationSnapshot } from './migration-snapshot.ts';
+import { clearSettingsCache } from '../settings-store.ts';
+import { errorMessage } from '../errors.ts';
+import { logger } from '../logger.ts';
 
-function errorText(error: unknown): string {
-  if (error && typeof error === 'object' && 'message' in error) {
-    const message = (error as { message?: unknown }).message;
-    if (message) return String(message);
-  }
-  return String(error);
-}
 
 /**
  * Переносит данные чата при превращении обычной группы в супергруппу
@@ -33,7 +29,7 @@ function errorText(error: unknown): string {
 export async function migrateChatData(
   oldChatId: AsbChatId,
   newChatId: AsbChatId,
-  chat: { title?: string; username?: string; [key: string]: unknown } = {},
+  chat: { title?: string; username?: string } = {},
   {
     removeChatFn = removeChat,
     rollbackFn = rollbackMigration,
@@ -109,13 +105,14 @@ export async function migrateChatData(
               {
                 operation: 'rollback',
                 target: `${oldId}->${newId}`,
-                error: errorText(rollbackError).slice(0, 300),
+                error: errorMessage(rollbackError).slice(0, 300),
               },
             ],
           };
         }
+        clearSettingsCache();
         if (!rollbackReport.ok) {
-          console.error(
+          logger.error(
             '[chatdata] migration rollback incomplete:',
             oldId,
             '->',
@@ -139,7 +136,7 @@ export async function migrateChatData(
         markerKey,
         buildMigrationFailureMarker({ oldId, newId, startedAt, error, rollbackReport })
       );
-      console.error('[chatdata] migration failed:', oldId, '->', newId, errorText(error) || error);
+      logger.error('[chatdata] migration failed:', oldId, '->', newId, errorMessage(error) || error);
       throw error;
     }
   });

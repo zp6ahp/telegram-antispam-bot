@@ -42,7 +42,7 @@ export default function StatsGrid({ chatData, onTab }: { chatData: AsbChatData; 
           title={t('stats.activity.title')}
           subtitle={t('stats.activity.subtitle')}
           actions={
-            <button className="btn btn-ghost btn-sm" onClick={() => onTab('logs')}>
+            <button type="button" className="btn btn-ghost btn-sm" onClick={() => onTab('logs')}>
               {t('stats.activity.log')}
             </button>
           }

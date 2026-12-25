@@ -1,6 +1,7 @@
 import type { AsbSession } from '@/types/domain.ts';
 import { kvGet, kvSet } from '../store.ts';
 import { SESSION_TTL_SEC } from './session-token.ts';
+import { logger } from '../logger.ts';
 
 // Активные сессии кэшируем на секунду, чтобы отзыв из другого инстанса
 // применялся с задержкой не более секунды, а не на каждый запрос шёл Redis GET.
@@ -55,7 +56,7 @@ export async function isSessionRevoked(
       if (!warnedFailClosed) {
         warnedFailClosed = true;
         const e = error as { message?: string };
-        console.warn('[session] Redis unavailable — denying sessions (fail-closed):', e?.message || error);
+        logger.warn('[session] Redis unavailable — denying sessions (fail-closed):', e?.message || error);
       }
       return true;
     }

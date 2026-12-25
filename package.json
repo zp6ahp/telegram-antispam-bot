@@ -19,12 +19,13 @@
     "docs:errors:check": "node scripts/build-api-errors.mjs --check",
     "recover-migration": "node scripts/recover-migration.mjs",
     "ads:inflight": "node scripts/ads-inflight.mjs",
-    "test": "ASB_DEFAULT_LOCALE=ru node --experimental-loader ./tests/jsx-loader.mjs --test-concurrency=1 --test tests/",
-    "test:coverage": "ASB_DEFAULT_LOCALE=ru node --experimental-loader ./tests/jsx-loader.mjs --experimental-test-coverage --test-coverage-lines=80 --test-coverage-branches=90 --test-coverage-functions=80 --test-concurrency=1 --test tests/",
-    "test:coverage:components": "ASB_DEFAULT_LOCALE=ru node --experimental-loader ./tests/jsx-loader.mjs --experimental-test-coverage --test-coverage-include='components/**' --test-coverage-lines=80 --test-coverage-branches=90 --test-coverage-functions=80 --test-concurrency=1 --test tests/",
+    "test": "ASB_DEFAULT_LOCALE=ru node --experimental-loader ./tests/jsx-loader.mjs --test-concurrency=4 --test tests/",
+    "test:coverage": "ASB_DEFAULT_LOCALE=ru node --experimental-loader ./tests/jsx-loader.mjs --experimental-test-coverage --test-coverage-lines=80 --test-coverage-branches=90 --test-coverage-functions=80 --test-concurrency=4 --test tests/",
+    "test:coverage:components": "ASB_DEFAULT_LOCALE=ru node --experimental-loader ./tests/jsx-loader.mjs --experimental-test-coverage --test-coverage-include='components/**' --test-coverage-lines=80 --test-coverage-branches=90 --test-coverage-functions=80 --test-concurrency=4 --test tests/",
     "test:e2e": "playwright test",
     "lint": "node scripts/check-scope.cjs && biome lint .",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "bench:webhook": "node scripts/bench-webhook.mjs"
   },
   "dependencies": {
     "grammy": "^1.48.0",
@@ -34,6 +35,7 @@
     "valibot": "^1.6.0"
   },
   "devDependencies": {
+    "@axe-core/playwright": "^4.14.1",
     "@biomejs/biome": "^2.6.12",
     "@playwright/test": "^1.66.1",
     "@testing-library/react": "^16.3.3",

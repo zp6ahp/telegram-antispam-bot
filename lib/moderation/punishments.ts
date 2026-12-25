@@ -1,6 +1,6 @@
 import type { AsbChatId, AsbPunishResult, AsbTelegramApi } from '@/types/domain.ts';
-// @ts-check
 import { tg } from '../telegram.ts';
+import { logger } from '../logger.ts';
 
 export const MUTE_PERMISSIONS = {
   can_send_messages: false,
@@ -49,7 +49,7 @@ export async function muteMember(
       use_independent_chat_permissions: true,
     })
   );
-  if (!res.ok) console.warn('[mute]', chatId, userId, res.error);
+  if (!res.ok) logger.warn('[mute]', chatId, userId, res.error);
   return res;
 }
 
@@ -72,7 +72,7 @@ export async function restorePermissions(
       use_independent_chat_permissions: true,
     })
   );
-  if (!res.ok) console.warn('[unmute]', chatId, userId, res.error);
+  if (!res.ok) logger.warn('[unmute]', chatId, userId, res.error);
   return res;
 }
 
@@ -90,7 +90,7 @@ export async function executePunishment(
   if (action === 'kick') {
     const ban = await tg(() => api.banChatMember(chatId, userId));
     if (!ban.ok) {
-      console.warn('[kick] ban failed:', ban.error);
+      logger.warn('[kick] ban failed:', ban.error);
       return ban;
     }
     await tg(() => api.unbanChatMember(chatId, userId, { only_if_banned: true }));
@@ -98,7 +98,7 @@ export async function executePunishment(
   }
   if (action === 'ban') {
     const res = await tg(() => api.banChatMember(chatId, userId));
-    if (!res.ok) console.warn('[ban]', res.error);
+    if (!res.ok) logger.warn('[ban]', res.error);
     return res;
   }
   return { ok: true };

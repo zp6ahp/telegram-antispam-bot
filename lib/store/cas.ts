@@ -1,24 +1,19 @@
 import { useRedis, warnMemory, mem, memLive } from './memory.ts';
 import { redisCommand } from './redis.ts';
+import { errorMessage } from '../errors.ts';
+import { logger } from '../logger.ts';
 
 let warnedEvalFallback = false;
 function warnEvalFallback(): void {
   if (warnedEvalFallback) return;
   warnedEvalFallback = true;
-  console.warn('[store] Redis EVAL недоступен — используется неатомарный fallback для CAS (ALLOW_REDIS_CAS_FALLBACK=1)');
+  logger.warn('[store] Redis EVAL недоступен — используется неатомарный fallback для CAS (ALLOW_REDIS_CAS_FALLBACK=1)');
 }
 
-function errorText(error: unknown): string {
-  if (error && typeof error === 'object' && 'message' in error) {
-    const message = (error as { message?: unknown }).message;
-    if (message) return String(message);
-  }
-  return String(error);
-}
 
 function luaError(error: unknown): Error & { code?: string } {
   const err = new Error(
-    `Redis не поддерживает Lua EVAL; атомарные CAS-операции недоступны (${errorText(error)})`
+    `Redis не поддерживает Lua EVAL; атомарные CAS-операции недоступны (${errorMessage(error)})`
   ) as Error & { code?: string };
   err.code = 'REDIS_LUA_UNSUPPORTED';
   return err;

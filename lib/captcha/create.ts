@@ -7,10 +7,9 @@ import { restoreAfterCaptchaSendFailure } from './restore-retry.ts';
 import { buildCaptchaMessageOptions } from './keyboard.ts';
 import { settingsLocale } from '../bot/helpers/locale.ts';
 import { t } from '../i18n/index.ts';
+import { logger } from '../logger.ts';
 
 const EMOJI_POOL = ['🍎', '🚀', '🐱', '⭐', '🌙', '🔥', '💎', '🍀', '🐸', '🎈', '🌵', '🍕', '⚽', '🎲'];
-
-/** @template T @param {T[]} arr @returns {T[]} */
 function shuffle<T>(arr: T[]): T[] {
   const a = [...arr];
   for (let i = a.length - 1; i > 0; i--) {
@@ -19,8 +18,6 @@ function shuffle<T>(arr: T[]): T[] {
   }
   return a;
 }
-
-/** @param {number} sec @returns {number} */
 function clampTimeout(sec: number): number {
   const n = Math.floor(Number(sec) || 90);
   return Math.min(3600, Math.max(35, n));
@@ -63,7 +60,7 @@ export async function createCaptcha({
     })
   );
   if (!restrictRes.ok) {
-    console.warn('[captcha] restrictChatMember failed:', restrictRes.error);
+    logger.warn('[captcha] restrictChatMember failed:', restrictRes.error);
     return { ok: false, error: restrictRes.error };
   }
 

@@ -4,6 +4,7 @@ import { advanceTrust } from '../../sandbox.ts';
 import { handleSandboxMessage } from './sandbox.ts';
 import { settingsLocale } from '../helpers/locale.ts';
 import { errorMessage } from '../../errors.ts';
+import { logger } from '../../logger.ts';
 
 /** Этап модерации обычного сообщения: песочница → фильтры → наказание/лог → доверие. */
 export async function moderateMessage({
@@ -44,14 +45,14 @@ export async function moderateMessage({
       locale: settingsLocale(settings),
     });
   } catch (error) {
-    console.warn('[filters]', errorMessage(error));
+    logger.warn('[filters]', errorMessage(error));
     return;
   }
   if (violation) {
     try {
       await applyViolation({ api, chatId, chat, settings, message: msg, user, violation });
     } catch (error) {
-      console.warn('[applyViolation]', errorMessage(error));
+      logger.warn('[applyViolation]', errorMessage(error));
     }
     return;
   }

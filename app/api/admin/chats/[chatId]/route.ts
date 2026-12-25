@@ -10,10 +10,7 @@ import { errorMessage } from '@/lib/errors';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-/**
- * @param {Request} req
- * @param {{ params: Promise<{ chatId: string }> }} ctx
- */
+
 export async function GET(
   req: Request,
   { params }: { params: Promise<{ chatId: string }> }
@@ -41,10 +38,7 @@ export async function GET(
   );
 }
 
-/**
- * @param {Request} req
- * @param {{ params: Promise<{ chatId: string }> }} ctx
- */
+
 export async function PUT(
   req: Request,
   { params }: { params: Promise<{ chatId: string }> }
@@ -77,10 +71,7 @@ export async function PUT(
 }
 
 /** Удалить запись о чате из панели (например, старый ID после превращения группы в супергруппу). */
-/**
- * @param {Request} req
- * @param {{ params: Promise<{ chatId: string }> }} ctx
- */
+
 export async function DELETE(
   req: Request,
   { params }: { params: Promise<{ chatId: string }> }

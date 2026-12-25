@@ -4,6 +4,8 @@ import { ADS_CHATS_KEY } from '../ads/keys.ts';
 import { updateAdDeletions } from './ad-deletions.ts';
 import { releasePendingCaptchaUsers } from '../captcha/cleanup.ts';
 import { listChatScopedKeys, migrationMarkerKey, migrationSnapshotKey } from './chat-keys.ts';
+import { invalidateSettingsCache } from '../settings-store.ts';
+import { logger } from '../logger.ts';
 
 export async function removeChat(
   chatId: AsbChatId,
@@ -19,7 +21,7 @@ export async function removeChat(
       await releasePendingCaptchaUsers(id, { api });
     } catch (error) {
       const e = error as { message?: string };
-      console.warn('[chatdata] release captcha users failed:', id, e?.message || error);
+      logger.warn('[chatdata] release captcha users failed:', id, e?.message || error);
     }
   }
   const keys = [
@@ -37,6 +39,7 @@ export async function removeChat(
   for (let i = 0; i < keys.length; i += 100) {
     await kvDel(...keys.slice(i, i + 100));
   }
+  invalidateSettingsCache(id);
   await setRemove('chats', id);
   await setRemove(ADS_CHATS_KEY, id);
   await updateAdDeletions((entry) => {

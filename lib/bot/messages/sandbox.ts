@@ -6,15 +6,14 @@ import { saveTrust, analyzeSandboxMessage, analyzeBio } from '../../sandbox.ts';
 import { settingsLocale } from '../helpers/locale.ts';
 import { t } from '../../i18n/index.ts';
 import { errorMessage } from '../../errors.ts';
+import { logger } from '../../logger.ts';
 
 /**
  * Усиленные проверки сообщения новичка в песочнице:
  * повторная проверка CAS/LOLS, bio на первом сообщении и анализ самого сообщения.
  * Возвращает true, если нарушение найдено и обработано.
  */
-/**
- * @returns {Promise<boolean>}
- */
+
 export async function handleSandboxMessage({
   api,
   chat,
@@ -55,7 +54,7 @@ export async function handleSandboxMessage({
         return true;
       }
     } catch (error) {
-      console.warn('[spamdb sandbox]', errorMessage(error));
+      logger.warn('[spamdb sandbox]', errorMessage(error));
     }
   }
 

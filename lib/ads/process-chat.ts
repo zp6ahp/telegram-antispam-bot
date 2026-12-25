@@ -5,6 +5,7 @@ import { ADS_CHATS_KEY } from './keys.ts';
 import { getSendResult, clearSendResult } from './send-state.ts';
 import { applyAdSendResult, MANUAL_IN_FLIGHT_TTL_MS } from './result.ts';
 import { processAd } from './process-ad.ts';
+import { logger } from '../logger.ts';
 export { INFLIGHT_STALE_TTL_MS } from './process-ad.ts';
 
 /**
@@ -30,7 +31,7 @@ async function cleanupManualInFlight(
         persisted = await getSendResult(chatIdStr, ad.id, key);
       } catch (error) {
         const e = error as { message?: string } | null | undefined;
-        console.warn('[ads] read manual send result failed:', chatIdStr, ad.id, e?.message || error);
+        logger.warn('[ads] read manual send result failed:', chatIdStr, ad.id, e?.message || error);
       }
     }
     if (persisted) {
@@ -38,12 +39,12 @@ async function cleanupManualInFlight(
       resultKeys.push({ adId: ad.id, key: key as string });
       recovered++;
       changed = true;
-      console.warn('[ads] manual send result recovered by cron:', chatIdStr, ad.id);
+      logger.warn('[ads] manual send result recovered by cron:', chatIdStr, ad.id);
     } else if (!startedAt || now - startedAt > MANUAL_IN_FLIGHT_TTL_MS) {
       delete ad.manualInFlight;
       ad.updatedAt = now;
       changed = true;
-      console.warn('[ads] stale manual in-flight marker cleared by cron:', chatIdStr, ad.id);
+      logger.warn('[ads] stale manual in-flight marker cleared by cron:', chatIdStr, ad.id);
     }
   }
   return { changed, recovered };

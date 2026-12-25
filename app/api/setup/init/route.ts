@@ -8,6 +8,7 @@ import { completeSetup } from '@/lib/setup/complete';
 import { resolveRequestLocale, t } from '@/lib/i18n';
 import { localizeWebhookResult } from '@/lib/webhook-setup';
 import { apiError } from '@/lib/api-response';
+import { logger } from '@/lib/logger.ts';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -20,7 +21,6 @@ const WINDOW_SEC = 600;
  * Ключ конфигурации занимается атомарно (SET NX), поэтому два одновременных
  * запроса не смогут оба создать владельца.
  */
-/** @param {Request} req */
 export async function POST(req: Request) {
   const locale = resolveRequestLocale(req);
   const config = await getConfig();
@@ -45,7 +45,7 @@ export async function POST(req: Request) {
     updatedBy: t(locale, 'api.roleSetup'),
   });
   if (!completed.ok) {
-    if (completed.cause) console.error('[setup/init] error:', completed.cause?.message || completed.cause);
+    if (completed.cause) logger.error('[setup/init] error:', completed.cause?.message || completed.cause);
     return apiError(locale, completed.code, completed.params, completed.status);
   }
 

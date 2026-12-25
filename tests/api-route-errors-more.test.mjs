@@ -56,6 +56,13 @@ const check = (name, cond, extra = '') => {
 };
 
 function makeReq(url, { locale = 'en', cookie = '', body, method = 'GET', ip = '10.30.40.50', headers = {} } = {}) {
+  const parsedUrl = new URL(url);
+  const legacySecret = parsedUrl.searchParams.get('secret');
+  if (legacySecret) {
+    parsedUrl.searchParams.delete('secret');
+    url = parsedUrl.toString();
+    headers = { authorization: `Bearer ${legacySecret}`, ...headers };
+  }
   const h = { 'x-asb-locale': locale, 'x-forwarded-for': ip, ...headers };
   if (cookie) h.cookie = cookie;
   if (body !== undefined) h['content-type'] = 'application/json';
@@ -611,7 +618,7 @@ test('route errors: cron endpoints normalized codes and localized in en/ru/es', 
 
   try {
     for (const locale of LOCALES) {
-      let res = await cronRoute.GET(makeReq('https://example.test/api/cron', { locale }));
+      let res = await cronRoute.POST(makeReq('https://example.test/api/cron', { method: 'POST', locale }));
       let body = await res.json();
       check(
         `cron ${locale}: forbidden without secret localized`,
@@ -628,7 +635,7 @@ test('route errors: cron endpoints normalized codes and localized in en/ru/es', 
       );
 
       // Авторизованный cron/ads без токена: getApi бросает -> код api.cron.runFailed.
-      res = await cronAdsRoute.GET(makeReq('https://example.test/api/cron/ads?secret=setup_12345678', { locale }));
+      res = await cronAdsRoute.POST(makeReq('https://example.test/api/cron/ads?secret=setup_12345678', { method: 'POST', locale, body: {} }));
       body = await res.json();
       check(
         `cron/ads ${locale}: run failure localized 500`,

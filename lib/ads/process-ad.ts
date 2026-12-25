@@ -7,6 +7,7 @@ import {
   getSendResult,
 } from './send-state.ts';
 import { applyAdSendResult, INFLIGHT_STALE_TTL_MS } from './result.ts';
+import { logger } from '../logger.ts';
 
 export { INFLIGHT_STALE_TTL_MS };
 
@@ -49,7 +50,7 @@ export async function processAd({
         persisted = await getSendResult(chatIdStr, ad.id, key);
       } catch (error) {
         const e = error as { message?: string } | null | undefined;
-        console.warn('[ads] read send result failed:', chatIdStr, ad.id, e?.message || error);
+        logger.warn('[ads] read send result failed:', chatIdStr, ad.id, e?.message || error);
       }
     }
     if (persisted) {
@@ -60,12 +61,12 @@ export async function processAd({
     }
     if (now - startedAt > INFLIGHT_STALE_TTL_MS) {
       // Устаревший маркер без результата: сбрасываем и пробуем отправить заново.
-      console.warn('[ads] stale in-flight marker cleared, retrying send:', chatIdStr, ad.id);
+      logger.warn('[ads] stale in-flight marker cleared, retrying send:', chatIdStr, ad.id);
       delete ad.inFlight;
     } else {
       // Результат неизвестен — не рискуем дублем, сдвигаем расписание.
       advanceAfterUnknownInFlight(ad, startedAt);
-      console.warn('[ads] previous send result was not saved; duplicate skipped:', chatIdStr, ad.id);
+      logger.warn('[ads] previous send result was not saved; duplicate skipped:', chatIdStr, ad.id);
       await refreshLock?.();
       return 'skipped';
     }
@@ -97,7 +98,7 @@ export async function processAd({
     resultKeys.push({ adId: ad.id, key: idempotencyKey });
   } catch (error) {
     const e = error as { message?: string } | null | undefined;
-    console.warn('[ads] save send result failed:', chatIdStr, ad.id, e?.message || error);
+    logger.warn('[ads] save send result failed:', chatIdStr, ad.id, e?.message || error);
   }
   applyAdSendResult(ad, result, finishedAt);
   await refreshLock?.();

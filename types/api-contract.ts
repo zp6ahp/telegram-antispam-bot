@@ -75,3 +75,38 @@ export const apiContractTypeChecks = {
   result, localized, localizedUnknown, known, catalogSize, setSize, res, resStatus,
   badOk, badCode,
 };
+
+// ---------- Telegram adapter <-> grammY compatibility contract ----------
+// Адаптер lib/telegram/api.ts и lib/bot.ts приводит grammY Api/Bot к нашим минимальным
+// интерфейсам. Эти проверки ломают typecheck, если grammY переименует метод или изменит
+// форму результата, который мы используем.
+import type { Api, Bot } from 'grammy';
+import type { AsbTelegramApi, AsbTelegramMessageRef, AsbWebhookInfo, AsbTelegramUser, AsbChatMemberInfo } from './domain.ts';
+import type { User, WebhookInfo, ChatMember } from 'grammy/types';
+
+type MissingInGrammyApi = Exclude<keyof AsbTelegramApi, keyof Api>;
+const grammyApiCoversAdapter: MissingInGrammyApi extends never ? true : never = true;
+
+type MissingInGrammyBot = Exclude<'command' | 'on' | 'callbackQuery', keyof Bot>;
+const grammyBotCoversRegistrar: MissingInGrammyBot extends never ? true : never = true;
+
+type SendMessageResultCompatible = Awaited<ReturnType<Api['sendMessage']>> extends AsbTelegramMessageRef ? true : never;
+const sendMessageResultCompatible: SendMessageResultCompatible = true;
+
+type WebhookInfoCompatible = WebhookInfo extends AsbWebhookInfo ? true : never;
+const webhookInfoCompatible: WebhookInfoCompatible = true;
+
+type GrammyUserCompatible = User extends AsbTelegramUser ? true : never;
+const grammyUserCompatible: GrammyUserCompatible = true;
+
+type GrammyChatMemberCompatible = ChatMember extends AsbChatMemberInfo ? true : never;
+const grammyChatMemberCompatible: GrammyChatMemberCompatible = true;
+
+export const telegramAdapterContractChecks = {
+  grammyApiCoversAdapter,
+  grammyBotCoversRegistrar,
+  sendMessageResultCompatible,
+  webhookInfoCompatible,
+  grammyUserCompatible,
+  grammyChatMemberCompatible,
+};

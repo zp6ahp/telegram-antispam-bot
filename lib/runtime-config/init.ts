@@ -2,6 +2,7 @@ import crypto from 'node:crypto';
 import { kvSetNX } from '../store.ts';
 import { getEnvFallback, encryptSecrets, parseAdminIdList, hashPassword } from '../config.ts';
 import { CONFIG_KEY, normalizeDoc } from './doc.ts';
+import { invalidateConfigCache } from './effective.ts';
 
 export interface InitFirstConfigInput {
   password: string;
@@ -49,5 +50,6 @@ export async function initFirstConfig({
   if (!claimed) {
     return { ok: false, code: 'api.setup.alreadyDone' };
   }
+  invalidateConfigCache();
   return { ok: true };
 }

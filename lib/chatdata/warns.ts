@@ -18,7 +18,7 @@ export async function saveWarns(
   expireDays = 14
 ): Promise<void> {
   const key = `warns:${chatId}:${userId}`;
-  if (!list || !list.length) {
+  if (!list?.length) {
     await kvDel(key);
     return;
   }

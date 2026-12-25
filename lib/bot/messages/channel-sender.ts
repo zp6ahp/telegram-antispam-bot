@@ -10,9 +10,7 @@ import { t } from '../../i18n/index.ts';
  * Обрабатывает сообщение от имени канала (sender_chat).
  * Возвращает true, если сообщение обработано/проигнорировано этим путём.
  */
-/**
- * @returns {Promise<boolean>}
- */
+
 export async function handleChannelSender({
   api,
   chat,

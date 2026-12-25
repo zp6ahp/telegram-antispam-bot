@@ -72,13 +72,15 @@ export function encryptSecrets(obj: unknown): EncryptedSecretsBlob {
 export function decryptSecrets(blob: unknown): Record<string, unknown> | null {
   try {
     const src = blob && typeof blob === 'object' ? (blob as Partial<EncryptedSecretsBlob>) : null;
-    if (!src || src.v !== 1 || !src.iv || !src.tag || !src.data) return null;
+    if (!src) return null;
+    const { v, iv, tag, data } = src;
+    if (v !== 1 || !iv || !tag || !data) return null;
     const key = getEncryptionKey();
-    const decipher = crypto.createDecipheriv('aes-256-gcm', key, Buffer.from(src.iv, 'base64url'));
+    const decipher = crypto.createDecipheriv('aes-256-gcm', key, Buffer.from(iv, 'base64url'));
     decipher.setAAD(SECRETS_AAD);
-    decipher.setAuthTag(Buffer.from(src.tag, 'base64url'));
+    decipher.setAuthTag(Buffer.from(tag, 'base64url'));
     const out = Buffer.concat([
-      decipher.update(Buffer.from(src.data, 'base64url')),
+      decipher.update(Buffer.from(data, 'base64url')),
       decipher.final(),
     ]);
     const parsed: unknown = JSON.parse(out.toString('utf8'));

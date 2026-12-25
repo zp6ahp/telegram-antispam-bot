@@ -8,8 +8,7 @@ import { replyHtml, resolveTarget, moderatorName } from '../helpers.ts';
 import { resolveCtxState, settingsLocale } from '../helpers/locale.ts';
 import { t } from '../../i18n/index.ts';
 import { errorMessage } from '../../errors.ts';
-
-/** @param {AsbTelegramMessage} replied @param {string} locale @returns {string} */
+import { logger } from '../../logger.ts';
 function mediaLabel(replied: AsbTelegramMessage, locale: string): string {
   if (replied.sticker) return t(locale, 'bot.media.sticker');
   if (replied.photo) return t(locale, 'bot.media.photo');
@@ -38,7 +37,7 @@ export function registerReportCommands(bot: AsbBotRegistrar) {
     try {
       firstReport = await kvSetNX(cdKey, '1', 30);
     } catch (error) {
-      console.warn('[report] cooldown error:', errorMessage(error));
+      logger.warn('[report] cooldown error:', errorMessage(error));
       await replyHtml(ctx, t(locale, 'bot.report.storageError'));
       return;
     }

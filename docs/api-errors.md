@@ -90,7 +90,7 @@ Ad validation uses one stable code and an `errors` array of individual codes, wh
 | `api.setup.saveFailed` | Could not save settings. Check the Redis connection. |
 | `api.setup.savedRereadFailed` | Settings saved, but config could not be re-read. |
 | `api.setup.tokenMissing` | Bot token is not specified — add it in the "Bot settings" section. |
-| `api.setup.secretInvalid` | Invalid secret. Pass ?secret=SETUP_SECRET (or Authorization: Bearer <SETUP_SECRET>). The secret is configured in the panel: "Bot settings" → "Setup secret". |
+| `api.setup.secretInvalid` | Invalid secret. Pass Authorization: Bearer <SETUP_SECRET> (or X-Setup-Secret / X-Cron-Secret header). The secret is configured in the panel: "Bot settings" → "Setup secret". |
 | `api.setup.secretWrong` | Invalid secret. |
 | `api.system.readFailed` | Could not read settings. Check the storage connection. |
 | `api.system.saveFailed` | Could not save settings. Check the storage connection. |

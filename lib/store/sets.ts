@@ -4,8 +4,12 @@ import { redisCommand } from './redis.ts';
 export async function setAdd(key: string, member: string | number): Promise<unknown> {
   if (useRedis()) return redisCommand(['SADD', key, String(member)]);
   warnMemory();
-  if (!mem.sets.has(key)) mem.sets.set(key, new Set());
-  mem.sets.get(key)!.add(String(member));
+  let set = mem.sets.get(key);
+  if (!set) {
+    set = new Set();
+    mem.sets.set(key, set);
+  }
+  set.add(String(member));
   return 1;
 }
 

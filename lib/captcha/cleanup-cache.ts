@@ -1,9 +1,10 @@
 import type { AsbChatId } from '@/types/domain.ts';
 import { kvGet, kvSet, kvDel } from '../store.ts';
 import { recordCaptchaCleanupMetric } from './metrics.ts';
+import { logger } from '../logger.ts';
 
-const cache: Map<string, number> =
-  globalThis.__asbCaptchaCleanupCache || (globalThis.__asbCaptchaCleanupCache = new Map<string, number>());
+const cache: Map<string, number> = globalThis.__asbCaptchaCleanupCache ?? new Map<string, number>();
+if (!globalThis.__asbCaptchaCleanupCache) globalThis.__asbCaptchaCleanupCache = cache;
 
 export const CAPTCHA_CLEANUP_CACHE_MS = 15000;
 const INVALIDATION_TTL_SEC = 60;
@@ -54,7 +55,7 @@ export async function consumeCaptchaCleanupInvalidation(chatId: AsbChatId): Prom
     if (!value) return false;
     await kvDel(invalidationKey(chatId));
     const total = await recordCaptchaCleanupMetric('consumed');
-    console.warn('[captcha] distributed cleanup invalidation consumed:', chatId, 'total:', total);
+    logger.warn('[captcha] distributed cleanup invalidation consumed:', chatId, 'total:', total);
     return true;
   } catch {
     return false;

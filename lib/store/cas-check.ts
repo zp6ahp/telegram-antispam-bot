@@ -1,19 +1,13 @@
 import { getStorageConfig } from '../config.ts';
 import { redisCommand } from './redis.ts';
 import { kvCompareAndDel, kvCompareAndExpire } from './cas.ts';
+import { errorMessage } from '../errors.ts';
 
 const EVAL_PROBE = 'return 1';
 const HINT =
   'Включите ALLOW_REDIS_CAS_FALLBACK=1 (неатомарный fallback, только как временная мера) ' +
   'или используйте Redis с поддержкой Lua EVAL.';
 
-function errorText(error: unknown): string {
-  if (error && typeof error === 'object' && 'message' in error) {
-    const message = (error as { message?: unknown }).message;
-    if (message) return String(message);
-  }
-  return String(error);
-}
 
 /**
  * Проверяет поддержку Lua EVAL и атомарных CAS-операций в настроенном Redis.
@@ -52,7 +46,7 @@ export async function checkRedisCasSupport(): Promise<{
       ok: false,
       configured: true,
       supported: false,
-      error: errorText(error),
+      error: errorMessage(error),
       hint: HINT,
     };
   }
@@ -100,7 +94,7 @@ export async function checkRedisCasSupport(): Promise<{
       ok: false,
       configured: true,
       supported: true,
-      error: errorText(error),
+      error: errorMessage(error),
       hint: HINT,
     };
   }

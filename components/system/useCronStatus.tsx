@@ -8,26 +8,48 @@ const POLL_INTERVAL_MS = 15000;
 const MAX_POLL_INTERVAL_MS = 60000;
 const TICK_INTERVAL_MS = 5000;
 
-/** Состояние cron-статуса: загрузка, polling с backoff при ошибках и тик времени. */
+export interface CronTimers {
+  now: () => number;
+  setTimeout: (fn: () => void, ms: number) => unknown;
+  clearTimeout: (id: unknown) => void;
+  setInterval: (fn: () => void, ms: number) => unknown;
+  clearInterval: (id: unknown) => void;
+}
+
+const defaultTimers: CronTimers = {
+  now: () => Date.now(),
+  setTimeout: (fn, ms) => globalThis.setTimeout(fn, ms),
+  clearTimeout: (id) => globalThis.clearTimeout(id as ReturnType<typeof setTimeout>),
+  setInterval: (fn, ms) => globalThis.setInterval(fn, ms),
+  clearInterval: (id) => globalThis.clearInterval(id as ReturnType<typeof setInterval>),
+};
+
 export interface UseCronStatusInput {
   initialCron?: AsbCronHeartbeat | null;
   serverNow?: number;
+  /** Инъекция таймеров/часов для детерминированных тестов. */
+  timers?: Partial<CronTimers>;
 }
 
-export default function useCronStatus({ initialCron, serverNow }: UseCronStatusInput) {
+/** Состояние cron-статуса: загрузка, polling с backoff при ошибках и тик времени. */
+export default function useCronStatus({ initialCron, serverNow, timers }: UseCronStatusInput) {
   const { t } = useI18n();
+  const timersRef = useRef<CronTimers>({ ...defaultTimers, ...timers });
+  timersRef.current = { ...defaultTimers, ...timers };
   const [cronInfo, setCronInfo] = useState<AsbCronHeartbeat | null>(initialCron || null);
   const [cronBusy, setCronBusy] = useState(false);
   const [cronError, setCronError] = useState('');
-  const [nowTick, setNowTick] = useState(Date.now());
-  const serverOffsetRef = useRef(0);
+  const [nowTick, setNowTick] = useState(() => timersRef.current.now());
+  const serverOffsetRef = useRef(serverNow ? serverNow - timersRef.current.now() : 0);
 
   useEffect(() => {
+    const tr = timersRef.current;
     if (initialCron) setCronInfo(initialCron);
-    if (serverNow) serverOffsetRef.current = serverNow - Date.now();
+    if (serverNow) serverOffsetRef.current = serverNow - tr.now();
   }, [initialCron, serverNow]);
 
   const refreshCron = useCallback(async () => {
+    const tr = timersRef.current;
     setCronBusy(true);
     try {
       const res = await fetch('/api/admin/system/cron', { cache: 'no-store' });
@@ -35,8 +57,8 @@ export default function useCronStatus({ initialCron, serverNow }: UseCronStatusI
       if (res.ok && data.ok) {
         setCronInfo(data.cron || null);
         setCronError('');
-        if (data.serverNow) serverOffsetRef.current = data.serverNow - Date.now();
-        setNowTick(Date.now());
+        if (data.serverNow) serverOffsetRef.current = data.serverNow - tr.now();
+        setNowTick(tr.now());
         return true;
       }
       setCronError(data.error || t('cron.error.http', { status: res.status }));
@@ -50,15 +72,16 @@ export default function useCronStatus({ initialCron, serverNow }: UseCronStatusI
   }, [t]);
 
   useEffect(() => {
+    const tr = timersRef.current;
     let cancelled = false;
-    let pollTimer: ReturnType<typeof setTimeout> | null = null;
-    let tickTimer: ReturnType<typeof setInterval> | null = null;
+    let pollTimer: unknown = null;
+    let tickTimer: unknown = null;
     let delay = POLL_INTERVAL_MS;
     const isHidden = () => typeof document !== 'undefined' && document.hidden;
 
     const schedulePoll = (nextDelay: number) => {
       if (cancelled || isHidden()) return;
-      pollTimer = setTimeout(async () => {
+      pollTimer = tr.setTimeout(async () => {
         pollTimer = null;
         if (cancelled || isHidden()) return;
         const ok = await refreshCron();
@@ -70,18 +93,18 @@ export default function useCronStatus({ initialCron, serverNow }: UseCronStatusI
 
     const startTick = () => {
       if (cancelled || tickTimer || isHidden()) return;
-      tickTimer = setInterval(() => setNowTick(Date.now()), TICK_INTERVAL_MS);
+      tickTimer = tr.setInterval(() => setNowTick(tr.now()), TICK_INTERVAL_MS);
     };
 
     const stopTick = () => {
       if (!tickTimer) return;
-      clearInterval(tickTimer);
+      tr.clearInterval(tickTimer);
       tickTimer = null;
     };
 
     const stopPoll = () => {
       if (!pollTimer) return;
-      clearTimeout(pollTimer);
+      tr.clearTimeout(pollTimer);
       pollTimer = null;
     };
 

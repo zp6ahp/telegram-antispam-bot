@@ -5,6 +5,7 @@ import { logEvent } from '../moderation.ts';
 import { escapeHtml, mention, truncate } from '../format.ts';
 import { settingsLocale } from '../bot/helpers/locale.ts';
 import { t } from '../i18n/index.ts';
+import { logger } from '../logger.ts';
 
 /** Уведомляет администраторов чата о невозможности применить действие капчи. */
 export async function notifyGivingUp({
@@ -79,10 +80,10 @@ export async function notifyGivingUp({
           link_preview_options: { is_disabled: true },
         })
       );
-      if (!res.ok) console.warn('[captcha] admin notification failed:', chatId, res.error);
+      if (!res.ok) logger.warn('[captcha] admin notification failed:', chatId, res.error);
     } catch (notifyError) {
       const e = notifyError as { message?: string } | null | undefined;
-      console.warn('[captcha] admin notification failed:', chatId, e?.message || notifyError);
+      logger.warn('[captcha] admin notification failed:', chatId, e?.message || notifyError);
     }
   }
 }

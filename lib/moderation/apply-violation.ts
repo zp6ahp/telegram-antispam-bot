@@ -1,5 +1,4 @@
 import type { AsbChatId, AsbSettings, AsbTelegramApi, AsbTelegramChat, AsbTelegramMessage, AsbTelegramUser, AsbViolation, AsbWarnResult } from '@/types/domain.ts';
-// @ts-check
 import { bumpStats } from '../chatdata.ts';
 import { tg, sendNotice } from '../telegram.ts';
 import { fullName } from '../format.ts';
@@ -10,6 +9,7 @@ import { executePunishment } from './punishments.ts';
 import { warnUser, buildWarnNotice } from './warnings.ts';
 import { logEvent } from './event-log.ts';
 import { resolveViolationAction, buildPunishmentNotice } from './violation-notice.ts';
+import { logger } from '../logger.ts';
 
 export interface ApplyViolationInput {
   api: AsbTelegramApi;
@@ -47,7 +47,7 @@ export async function applyViolation({
   const filterText = filterLabel(filter, locale);
   const resolved = resolveViolationAction(settings, violation);
   let action = resolved.action;
-  let minutes = resolved.minutes;
+  const minutes = resolved.minutes;
   let warnResult: AsbWarnResult | null = null;
   let error = '';
 
@@ -55,7 +55,7 @@ export async function applyViolation({
     const del = await tg(() => api.deleteMessage(chatId, message.message_id));
     if (!del.ok) {
       error = del.error;
-      console.warn('[moderation] deleteMessage:', del.error);
+      logger.warn('[moderation] deleteMessage:', del.error);
     }
   }
 
@@ -115,7 +115,7 @@ export async function applyViolation({
       await sendNotice(api, chatId, notice, settings);
     } catch (err) {
       const e = err as { message?: string } | null | undefined;
-      console.warn('[moderation] notice failed:', e?.message || err);
+      logger.warn('[moderation] notice failed:', e?.message || err);
     }
   }
 

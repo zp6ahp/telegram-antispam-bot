@@ -8,6 +8,7 @@ import { notifyGivingUp } from './notify.ts';
 import { CAPTCHA_MAX_RETRY_ATTEMPTS, buildRetryCaptchaRecord } from './retry-policy.ts';
 import { settingsLocale } from '../bot/helpers/locale.ts';
 import { t } from '../i18n/index.ts';
+import { logger } from '../logger.ts';
 
 async function processExpiredUser({
   api,
@@ -45,9 +46,9 @@ async function processExpiredUser({
         await updateCaptchaMap(chatId, (map) => {
           if (!map[uid]) map[uid] = delayed;
         });
-        console.warn('[captcha] restorePermissions failed:', chatId, userId, res.error);
+        logger.warn('[captcha] restorePermissions failed:', chatId, userId, res.error);
       } else {
-        console.error('[captcha] giving up restorePermissions after', attempts, 'attempts:', chatId, userId, res.error);
+        logger.error('[captcha] giving up restorePermissions after', attempts, 'attempts:', chatId, userId, res.error);
         await notifyGivingUp({ api, chatId, chatTitle, settings, userId, rec, failAction, error: res.error });
       }
       return false;
@@ -61,9 +62,9 @@ async function processExpiredUser({
         await updateCaptchaMap(chatId, (map) => {
           if (!map[uid]) map[uid] = delayed;
         });
-        console.warn('[captcha] punishment failed:', chatId, userId, failAction, res.error);
+        logger.warn('[captcha] punishment failed:', chatId, userId, failAction, res.error);
       } else {
-        console.error('[captcha] giving up punishment after', attempts, 'attempts:', chatId, userId, failAction, res.error);
+        logger.error('[captcha] giving up punishment after', attempts, 'attempts:', chatId, userId, failAction, res.error);
         let fallbackNote = t(locale, 'bot.captcha.fallbackRestoreFailed');
         try {
           const restoreRes = await restorePermissions(api, chatId, userId);
@@ -142,7 +143,7 @@ export async function processExpiredCaptchas({
       if (await processExpiredUser({ api, chatId, chatTitle, settings, uid })) processed++;
     } catch (error) {
       const e = error as { message?: string } | null | undefined;
-      console.warn('[captcha] expired user processing failed:', chatId, uid, e?.message || error);
+      logger.warn('[captcha] expired user processing failed:', chatId, uid, e?.message || error);
     }
   }
   return processed;

@@ -50,5 +50,3 @@ declare global {
     Telegram?: { WebApp?: AsbTelegramWebApp };
   }
 }
-
-export {};

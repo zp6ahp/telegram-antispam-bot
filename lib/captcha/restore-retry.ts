@@ -1,6 +1,7 @@
 import type { AsbCaptchaRecord, AsbChatId, AsbPunishResult, AsbTelegramApi } from '@/types/domain.ts';
 import { restorePermissions } from '../moderation.ts';
 import { updateCaptchaMap } from './store.ts';
+import { logger } from '../logger.ts';
 
 /**
  * Пытается снять ограничения после сбоя отправки капчи.
@@ -23,9 +24,9 @@ export async function restoreAfterCaptchaSendFailure({
 }): Promise<AsbPunishResult> {
   // restorePermissions ловит ошибки getChat/Telegram API внутри себя и всегда возвращает объект.
   const restoreRes = await restorePermissions(api, chatId, userId);
-  console.warn('[captcha] sendMessage failed:', sendError);
+  logger.warn('[captcha] sendMessage failed:', sendError);
   if (!restoreRes.ok) {
-    console.error(
+    logger.error(
       '[captcha] restore after send failure failed:',
       chatId,
       userId,
@@ -46,7 +47,7 @@ export async function restoreAfterCaptchaSendFailure({
       });
     } catch (error) {
       const e = error as { message?: string } | null | undefined;
-      console.warn('[captcha] save restore retry failed:', chatId, userId, e?.message || error);
+      logger.warn('[captcha] save restore retry failed:', chatId, userId, e?.message || error);
     }
   }
   return restoreRes;

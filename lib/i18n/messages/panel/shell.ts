@@ -24,6 +24,7 @@ export default {
   'sidebar.logout': { en: 'Sign out', ru: 'Выйти', es: 'Salir' },
 
   'topbar.openChats': { en: 'Open chat list', ru: 'Открыть список чатов', es: 'Abrir lista de chats' },
+  'topbar.closeChats': { en: 'Close chat list', ru: 'Закрыть список чатов', es: 'Cerrar lista de chats' },
   'topbar.botInChat': { en: 'bot in chat', ru: 'бот в чате', es: 'el bot está en el chat' },
   'topbar.botNotInChat': { en: 'bot not in chat', ru: 'бот не в чате', es: 'el bot no está en el chat' },
   'topbar.title': { en: 'Control panel', ru: 'Панель управления', es: 'Panel de control' },

@@ -1,5 +1,4 @@
 import type { AsbAd, AsbAdSendResult, AsbChatId, AsbManualSendResult, AsbStoredSendResult, AsbTelegramApi } from '@/types/domain.ts';
-// @ts-check
 import { getAds, saveAds } from './repository.ts';
 import { sendAd } from './delivery.ts';
 import { acquireAdsLock, releaseAdsLock } from './lock.ts';
@@ -10,6 +9,7 @@ import {
   clearSendResult,
 } from './send-state.ts';
 import { applyAdSendResult, MANUAL_IN_FLIGHT_TTL_MS } from './result.ts';
+import { logger } from '../logger.ts';
 
 export { MANUAL_IN_FLIGHT_TTL_MS };
 
@@ -40,7 +40,7 @@ export async function sendAdNow(
           persisted = await getSendResult(chatId, ad.id, key);
         } catch (error) {
           const e = error as { message?: string } | null | undefined;
-          console.warn('[ads] read manual send result failed:', chatId, ad.id, e?.message || error);
+          logger.warn('[ads] read manual send result failed:', chatId, ad.id, e?.message || error);
         }
       }
       if (!persisted) {
@@ -54,7 +54,7 @@ export async function sendAdNow(
             ad,
           };
         }
-        console.warn(
+        logger.warn(
           '[ads] clearing stale manual send marker:',
           chatId,
           ad.id,
@@ -101,7 +101,7 @@ export async function sendAdNow(
       await saveSendResult(chatId, ad.id, idempotencyKey, { ...result, finishedAt });
     } catch (error) {
       const e = error as { message?: string } | null | undefined;
-      console.warn('[ads] save manual send result failed:', chatId, ad.id, e?.message || error);
+      logger.warn('[ads] save manual send result failed:', chatId, ad.id, e?.message || error);
     }
     applyAdSendResult(ad, result, finishedAt, { manual: true });
     ads[idx] = ad;

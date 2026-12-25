@@ -205,4 +205,6 @@
 
 .sidebar-backdrop {
   display: none;
+  border: 0;
+  padding: 0;
 }

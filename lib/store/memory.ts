@@ -1,4 +1,5 @@
 import { getStorageConfig } from '../config.ts';
+import { logger } from '../logger.ts';
 
 export interface MemEntry {
   value: string;
@@ -10,18 +11,14 @@ export interface MemoryStore {
   sets: Map<string, Set<string>>;
 }
 
-const mem: MemoryStore =
-  globalThis.__asbMemory ||
-  (globalThis.__asbMemory = {
-    kv: new Map(),
-    sets: new Map(),
-  });
+const mem: MemoryStore = globalThis.__asbMemory ?? { kv: new Map(), sets: new Map() };
+if (!globalThis.__asbMemory) globalThis.__asbMemory = mem;
 
 let warnedMemory = false;
 export function warnMemory(): void {
   if (!warnedMemory && process.env.NODE_ENV === 'production') {
     warnedMemory = true;
-    console.warn(
+    logger.warn(
       '[store] Redis не настроен (UPSTASH_REDIS_REST_URL / KV_REST_API_URL). Используется память процесса — настройки и статистика не будут сохраняться на Vercel!'
     );
   }

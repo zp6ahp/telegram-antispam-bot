@@ -37,7 +37,7 @@ export async function validateInitData(initData: unknown): Promise<AsbTelegramUs
 
   try {
     const user = JSON.parse(params.get('user') || 'null');
-    if (!user || !user.id) return null;
+    if (!user?.id) return null;
     return user as AsbTelegramUser;
   } catch {
     return null;
