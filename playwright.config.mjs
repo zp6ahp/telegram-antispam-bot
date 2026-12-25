@@ -1,12 +1,14 @@
 import { defineConfig, devices } from '@playwright/test';
 
-const PORT = Number(process.env.E2E_PORT || 3100);
-const TG_PORT = Number(process.env.E2E_TG_PORT || 3999);
+const DESKTOP_PORT = Number(process.env.E2E_PORT || 3100);
+const MOBILE_PORT = Number(process.env.E2E_MOBILE_PORT || 3101);
+const TG_DESKTOP_PORT = Number(process.env.E2E_TG_PORT || 3999);
+const TG_MOBILE_PORT = Number(process.env.E2E_TG_MOBILE_PORT || 3998);
 const channel = process.env.PLAYWRIGHT_CHANNEL || '';
 
 // Явно перекрываем .env.local и внешние переменные: E2E работает только с памятью процесса
 // и фейковым Telegram API, не трогая реальный Upstash и прод-бота.
-const serverEnv = {
+const serverEnv = (tgPort) => ({
   NODE_ENV: 'production',
   NEXT_TELEMETRY_DISABLED: '1',
   ASB_DEFAULT_LOCALE: 'en',
@@ -26,46 +28,64 @@ const serverEnv = {
   UPSTASH_REDIS_REST_TOKEN: '',
   KV_REST_API_URL: '',
   KV_REST_API_TOKEN: '',
-  TELEGRAM_API_ROOT: `http://127.0.0.1:${TG_PORT}`,
-  E2E_TG_PORT: String(TG_PORT),
+  TELEGRAM_API_ROOT: `http://127.0.0.1:${tgPort}`,
+  E2E_TG_PORT: String(tgPort),
+});
+
+const tgServer = (port) => ({
+  command: 'node e2e/fake-telegram-server.mjs',
+  url: `http://127.0.0.1:${port}/health`,
+  reuseExistingServer: !process.env.CI,
+  timeout: 30000,
+  env: { E2E_TG_PORT: String(port) },
+});
+
+const nextServer = (port, tgPort) => ({
+  command: `npx next start -p ${port}`,
+  url: `http://127.0.0.1:${port}/api/webhook`,
+  reuseExistingServer: !process.env.CI,
+  timeout: 120000,
+  env: serverEnv(tgPort),
+});
+
+const baseBrowserUse = {
+  trace: 'retain-on-failure',
+  video: 'off',
+  ...(channel ? { channel } : {}),
 };
 
 export default defineConfig({
   testDir: './e2e',
-  timeout: 60000,
+  timeout: 90000,
   expect: { timeout: 15000 },
   fullyParallel: false,
   workers: 1,
   retries: 0,
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
-  use: {
-    baseURL: `http://127.0.0.1:${PORT}`,
-    trace: 'retain-on-failure',
-    video: 'off',
-  },
   projects: [
     {
       name: 'chromium',
+      testMatch: /admin-smoke\.spec\.mjs/,
       use: {
         ...devices['Desktop Chrome'],
-        ...(channel ? { channel } : {}),
+        ...baseBrowserUse,
+        baseURL: `http://127.0.0.1:${DESKTOP_PORT}`,
+      },
+    },
+    {
+      name: 'mobile-chromium',
+      testMatch: /admin-mobile\.spec\.mjs/,
+      use: {
+        ...devices['Pixel 7'],
+        ...baseBrowserUse,
+        baseURL: `http://127.0.0.1:${MOBILE_PORT}`,
       },
     },
   ],
   webServer: [
-    {
-      command: 'node e2e/fake-telegram-server.mjs',
-      url: `http://127.0.0.1:${TG_PORT}/health`,
-      reuseExistingServer: !process.env.CI,
-      timeout: 30000,
-      env: { E2E_TG_PORT: String(TG_PORT) },
-    },
-    {
-      command: `npx next start -p ${PORT}`,
-      url: `http://127.0.0.1:${PORT}/api/webhook`,
-      reuseExistingServer: !process.env.CI,
-      timeout: 120000,
-      env: serverEnv,
-    },
+    tgServer(TG_DESKTOP_PORT),
+    nextServer(DESKTOP_PORT, TG_DESKTOP_PORT),
+    tgServer(TG_MOBILE_PORT),
+    nextServer(MOBILE_PORT, TG_MOBILE_PORT),
   ],
 });

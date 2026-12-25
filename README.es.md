@@ -166,8 +166,10 @@ scripts/
   check-contracts.mjs         comprobación tras el build: códigos de error en diccionarios + ausencia de claves servidor bot.*/api.* en .next/static (npm run check:contracts)
   check-scope.cjs             comprobación estática de imports/variables (npm run lint)
 tests/                        autotests node --test (npm test; componentes JSX mediante tests/jsx-loader.mjs; tests interactivos de UI divididos en tests/ui-interactive-{admin,admin-hooks,ads,setup,i18n,webhook}.test.mjs; tests de errores de rutas en tests/api-route-errors*.test.mjs)
-e2e/                          smoke test de Playwright de la administración (asistente -> login -> guardar ajustes -> webhook; API falsa de Telegram)
-playwright.config.mjs         configuración de Playwright: inicia API falsa de Telegram + next start con entorno limpio (npm run test:e2e)
+e2e/                          smoke tests de Playwright (escritorio + móvil): asistente/código incorrecto, login/contraseña incorrecta, persistencia EN/RU/ES, guardar ajustes, error de webhook y reintento; API falsa de Telegram
+e2e/fake-telegram-server.mjs  API falsa de Telegram Bot controlable (errores, /state, /reset)
+playwright.config.mjs         configuración de Playwright: proyectos escritorio + Pixel 7 móvil, cada uno con su propio next start limpio + API falsa de Telegram (npm run test:e2e)
+tsconfig.json, types/         tsc --noEmit (tipos JSDoc/checkJs estrictos para apiError, AppError, API_ERROR_CODES; npm run typecheck)
 ```
 
 ## Inicio rápido: GitHub → Vercel
@@ -642,9 +644,9 @@ ALLOW_REDIS_CAS_FALLBACK=1
 Contrato de errores de la API: [`docs/api-errors.es.md`](docs/api-errors.es.md) — formato de respuesta `{ ok: false, code, error }`, reglas de localización, respuestas de servicio no localizables y catálogo completo en `lib/error-codes.js`. CI lo comprueba con `npm run check:contracts` tras el build.
 
 Comprobación de build: `npm run build`.
-Comprobación de código y pruebas: `npm run lint`, `npm test`, `npm run test:coverage`, `npm run test:coverage:components` (los autotests están en `tests/` y se ejecutan
+Comprobación de código y pruebas: `npm run lint`, `npm run typecheck`, `npm test`, `npm run test:coverage`, `npm run test:coverage:components` (los autotests están en `tests/` y se ejecutan
 con `node --test` integrado + JSX-loader; informe general — umbrales 80/80/80, componentes — 80/80/80; CI — `.github/workflows/ci.yml`).
-E2E smoke: `npm run test:e2e` (Playwright; requiere `npm run build` previo; en local sin Chromium instalado usa `PLAYWRIGHT_CHANNEL=chrome`; en CI Chromium se instala automáticamente). Comprobación de contratos/bundle: `npm run check:contracts` (después del build).
+E2E smoke: `npm run test:e2e` (Playwright, proyectos escritorio + Pixel 7 móvil; requiere `npm run build` previo; en local sin Chromium instalado usa `PLAYWRIGHT_CHANNEL=chrome`; en CI Chromium se instala automáticamente). Comprobación de contratos/bundle: `npm run check:contracts` (después del build).
 
 ## Diagnóstico de publicidad y captchas
 

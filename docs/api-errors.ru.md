@@ -128,4 +128,6 @@
 | `api.cron.readFailed` | Не удалось прочитать статус cron. |
 | `api.cron.runFailed` | Ошибка выполнения cron. Проверьте логи. |
 
+- `POST /api/admin/system/webhook` нормализует ошибку Telegram API в `api.webhook.apiError` (`params.desc` санитизирован, без токена/URL) и возвращает её и в верхнеуровневом `error`, и в `webhookResult`.
+
 Source of truth: `lib/error-codes.js`. Coverage guards: `tests/error-codes.test.mjs` and `npm run check:contracts`.

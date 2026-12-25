@@ -128,4 +128,6 @@ Ad validation uses one stable code and an `errors` array of individual codes, wh
 | `api.cron.readFailed` | Could not read cron status. |
 | `api.cron.runFailed` | Cron job failed. Check the logs. |
 
+- `POST /api/admin/system/webhook` normalizes a Telegram API failure into `api.webhook.apiError` (`params.desc` sanitized, no token/URL) and returns it both in the top-level `error` and in `webhookResult`.
+
 Source of truth: `lib/error-codes.js`. Coverage guards: `tests/error-codes.test.mjs` and `npm run check:contracts`.

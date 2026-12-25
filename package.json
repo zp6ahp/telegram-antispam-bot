@@ -21,7 +21,8 @@
     "test:coverage": "ASB_DEFAULT_LOCALE=ru node --experimental-loader ./tests/jsx-loader.mjs --experimental-test-coverage --test-coverage-lines=80 --test-coverage-branches=80 --test-coverage-functions=80 --test tests/",
     "test:coverage:components": "ASB_DEFAULT_LOCALE=ru node --experimental-loader ./tests/jsx-loader.mjs --experimental-test-coverage --test-coverage-include='components/**' --test-coverage-lines=80 --test-coverage-branches=80 --test-coverage-functions=80 --test tests/",
     "test:e2e": "playwright test",
-    "lint": "node scripts/check-scope.cjs"
+    "lint": "node scripts/check-scope.cjs",
+    "typecheck": "tsc --noEmit"
   },
   "dependencies": {
     "grammy": "^1.48.0",
@@ -32,6 +33,9 @@
   "devDependencies": {
     "@playwright/test": "^1.66.1",
     "@testing-library/react": "^16.3.3",
-    "jsdom": "^31.3.0"
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.4",
+    "jsdom": "^31.3.0",
+    "typescript": "^7.1.2"
   }
 }

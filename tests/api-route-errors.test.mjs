@@ -454,9 +454,10 @@ test('route errors: POST /api/admin/system/webhook localizes AppError codes in e
           const body = await res.json();
           check(
             'webhook route: Telegram error sanitized and localized response shape',
-            res.status === 400 && body.ok === false &&
+            res.status === 400 && body.ok === false && body.code === 'api.webhook.apiError' &&
               !String(body.error).includes('123:test') && !/api\.telegram\.org/.test(String(body.error)) &&
-              body.webhookResult?.ok === false && body.webhookResult?.message === body.error,
+              body.webhookResult?.ok === false && body.webhookResult?.code === 'api.webhook.apiError' &&
+              body.webhookResult?.message === body.error,
             JSON.stringify(body).slice(0, 300)
           );
         });

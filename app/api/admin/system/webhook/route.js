@@ -21,9 +21,13 @@ export async function POST(req) {
     const r = await applyWebhook();
     webhookResult = { ok: true, webhookUrl: r.webhookUrl, webhook: r.webhook };
   } catch (err) {
-    webhookResult = err?.code
-      ? { ok: false, code: err.code, params: err.params, message: localizeError(locale, err) }
-      : { ok: false, message: sanitizeTelegramError(err, config?.botToken) };
+    if (err?.code) {
+      webhookResult = { ok: false, code: err.code, params: err.params, message: localizeError(locale, err) };
+    } else {
+      const desc = sanitizeTelegramError(err, config?.botToken);
+      const codeErr = { code: 'api.webhook.apiError', params: { desc } };
+      webhookResult = { ok: false, ...codeErr, message: localizeError(locale, codeErr) };
+    }
   }
   const webhook = localizeWebhookStatus(await getWebhookStatus(), locale);
   const freshConfig = await getConfig();
@@ -32,11 +36,5 @@ export async function POST(req) {
   if (webhookResult.ok) {
     return NextResponse.json({ ok: true, webhookResult, system }, { headers: NO_STORE });
   }
-  if (webhookResult.code) {
-    return apiError(locale, webhookResult.code, webhookResult.params, 400, { webhookResult, system });
-  }
-  return NextResponse.json(
-    { ok: false, error: webhookResult.message, webhookResult, system },
-    { status: 400, headers: NO_STORE }
-  );
+  return apiError(locale, webhookResult.code, webhookResult.params, 400, { webhookResult, system });
 }

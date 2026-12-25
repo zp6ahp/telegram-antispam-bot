@@ -164,8 +164,10 @@ scripts/
   check-contracts.mjs         проверка после сборки: коды ошибок в словарях + отсутствие серверных bot.*/api.* в .next/static (npm run check:contracts)
   check-scope.cjs             статическая проверка импортов/переменных (npm run lint)
 tests/                        автотесты node --test (npm test; JSX-компоненты через tests/jsx-loader.mjs; интерактивные UI-тесты разбиты на tests/ui-interactive-{admin,admin-hooks,ads,setup,i18n,webhook}.test.mjs; route-тесты ошибок — tests/api-route-errors*.test.mjs)
-e2e/                          Playwright smoke-тест админки (мастер → вход → сохранение настроек → вебхук; фейковый Telegram API)
-playwright.config.mjs         конфиг Playwright: запускает фейковый Telegram API + next start с чистым окружением (npm run test:e2e)
+e2e/                          Playwright smoke-тесты (desktop + mobile): мастер/неверный код, вход/неверный пароль, сохранение EN/RU/ES, настройки, ошибка вебхука и повтор; фейковый Telegram API
+e2e/fake-telegram-server.mjs  управляемый фейковый Telegram Bot API (ошибки, /state, /reset)
+playwright.config.mjs         конфиг Playwright: проекты desktop + Pixel 7 mobile, у каждого свой чистый next start + фейковый Telegram API (npm run test:e2e)
+tsconfig.json, types/         tsc --noEmit (строгие JSDoc/checkJs-типы для apiError, AppError, API_ERROR_CODES; npm run typecheck)
 ```
 
 ## Быстрый старт: GitHub → Vercel
@@ -638,9 +640,9 @@ ALLOW_REDIS_CAS_FALLBACK=1
 Контракт ошибок API: [`docs/api-errors.ru.md`](docs/api-errors.ru.md) — формат ответа `{ ok: false, code, error }`, правила локализации, нелокализуемые служебные ответы и полный каталог из `lib/error-codes.js`. В CI проверяется через `npm run check:contracts` после сборки.
 
 Проверка сборки: `npm run build`.
-Проверка кода и тесты: `npm run lint`, `npm test`, `npm run test:coverage`, `npm run test:coverage:components` (автотесты лежат в `tests/` и запускаются
+Проверка кода и тесты: `npm run lint`, `npm run typecheck`, `npm test`, `npm run test:coverage`, `npm run test:coverage:components` (автотесты лежат в `tests/` и запускаются
 через встроенный `node --test` + JSX-loader; общий отчёт — пороги 80/80/80, компоненты — 80/80/80; CI — `.github/workflows/ci.yml`).
-E2E smoke: `npm run test:e2e` (Playwright; нужен предварительный `npm run build`; локально без установленного Chromium — `PLAYWRIGHT_CHANNEL=chrome`; в CI Chromium ставится автоматически). Проверка контрактов/бандла: `npm run check:contracts` (после сборки).
+E2E smoke: `npm run test:e2e` (Playwright, проекты desktop + Pixel 7 mobile; нужен предварительный `npm run build`; локально без установленного Chromium — `PLAYWRIGHT_CHANNEL=chrome`; в CI Chromium ставится автоматически). Проверка контрактов/бандла: `npm run check:contracts` (после сборки).
 
 ## Диагностика рекламы и капч
 

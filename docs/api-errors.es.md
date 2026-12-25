@@ -128,4 +128,6 @@ La validación de publicaciones usa un código estable y un array `errors` con c
 | `api.cron.readFailed` | No se pudo leer el estado del cron. |
 | `api.cron.runFailed` | El cron falló. Revisa los registros. |
 
+- `POST /api/admin/system/webhook` normaliza un fallo de la API de Telegram como `api.webhook.apiError` (`params.desc` saneado, sin token/URL) y lo devuelve tanto en `error` como en `webhookResult`.
+
 Source of truth: `lib/error-codes.js`. Coverage guards: `tests/error-codes.test.mjs` and `npm run check:contracts`.

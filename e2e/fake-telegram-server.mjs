@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /**
- * Минимальный фейковый Telegram Bot API для E2E smoke-теста админки.
- * Слушает только 127.0.0.1; состояние доступно через GET /state, сброс — POST /reset.
+ * Минимальный фейковый Telegram Bot API для E2E smoke-тестов админки.
+ * Слушает только 127.0.0.1; состояние доступно через GET /state,
+ * сброс — POST /reset, управление ошибками — POST /control.
  */
 import http from 'node:http';
 
@@ -12,10 +13,13 @@ const emptyState = () => ({
   secretToken: '',
   dropPendingUpdates: false,
   setWebhookCalls: 0,
+  failedSetWebhookCalls: 0,
   deleteWebhookCalls: 0,
   getWebhookInfoCalls: 0,
   getMeCalls: 0,
   commands: [],
+  failSetWebhook: false,
+  failDescription: 'Bad Request: E2E_WEBHOOK_FAILED',
 });
 let state = emptyState();
 
@@ -57,6 +61,14 @@ const server = http.createServer(async (req, res) => {
     state = emptyState();
     return sendJson(res, 200, { ok: true });
   }
+  if (req.method === 'POST' && url.pathname === '/control') {
+    const body = await readBody(req);
+    if (typeof body.failSetWebhook === 'boolean') state.failSetWebhook = body.failSetWebhook;
+    if (typeof body.failDescription === 'string' && body.failDescription.trim()) {
+      state.failDescription = body.failDescription.trim();
+    }
+    return sendJson(res, 200, state);
+  }
 
   const match = url.pathname.match(/^\/bot[^/]+\/([A-Za-z][A-Za-z0-9_]*)$/);
   if (!match) return sendJson(res, 404, { ok: false, description: 'Not Found' });
@@ -74,6 +86,14 @@ const server = http.createServer(async (req, res) => {
 
   if (method === 'setWebhook') {
     state.setWebhookCalls++;
+    if (state.failSetWebhook) {
+      state.failedSetWebhookCalls++;
+      return sendJson(res, 400, {
+        ok: false,
+        error_code: 400,
+        description: state.failDescription,
+      });
+    }
     state.webhookUrl = String(body.url || '');
     state.secretToken = String(body.secret_token || '');
     state.dropPendingUpdates = Boolean(body.drop_pending_updates);
