@@ -4,6 +4,7 @@ import { getChatAdminStatus } from '../../telegram.ts';
 import { t } from '../../i18n/index.ts';
 import { resolveCtxLocale, ctxLocale, settingsLocale } from './locale.ts';
 import { errorMessage } from '../../errors.ts';
+import { scheduleBotMessageCleanup } from '../../bot-cleanup.ts';
 import { logger } from '../../logger.ts';
 export function moderatorName(user: AsbTelegramUser | null | undefined): string {
   const name = fullName(user);
@@ -16,12 +17,20 @@ export async function replyHtml(
   extra: Record<string, unknown> = {}
 ): Promise<unknown> {
   try {
-    return await ctx.api.sendMessage(ctx.chat.id, html, {
+    const sent = await ctx.api.sendMessage(ctx.chat.id, html, {
       parse_mode: 'HTML',
       link_preview_options: { is_disabled: true },
       reply_parameters: { message_id: ctx.msg.message_id, allow_sending_without_reply: true },
       ...extra,
     });
+    if ((ctx.chat.type === 'group' || ctx.chat.type === 'supergroup') && sent?.message_id) {
+      await scheduleBotMessageCleanup({
+        chatId: ctx.chat.id,
+        messageId: sent.message_id,
+        source: 'general',
+      });
+    }
+    return sent;
   } catch (error) {
     logger.warn('[reply]', errorMessage(error));
     return null;

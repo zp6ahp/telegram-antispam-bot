@@ -4,6 +4,8 @@ import type { AsbBotRegistrar, AsbTelegramChat } from '@/types/domain.ts';
 import { getConfig } from './runtime-config.ts';
 import { cleanupExpiredCaptchasIfNeeded } from './captcha/lazy-cleanup.ts';
 import { errorMessage } from './errors.ts';
+import { processDeletions } from './cleanup-queue.ts';
+import { getApi } from './telegram.ts';
 import { registerCommands } from './bot/commands.ts';
 import { registerEvents } from './bot/events.ts';
 import { logger } from './logger.ts';
@@ -45,8 +47,24 @@ export async function getBot(): Promise<Bot> {
 }
 
 /** Точка входа для вебхука Telegram. */
+let lastDeletionSweepAt = 0;
+const DELETION_SWEEP_INTERVAL_MS = 10000;
+
+async function sweepDueDeletions(): Promise<void> {
+  const now = Date.now();
+  if (now - lastDeletionSweepAt < DELETION_SWEEP_INTERVAL_MS) return;
+  lastDeletionSweepAt = now;
+  try {
+    const api = await getApi();
+    await processDeletions(api, now, { waitMs: 0 });
+  } catch {
+    // Нет токена/Redis или очередь уже обрабатывает cron — повторим позже.
+  }
+}
+
 export async function handleUpdate(update: Update): Promise<void> {
   const bot = await getBot();
+  await sweepDueDeletions();
 
   // Ленивая очистка просроченных капч при любом обновлении в чате
   const chat =

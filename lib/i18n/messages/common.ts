@@ -72,6 +72,8 @@ export default {
   'warnAction.kick': { en: 'Kick from chat', ru: 'Исключить из чата', es: 'Expulsar del chat' },
   'warnAction.ban': { en: 'Ban', ru: 'Забанить', es: 'Banear' },
 
+  'botCleanupScope.join': { en: 'Only on join (welcome message)', ru: 'Только при вступлении (приветствие)', es: 'Solo al entrar (mensaje de bienvenida)' },
+  'botCleanupScope.all': { en: 'All bot service messages', ru: 'Все служебные сообщения бота', es: 'Todos los mensajes de servicio del bot' },
   'captchaMode.button': { en: 'Button "I\'m not a robot"', ru: 'Кнопка «Я не робот»', es: 'Botón «No soy un robot»' },
   'captchaMode.emoji': { en: 'Tap the right emoji', ru: 'Нажать на нужный эмодзи', es: 'Pulsar el emoji correcto' },
   'captchaFail.kick': { en: 'Kick from chat', ru: 'Исключить из чата', es: 'Expulsar del chat' },

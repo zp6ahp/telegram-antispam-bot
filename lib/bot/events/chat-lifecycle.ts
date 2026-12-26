@@ -7,6 +7,7 @@ import { settingsLocale } from '../helpers/locale.ts';
 import { t, DEFAULT_LOCALE} from '../../i18n/index.ts';
 import { errorMessage } from '../../errors.ts';
 import { logger } from '../../logger.ts';
+import { scheduleBotMessageCleanup } from '../../bot-cleanup.ts';
 export function registerChatLifecycleEvents(bot: AsbBotRegistrar): void {
   bot.on('my_chat_member', async (ctx) => {
     const upd = ctx.myChatMember;
@@ -40,7 +41,10 @@ export function registerChatLifecycleEvents(bot: AsbBotRegistrar): void {
         const text = t(locale, 'bot.lifecycle.welcome', {
           chat: escapeHtml((chat.title || '').slice(0, 100)),
         });
-        await sendHtml(ctx.api, chat.id, text);
+        const sent = await sendHtml(ctx.api, chat.id, text);
+        if (sent?.message_id) {
+          await scheduleBotMessageCleanup({ chatId: chat.id, messageId: sent.message_id, source: 'join' });
+        }
       } else if (newStatus === 'administrator' && oldStatus === 'member') {
         let locale = (DEFAULT_LOCALE as string);
         try {
@@ -48,7 +52,10 @@ export function registerChatLifecycleEvents(bot: AsbBotRegistrar): void {
         } catch {
           locale = DEFAULT_LOCALE;
         }
-        await sendHtml(ctx.api, chat.id, t(locale, 'bot.lifecycle.adminGranted'));
+        const sent = await sendHtml(ctx.api, chat.id, t(locale, 'bot.lifecycle.adminGranted'));
+        if (sent?.message_id) {
+          await scheduleBotMessageCleanup({ chatId: chat.id, messageId: sent.message_id, source: 'general' });
+        }
       }
     }
   });

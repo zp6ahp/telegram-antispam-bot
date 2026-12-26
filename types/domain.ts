@@ -19,6 +19,7 @@ export type AsbCaptchaSettings = AsbSettings['captcha'];
 export type AsbWelcomeSettings = AsbSettings['welcome'];
 export type AsbWarningsSettings = AsbSettings['warnings'];
 export type AsbRulesSettings = AsbSettings['rules'];
+export type AsbBotCleanupSettings = AsbSettings['botCleanup'];
 
 // ---------- Telegram ----------
 

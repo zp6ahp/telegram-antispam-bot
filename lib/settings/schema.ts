@@ -6,6 +6,7 @@ import {
   FILTER_ACTIONS,
   LANGUAGES,
   SPAMDB_ACTIONS,
+  BOT_CLEANUP_SCOPES,
   WARN_ACTIONS,
   type FilterAction,
   type Locale,
@@ -116,6 +117,12 @@ const DEFAULT_CAPTCHA = {
   failAction: 'kick' as const,
 };
 
+const DEFAULT_BOT_CLEANUP = {
+  enabled: false,
+  minutes: 60,
+  scope: 'join' as const,
+};
+
 const DEFAULT_WARNINGS = {
   max: 3,
   action: 'mute' as const,
@@ -143,6 +150,7 @@ function normalizeInput(raw: unknown): Record<string, unknown> {
   out.spamDb = { ...DEFAULT_SPAMDB, ...toSection(src.spamDb) };
   out.sandbox = { ...DEFAULT_SANDBOX, ...toSection(src.sandbox) };
   out.captcha = { ...DEFAULT_CAPTCHA, ...toSection(src.captcha) };
+  out.botCleanup = { ...DEFAULT_BOT_CLEANUP, ...toSection(src.botCleanup) };
   out.welcome = { enabled: true, text: undefined, ...toSection(src.welcome) };
   out.warnings = { ...DEFAULT_WARNINGS, ...toSection(src.warnings) };
   out.rules = { text: undefined, ...toSection(src.rules) };
@@ -310,6 +318,12 @@ export function createSettingsSchema(locale: string) {
       welcome: v.object({
         enabled: boolField(true),
         text: strField(defaultWelcomeText, 1000),
+      }),
+
+      botCleanup: v.object({
+        enabled: boolField(DEFAULT_BOT_CLEANUP.enabled),
+        minutes: intField(1, 10080, DEFAULT_BOT_CLEANUP.minutes),
+        scope: pickField(BOT_CLEANUP_SCOPES, DEFAULT_BOT_CLEANUP.scope),
       }),
 
       warnings: v.object({

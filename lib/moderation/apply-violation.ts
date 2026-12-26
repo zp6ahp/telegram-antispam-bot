@@ -10,6 +10,7 @@ import { warnUser, buildWarnNotice } from './warnings.ts';
 import { logEvent } from './event-log.ts';
 import { resolveViolationAction, buildPunishmentNotice } from './violation-notice.ts';
 import { logger } from '../logger.ts';
+import { scheduleBotMessageCleanup } from '../bot-cleanup.ts';
 
 export interface ApplyViolationInput {
   api: AsbTelegramApi;
@@ -112,7 +113,10 @@ export async function applyViolation({
 
   if (notice) {
     try {
-      await sendNotice(api, chatId, notice, settings);
+      const sent = await sendNotice(api, chatId, notice, settings);
+      if (sent?.message_id) {
+        await scheduleBotMessageCleanup({ chatId, messageId: sent.message_id, settings, source: 'general' });
+      }
     } catch (err) {
       const e = err as { message?: string } | null | undefined;
       logger.warn('[moderation] notice failed:', e?.message || err);

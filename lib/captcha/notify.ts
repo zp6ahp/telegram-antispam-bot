@@ -6,6 +6,7 @@ import { escapeHtml, mention, truncate } from '../format.ts';
 import { settingsLocale } from '../bot/helpers/locale.ts';
 import { t } from '../i18n/index.ts';
 import { logger } from '../logger.ts';
+import { scheduleBotMessageCleanup } from '../bot-cleanup.ts';
 
 /** Уведомляет администраторов чата о невозможности применить действие капчи. */
 export async function notifyGivingUp({
@@ -81,6 +82,14 @@ export async function notifyGivingUp({
         })
       );
       if (!res.ok) logger.warn('[captcha] admin notification failed:', chatId, res.error);
+      else if (res.result?.message_id) {
+        await scheduleBotMessageCleanup({
+          chatId,
+          messageId: res.result.message_id,
+          settings: freshSettings,
+          source: 'general',
+        });
+      }
     } catch (notifyError) {
       const e = notifyError as { message?: string } | null | undefined;
       logger.warn('[captcha] admin notification failed:', chatId, e?.message || notifyError);

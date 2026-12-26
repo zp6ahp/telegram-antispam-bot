@@ -5,6 +5,7 @@ export {
   CAPTCHA_MODES,
   CAPTCHA_FAIL_ACTIONS,
   SPAMDB_ACTIONS,
+  BOT_CLEANUP_SCOPES,
 } from './options.ts';
 export { DEFAULT_SETTINGS } from './schema.ts';
 

@@ -16,6 +16,7 @@ const SECTION_KEYS = [
   'sandbox',
   'captcha',
   'welcome',
+  'botCleanup',
   'warnings',
   'rules',
 ] as const;

@@ -16,6 +16,30 @@ export default {
   'settings.captcha.timeout.label': { en: 'Time to complete', ru: 'Время на прохождение', es: 'Tiempo para completarlo' },
   'settings.captcha.timeout.hint': { en: 'From 35 seconds to 1 hour', ru: 'От 35 секунд до 1 часа', es: 'De 35 segundos a 1 hora' },
   'settings.captcha.failAction.label': { en: 'If captcha is not passed', ru: 'Если капча не пройдена', es: 'Si no se supera el captcha' },
+  'settings.botCleanup.title': { en: '🧹 Cleaning up bot messages', ru: '🧹 Чистка сообщений бота', es: '🧹 Limpieza de mensajes del bot' },
+  'settings.botCleanup.subtitle': {
+    en: 'Messages sent by the bot in a group chat are visible to all members. Here you can schedule their automatic deletion after a chosen time. The captcha message is already deleted after passing or timing out; ads have their own auto-delete setting; private chats and the log channel are not affected.',
+    ru: 'Сообщения, которые бот пишет в группе, видны всем участникам. Здесь можно настроить их автоматическое удаление через выбранное время. Сообщение капчи и так удаляется после прохождения или истечения; у рекламных постов своя настройка автоудаления; личные чаты и канал логов не затрагиваются.',
+    es: 'Los mensajes que el bot envía en un grupo son visibles para todos los miembros. Aquí puedes programar su eliminación automática tras el tiempo elegido. El mensaje del captcha ya se elimina tras superarlo o caducar; las publicaciones tienen su propio borrado; los chats privados y el canal de registros no se ven afectados.',
+  },
+  'settings.botCleanup.enabled': { en: 'Clean up bot messages', ru: 'Чистить сообщения бота', es: 'Limpiar mensajes del bot' },
+  'settings.botCleanup.enabled.hint': {
+    en: 'Deletion runs on the next message/update or via cron, so the actual delay may be a bit longer than specified',
+    ru: 'Удаление срабатывает при следующем сообщении/обновлении или по cron, поэтому фактическая задержка может быть немного больше указанной',
+    es: 'La eliminación se ejecuta en el siguiente mensaje/actualización o por cron, por lo que el retraso real puede ser algo mayor',
+  },
+  'settings.botCleanup.scope.label': { en: 'Which messages to clean', ru: 'Какие сообщения чистить', es: 'Qué mensajes limpiar' },
+  'settings.botCleanup.scope.hint': {
+    en: 'On join — only the welcome message when a new member joins or the bot is added to the chat. All — also warnings, punishment notices and replies to bot commands',
+    ru: 'При вступлении — только приветствие нового участника и приветствие при добавлении бота в чат. Все — также предупреждения, уведомления о наказаниях и ответы на команды бота',
+    es: 'Al entrar — solo el mensaje de bienvenida al unirse un nuevo miembro o al añadir el bot al chat. Todos — también avisos, notificaciones de castigo y respuestas a comandos del bot',
+  },
+  'settings.botCleanup.minutes.label': { en: 'Delete after, minutes', ru: 'Чистить через, минут', es: 'Eliminar tras, minutos' },
+  'settings.botCleanup.minutes.hint': {
+    en: 'From 1 minute to 7 days (10080 minutes)',
+    ru: 'От 1 минуты до 7 суток (10080 минут)',
+    es: 'De 1 minuto a 7 días (10080 minutos)',
+  },
   'settings.spamDb.title': { en: '🗃️ External spam databases (CAS and LOLS)', ru: '🗃️ Внешние базы спамеров (CAS и LOLS)', es: '🗃️ Bases externas de spam (CAS y LOLS)' },
   'settings.spamDb.subtitle': {
     en: 'Checks user_id against global databases on join and in the newbie sandbox. Requests run in parallel with a ~1.8 s timeout, errors do not break the bot (fail-open), and the result is cached in Redis.',

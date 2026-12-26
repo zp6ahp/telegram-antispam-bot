@@ -5,6 +5,7 @@ import { escapeHtml, mention } from './format.ts';
 import { settingsLocale } from './bot/helpers/locale.ts';
 import { t } from './i18n/index.ts';
 import { logger } from './logger.ts';
+import { scheduleBotMessageCleanup } from './bot-cleanup.ts';
 
 /** Отправляет приветствие нового участника. */
 export async function sendWelcome({
@@ -60,6 +61,17 @@ export async function sendWelcome({
   }
 
   const res = await tg(() => api.sendMessage(chatId, text, options));
-  if (!res.ok) logger.warn('[welcome]', chatId, res.error);
-  return res.ok ? res.result : null;
+  if (!res.ok) {
+    logger.warn('[welcome]', chatId, res.error);
+    return null;
+  }
+  if (res.result?.message_id) {
+    await scheduleBotMessageCleanup({
+      chatId,
+      messageId: res.result.message_id,
+      settings,
+      source: 'join',
+    });
+  }
+  return res.result;
 }
