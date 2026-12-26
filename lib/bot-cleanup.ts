@@ -1,10 +1,18 @@
 import type { AsbChatId, AsbSettings } from '@/types/domain.ts';
-import { queueDeletion } from './cleanup-queue.ts';
+import { createDeletionQueue, BOT_DELETIONS_KEY, BOT_DELETIONS_LOCK_KEY } from './deletion-queue.ts';
 import { getSettings } from './settings-store.ts';
 import { errorMessage } from './errors.ts';
 import { logger } from './logger.ts';
 
 export type BotCleanupSource = 'join' | 'general';
+
+const botDeletionQueue = createDeletionQueue({
+  key: BOT_DELETIONS_KEY,
+  lockKey: BOT_DELETIONS_LOCK_KEY,
+});
+
+export const processBotMessageDeletions = botDeletionQueue.process;
+export { BOT_DELETIONS_KEY };
 
 /** Задержка автоудаления сообщения бота в мс (0 — чистка выключена/не применима). */
 export function botCleanupDelayMs(
@@ -50,7 +58,7 @@ export async function scheduleBotMessageCleanup({
   const delayMs = botCleanupDelayMs(resolved, source);
   if (!delayMs) return false;
   try {
-    await queueDeletion(chatId, msgId, now + delayMs);
+    await botDeletionQueue.enqueue(chatId, msgId, now + delayMs);
     return true;
   } catch (error) {
     logger.warn('[cleanup] schedule failed:', chatId, msgId, errorMessage(error));

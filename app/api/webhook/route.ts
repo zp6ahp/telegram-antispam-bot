@@ -7,6 +7,7 @@ import { NO_STORE, readJsonBody } from '../../../lib/http.ts';
 import { errorMessage } from '../../../lib/errors.ts';
 import type { AsbRuntimeConfig } from '@/types/domain.ts';
 import { logger } from '../../../lib/logger.ts';
+import { reportWebhookError } from '../../../lib/observability.ts';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -49,6 +50,7 @@ export async function POST(request: Request) {
     incMetric('webhook.errors');
     const durationMs = Math.round(stopTimer() * 100) / 100;
     logger.error('[webhook] error', { error: errorMessage(error), durationMs });
+    await reportWebhookError(error);
   }
   return Response.json({ ok: true }, { headers: NO_STORE });
 }

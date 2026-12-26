@@ -1,5 +1,6 @@
 import { setJSON, setAdd, setRemove, kvDel, kvRename } from '../store.ts';
 import { ADS_CHATS_KEY, AD_DELETIONS_KEY } from '../ads/keys.ts';
+import { BOT_DELETIONS_KEY } from '../deletion-queue.ts';
 import type { MigrationReport, MigrationRollbackError } from './migration-marker.ts';
 import type { MigrationSnapshot } from './migration-snapshot.ts';
 import { errorMessage } from '../errors.ts';
@@ -115,6 +116,15 @@ export async function rollbackMigration(
     await run('kvDel', AD_DELETIONS_KEY, () => ops.kvDel(AD_DELETIONS_KEY));
   } else {
     await run('setJSON', AD_DELETIONS_KEY, () => ops.setJSON(AD_DELETIONS_KEY, adDeletions));
+  }
+
+  if (oldRecord.botDeletions !== undefined) {
+    const botDeletions = oldRecord.botDeletions;
+    if (botDeletions === null) {
+      await run('kvDel', BOT_DELETIONS_KEY, () => ops.kvDel(BOT_DELETIONS_KEY));
+    } else {
+      await run('setJSON', BOT_DELETIONS_KEY, () => ops.setJSON(BOT_DELETIONS_KEY, botDeletions));
+    }
   }
 
   return { ok: errors.length === 0, errors };

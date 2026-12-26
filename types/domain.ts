@@ -208,6 +208,7 @@ export interface AsbCronHeartbeat {
   locked: boolean;
   error: string;
   runs: number;
+  legacyAuth?: boolean;
 }
 
 // ---------- Chat data ----------

@@ -3,6 +3,7 @@ import { getSession, getRequestSecret, checkSharedSecret } from './auth.ts';
 import { resolveRequestLocale } from './i18n/index.ts';
 import { apiError } from './api-response.ts';
 import { logger } from './logger.ts';
+import { incMetric } from './metrics.ts';
 
 export { NO_STORE } from './http.ts';
 
@@ -44,7 +45,7 @@ export async function requireGlobalAdmin(
 export async function requireSharedSecret(
   req: Request,
   { allowLegacyQuery = false }: { allowLegacyQuery?: boolean } = {}
-): Promise<{ error?: Response }> {
+): Promise<{ error?: Response; legacy?: boolean }> {
   let secret = getRequestSecret(req);
   let legacyQuery = false;
   if (!secret && allowLegacyQuery && process.env.CRON_LEGACY_QUERY !== '0') {
@@ -58,10 +59,11 @@ export async function requireSharedSecret(
   if (!(await checkSharedSecret(secret))) {
     return { error: apiError(resolveRequestLocale(req), 'api.forbidden', undefined, 403) };
   }
+  incMetric(legacyQuery ? 'cron.auth.legacy' : 'cron.auth.header');
   if (legacyQuery) {
     logger.warn('[cron] deprecated ?secret= query auth used; migrate to POST + Authorization: Bearer / X-Cron-Secret header');
   }
-  return {};
+  return { legacy: legacyQuery };
 }
 
 export function parseChatId(value: unknown): string | null {

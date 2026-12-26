@@ -7,11 +7,12 @@ const { sanitizeSettings } = await import('../lib/settings/sanitize-settings.js'
 const { mergeSettings } = await import('../lib/settings/merge.js');
 const { saveSettings } = await import('../lib/settings-store.js');
 const { scheduleBotMessageCleanup, botCleanupDelayMs } = await import('../lib/bot-cleanup.js');
-const { queueDeletion, processDeletions } = await import('../lib/cleanup-queue.js');
+const { processBotMessageDeletions } = await import('../lib/bot-cleanup.js');
+const { BOT_DELETIONS_KEY } = await import('../lib/deletion-queue.js');
 const { sendWelcome } = await import('../lib/welcome.js');
 const { replyHtml } = await import('../lib/bot/helpers/replies.js');
 
-const QUEUE_KEY = 'ads:deletions';
+const QUEUE_KEY = BOT_DELETIONS_KEY;
 const cleanupSettings = (botCleanup) => sanitizeSettings({ botCleanup });
 
 test('botCleanup settings: defaults, validation, merge', () => {
@@ -113,8 +114,10 @@ test('welcome and replyHtml schedule cleanup for group chats', async () => {
 
 test('processDeletions: deletes due bot messages only when time comes', async () => {
   await store.kvDel(QUEUE_KEY);
-  await queueDeletion(-1020, 901, 5000);
-  await queueDeletion(-1021, 902, 9000);
+  const { createDeletionQueue, BOT_DELETIONS_LOCK_KEY } = await import('../lib/deletion-queue.js');
+  const q = createDeletionQueue({ key: BOT_DELETIONS_KEY, lockKey: BOT_DELETIONS_LOCK_KEY });
+  await q.enqueue(-1020, 901, 5000);
+  await q.enqueue(-1021, 902, 9000);
   const deleted = [];
   const api = {
     deleteMessage: async (chatId, messageId) => {
@@ -122,13 +125,59 @@ test('processDeletions: deletes due bot messages only when time comes', async ()
       return true;
     },
   };
-  const none = await processDeletions(api, 4000);
+  const none = await processBotMessageDeletions(api, 4000);
   check('processDeletions: nothing due yet', none === 0 && deleted.length === 0 && (await store.getJSON(QUEUE_KEY, [])).length === 2);
-  const first = await processDeletions(api, 6000);
+  const first = await processBotMessageDeletions(api, 6000);
   let queue = await store.getJSON(QUEUE_KEY, []);
   check('processDeletions: deletes due message and keeps future one', first === 1 && deleted.length === 1 && deleted[0][0] === -1020 && deleted[0][1] === 901 && queue.length === 1 && queue[0].messageId === 902);
-  const second = await processDeletions(api, 10000);
+  const second = await processBotMessageDeletions(api, 100000);
   queue = await store.getJSON(QUEUE_KEY, null);
   check('processDeletions: deletes remaining and clears queue', second === 1 && deleted.length === 2 && queue === null);
+  assertDone();
+});
+
+test('bot and ads deletion queues are independent; chat remove/migrate keep bot queue in sync', async () => {
+  const { adsDeletionQueue } = await import('../lib/ads/deletions.js');
+  const { queueDeletion } = await import('../lib/ads/deletions.js');
+  const { saveChatInfo } = await import('../lib/chatdata/info.js');
+  const { removeChat } = await import('../lib/chatdata/remove.js');
+  const { migrateChatData } = await import('../lib/chatdata/migrate.js');
+  const { BOT_DELETIONS_KEY } = await import('../lib/deletion-queue.js');
+  await store.kvDel('ads:deletions', BOT_DELETIONS_KEY);
+
+  await queueDeletion(-2001, 11, 5000);
+  await scheduleBotMessageCleanup({
+    chatId: -2001,
+    messageId: 22,
+    settings: cleanupSettings({ enabled: true, minutes: 1, scope: 'all' }),
+    source: 'join',
+    now: 0,
+  });
+  check('separate queues: ads kept in ads:deletions', (await store.getJSON('ads:deletions', [])).length === 1);
+  check('separate queues: bot entry stored in bot:deletions', (await store.getJSON(BOT_DELETIONS_KEY, [])).length === 1);
+
+  const deleteCalls = [];
+  const api = { deleteMessage: async (chatId, messageId) => { deleteCalls.push([chatId, messageId]); return true; } };
+  await processBotMessageDeletions(api, 100000);
+  check('separate queues: bot sweep leaves ads queue untouched', deleteCalls.length === 1 && deleteCalls[0][1] === 22 && (await store.getJSON('ads:deletions', [])).length === 1);
+  await adsDeletionQueue.process(api, 100000);
+  check('separate queues: ads sweep drains ads queue', deleteCalls.length === 2 && deleteCalls[1][1] === 11 && (await store.getJSON('ads:deletions', null)) === null);
+
+  // removeChat removes bot cleanup entries for that chat
+  const removeChatId = -2002;
+  await scheduleBotMessageCleanup({ chatId: removeChatId, messageId: 33, settings: cleanupSettings({ enabled: true, minutes: 5, scope: 'join' }), source: 'join', now: 0 });
+  await removeChat(removeChatId, { releaseCaptchaUsers: false });
+  check('removeChat: bot cleanup queue entry removed', (await store.getJSON(BOT_DELETIONS_KEY, [])).length === 0);
+
+  // migration moves bot cleanup entries to the new chat id
+  const oldId = -2003;
+  const newId = -2004;
+  await saveChatInfo({ id: oldId, title: 'Old', type: 'group' }, { active: true });
+  await scheduleBotMessageCleanup({ chatId: oldId, messageId: 44, settings: cleanupSettings({ enabled: true, minutes: 5, scope: 'join' }), source: 'join', now: 0 });
+  await migrateChatData(oldId, newId, { title: 'New', type: 'supergroup' });
+  const migratedQueue = await store.getJSON(BOT_DELETIONS_KEY, []);
+  check('migration: bot cleanup entry moved to new chat id', migratedQueue.length === 1 && migratedQueue[0].chatId === newId && migratedQueue[0].messageId === 44, JSON.stringify(migratedQueue));
+
+  await store.kvDel(BOT_DELETIONS_KEY, `chat:info:${newId}`, `chat:settings:${newId}`, 'ads:deletions');
   assertDone();
 });

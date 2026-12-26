@@ -4,6 +4,7 @@ import { getApi } from '../telegram.ts';
 import type { AsbProcessExpiredFn, AsbTelegramApi } from '@/types/domain.ts';
 import { errorMessage } from '../errors.ts';
 import { logger } from '../logger.ts';
+import { processBotMessageDeletions } from '../bot-cleanup.ts';
 
 /** Обрабатывает просроченные капчи по всем активным чатам с изоляцией ошибок. */
 export async function runCaptchaCron({
@@ -36,5 +37,18 @@ export async function runCaptchaCron({
       errors.push({ chatId: Number(id), error: errorMessage(chatError).slice(0, 200) });
     }
   }
-  return { ok: true, chats: ids.length, processed, details, ...(errors.length ? { errors } : {}) };
+  let botDeleted = 0;
+  try {
+    botDeleted = await processBotMessageDeletions(botApi, Date.now());
+  } catch (cleanupError) {
+    logger.warn('[cron] bot cleanup failed:', errorMessage(cleanupError));
+  }
+  return {
+    ok: true,
+    chats: ids.length,
+    processed,
+    details,
+    botDeleted,
+    ...(errors.length ? { errors } : {}),
+  };
 }

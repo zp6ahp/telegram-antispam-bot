@@ -11,6 +11,7 @@ import type {
 import { getJSON, getJSONMany, setMembers } from '../store.ts';
 import { getSettings } from '../settings-store.ts';
 import { ADS_CHATS_KEY, AD_DELETIONS_KEY } from '../ads/keys.ts';
+import { BOT_DELETIONS_KEY } from '../deletion-queue.ts';
 import { getChatInfo } from './info.ts';
 
 export interface MigrationMovedKey {
@@ -26,6 +27,7 @@ export interface MigrationSnapshotOld {
   captchas: Record<string, AsbCaptchaRecord> | null;
   ads: AsbAd[] | null;
   adDeletions: AsbAdDeletionEntry[] | null;
+  botDeletions?: AsbAdDeletionEntry[] | null;
 }
 
 export interface MigrationSnapshot {
@@ -62,6 +64,7 @@ export async function captureMigrationSnapshot({
       `captchas:${oldId}`,
       `ads:${oldId}`,
       AD_DELETIONS_KEY,
+      BOT_DELETIONS_KEY,
     ]),
   ]);
   const old: MigrationSnapshotOld = {
@@ -72,6 +75,7 @@ export async function captureMigrationSnapshot({
     captchas: (rows[2] as Record<string, AsbCaptchaRecord> | null) ?? null,
     ads: (rows[3] as AsbAd[] | null) ?? null,
     adDeletions: (rows[4] as AsbAdDeletionEntry[] | null) ?? null,
+    botDeletions: (rows[5] as AsbAdDeletionEntry[] | null) ?? null,
   };
   const entries = Object.entries(newKeys);
   const beforeValues = await Promise.all(entries.map(([, key]) => getJSON(key, null)));

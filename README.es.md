@@ -583,6 +583,10 @@ seguros para el notch. El service worker no cachea las respuestas de la API — 
 | `VERCEL_ENV` / `NODE_ENV` | ⬜ auto | Determinan el modo producción (incluido fail-closed rate-limit por defecto y cookie `Secure`) |
 | `SESSION_SECRET` | ⬜ | Puede usarse como material de clave (cifrado de secretos y firma de sesiones) |
 | `CRON_SECRET` | ⬜ | Sinónimo de `SETUP_SECRET` (compatible con Vercel Cron) |
+| `CRON_LEGACY_QUERY` | ⬜ | `0` — desactiva la autenticación legacy temporal de cron mediante `GET ?secret=` (tras pasar cron-job.org a `POST` + `Authorization: Bearer`) |
+| `OBSERVABILITY_WEBHOOK_URL` / `OBSERVABILITY_TOKEN` | ⬜ | Destino JSON externo para métricas y alertas (picos de errores de webhook, cron obsoleto/fallido) y su token Bearer; Vercel Log Drains también ingiere los logs JSON |
+| `ALERT_WEBHOOK_ERRORS` / `ALERT_WEBHOOK_WINDOW_MS` | ⬜ | Umbral de alerta por errores de webhook (por defecto 10 errores por 60000 ms) |
+| `HEALTH_CRON_STALE_MS` / `ALERT_CRON_COOLDOWN_MS` | ⬜ | Umbral de cron obsoleto para `/api/health` (150000 ms) y cooldown de alerta (300000 ms) |
 
 **Prioridad de valores:** panel (Redis) → variables de entorno → autodetección de Vercel.
 Los secretos de las variables de entorno nunca se devuelven en la API; en el panel se muestra
@@ -596,6 +600,7 @@ solo el origen («guardado en el panel» / «de variables de entorno» / «no de
 | `GET/POST/DELETE /api/setup` | Instalar / restablecer cola / eliminar webhook y comandos (`Authorization: Bearer <SETUP_SECRET>`) |
 | `POST /api/cron` | Procesar captchas caducados en todos los chats (opcional; `Authorization: Bearer <SETUP_SECRET>`) |
 | `POST /api/cron/ads` | Enviar publicaciones programadas y ejecutar autoeliminaciones (cron-job.org cada minuto; `Authorization: Bearer <SETUP_SECRET>`) |
+| `GET /api/health` | Health-check público de monitorización: `503` si el heartbeat de cron está obsoleto o la última ejecución falló |
 | `GET /api/admin/ads?chatId=…` | Lista de publicaciones del chat (solo admins globales) |
 | `POST/PUT/DELETE /api/admin/ads` | Crear / modificar / eliminar una publicación |
 | `POST /api/admin/ads/send` | «Enviar ahora» la publicación seleccionada |

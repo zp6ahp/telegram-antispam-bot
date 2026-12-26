@@ -579,6 +579,10 @@ Create cronjob → URL выше → Schedule «Every 1 minute» → метод P
 | `VERCEL_ENV` / `NODE_ENV` | ⬜ авто | Определяют production-режим (в т.ч. fail-closed rate-limit по умолчанию и `Secure` cookie) |
 | `SESSION_SECRET` | ⬜ | Может использоваться как ключевой материал (шифрование секретов и подпись сессий) |
 | `CRON_SECRET` | ⬜ | Синоним `SETUP_SECRET` (совместимо с Vercel Cron) |
+| `CRON_LEGACY_QUERY` | ⬜ | `0` — отключает временный legacy-вход cron через `GET ?secret=` (после перевода cron-job.org на `POST` + `Authorization: Bearer`) |
+| `OBSERVABILITY_WEBHOOK_URL` / `OBSERVABILITY_TOKEN` | ⬜ | Внешний JSON-приёмник метрик и алертов (webhook errors spike, cron stale/failed) и Bearer-токен к нему; Vercel Log Drains также собирает JSON-логи |
+| `ALERT_WEBHOOK_ERRORS` / `ALERT_WEBHOOK_WINDOW_MS` | ⬜ | Порог алерта по ошибкам вебхука (по умолчанию 10 ошибок за 60000 мс) |
+| `HEALTH_CRON_STALE_MS` / `ALERT_CRON_COOLDOWN_MS` | ⬜ | Порог устаревания cron для `/api/health` (150000 мс) и cooldown алерта (300000 мс) |
 
 **Приоритет значений:** панель (Redis) → переменные окружения → автоопределение Vercel.
 Секреты из переменных окружения никогда не возвращаются в API; в панели показывается
@@ -592,6 +596,7 @@ Create cronjob → URL выше → Schedule «Every 1 minute» → метод P
 | `GET/POST/DELETE /api/setup` | Установить / сбросить очередь / удалить вебхук и команды (`Authorization: Bearer <SETUP_SECRET>`) |
 | `POST /api/cron` | Обработать просроченные капчи во всех чатах (необязательно; `Authorization: Bearer <SETUP_SECRET>`) |
 | `POST /api/cron/ads` | Отправить рекламные посты по расписанию и выполнить автоудаления (cron-job.org раз в минуту; `Authorization: Bearer <SETUP_SECRET>`) |
+| `GET /api/health` | Публичный health-check для мониторинга: `503`, если cron-heartbeat устарел или последний запуск с ошибкой |
 | `GET /api/admin/ads?chatId=…` | Список рекламных постов чата (только глобальные админы) |
 | `POST/PUT/DELETE /api/admin/ads` | Создать / изменить / удалить рекламный пост |
 | `POST /api/admin/ads/send` | «Отправить сейчас» выбранный пост |

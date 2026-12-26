@@ -1,7 +1,7 @@
 import type { AsbChatId, AsbTelegramApi } from '@/types/domain.ts';
 import { kvDel, kvKeys, setRemove } from '../store.ts';
 import { ADS_CHATS_KEY } from '../ads/keys.ts';
-import { updateAdDeletions } from './ad-deletions.ts';
+import { updateAdDeletions, updateBotDeletions } from './ad-deletions.ts';
 import { releasePendingCaptchaUsers } from '../captcha/cleanup.ts';
 import { listChatScopedKeys, migrationMarkerKey, migrationSnapshotKey } from './chat-keys.ts';
 import { invalidateSettingsCache } from '../settings-store.ts';
@@ -42,8 +42,6 @@ export async function removeChat(
   invalidateSettingsCache(id);
   await setRemove('chats', id);
   await setRemove(ADS_CHATS_KEY, id);
-  await updateAdDeletions((entry) => {
-    if (!entry || typeof entry !== 'object') return entry;
-    return String(entry.chatId) === id ? null : entry;
-  });
+  await updateAdDeletions((entry) => (String(entry.chatId) === id ? null : entry));
+  await updateBotDeletions((entry) => (String(entry.chatId) === id ? null : entry));
 }

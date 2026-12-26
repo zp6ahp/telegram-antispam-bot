@@ -2,7 +2,7 @@ import { setJSON, setAdd, kvKeys, kvRename } from '../store.ts';
 import { saveSettings } from '../settings-store.ts';
 import { sanitizeStats } from '../stats.ts';
 import { ADS_CHATS_KEY } from '../ads/keys.ts';
-import { updateAdDeletions } from './ad-deletions.ts';
+import { updateAdDeletions, updateBotDeletions } from './ad-deletions.ts';
 import { saveChatInfo } from './info.ts';
 import { CHAT_SCOPED_PREFIXES } from './chat-keys.ts';
 import type { AsbAd, AsbChatId } from '@/types/domain.ts';
@@ -59,9 +59,10 @@ export async function applyMigrationSteps({
       if (await kvRename(key, target)) movedKeys.push({ from: key, to: target });
     }
   }
-  await updateAdDeletions((entry) => {
-    if (!entry || typeof entry !== 'object') return entry;
-    if (String(entry.chatId) !== oldId) return entry;
-    return { ...entry, chatId: Number(newId) };
-  });
+  await updateAdDeletions((entry) =>
+    String(entry.chatId) === oldId ? { ...entry, chatId: Number(newId) } : entry
+  );
+  await updateBotDeletions((entry) =>
+    String(entry.chatId) === oldId ? { ...entry, chatId: Number(newId) } : entry
+  );
 }

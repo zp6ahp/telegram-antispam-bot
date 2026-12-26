@@ -585,6 +585,10 @@ padding for the notch. The service worker does not cache API responses — only 
 | `VERCEL_ENV` / `NODE_ENV` | ⬜ auto | Determine production mode (including fail-closed rate-limit by default and `Secure` cookie) |
 | `SESSION_SECRET` | ⬜ | Can be used as key material (secret encryption and session signing) |
 | `CRON_SECRET` | ⬜ | Alias for `SETUP_SECRET` (Vercel Cron compatible) |
+| `CRON_LEGACY_QUERY` | ⬜ | `0` — disables the temporary legacy cron auth via `GET ?secret=` (after switching cron-job.org to `POST` + `Authorization: Bearer`) |
+| `OBSERVABILITY_WEBHOOK_URL` / `OBSERVABILITY_TOKEN` | ⬜ | External JSON sink for metrics and alerts (webhook errors spike, stale/failed cron) and its bearer token; Vercel Log Drains also ingests JSON logs |
+| `ALERT_WEBHOOK_ERRORS` / `ALERT_WEBHOOK_WINDOW_MS` | ⬜ | Webhook error spike alert threshold (default 10 errors per 60000 ms) |
+| `HEALTH_CRON_STALE_MS` / `ALERT_CRON_COOLDOWN_MS` | ⬜ | Cron staleness threshold for `/api/health` (150000 ms) and alert cooldown (300000 ms) |
 
 **Value priority:** panel (Redis) → environment variables → Vercel auto-detection.
 Secrets from environment variables are never returned by the API; the panel shows
@@ -598,6 +602,7 @@ only the source ("saved in the panel" / "from environment variables" / "not set"
 | `GET/POST/DELETE /api/setup` | Install / reset pending updates / remove the webhook and commands (`Authorization: Bearer <SETUP_SECRET>`) |
 | `POST /api/cron` | Process expired captchas in all chats (optional; `Authorization: Bearer <SETUP_SECRET>`) |
 | `POST /api/cron/ads` | Send scheduled ad posts and run auto-deletions (cron-job.org every minute; `Authorization: Bearer <SETUP_SECRET>`) |
+| `GET /api/health` | Public monitoring health-check: `503` if cron heartbeat is stale or the last run failed |
 | `GET /api/admin/ads?chatId=…` | List a chat's ad posts (global admins only) |
 | `POST/PUT/DELETE /api/admin/ads` | Create / update / delete an ad post |
 | `POST /api/admin/ads/send` | "Send now" for the selected post |

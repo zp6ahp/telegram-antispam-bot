@@ -4,7 +4,7 @@ import type { AsbBotRegistrar, AsbTelegramChat } from '@/types/domain.ts';
 import { getConfig } from './runtime-config.ts';
 import { cleanupExpiredCaptchasIfNeeded } from './captcha/lazy-cleanup.ts';
 import { errorMessage } from './errors.ts';
-import { processDeletions } from './cleanup-queue.ts';
+import { processBotMessageDeletions } from './bot-cleanup.ts';
 import { getApi } from './telegram.ts';
 import { registerCommands } from './bot/commands.ts';
 import { registerEvents } from './bot/events.ts';
@@ -56,7 +56,7 @@ async function sweepDueDeletions(): Promise<void> {
   lastDeletionSweepAt = now;
   try {
     const api = await getApi();
-    await processDeletions(api, now, { waitMs: 0 });
+    await processBotMessageDeletions(api, now, { waitMs: 0 });
   } catch {
     // Нет токена/Redis или очередь уже обрабатывает cron — повторим позже.
   }

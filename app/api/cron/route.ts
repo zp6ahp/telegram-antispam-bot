@@ -6,18 +6,23 @@ import { resolveRequestLocale } from '@/lib/i18n';
 import { apiError } from '@/lib/api-response';
 import { errorMessage } from '@/lib/errors';
 import { logger } from '@/lib/logger.ts';
+import { flushObservabilityMetrics } from '@/lib/observability';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 async function runCron(req: Request, allowLegacyQuery: boolean) {
-  const { error } = await requireSharedSecret(req, { allowLegacyQuery });
-  if (error) return error;
+  const auth = await requireSharedSecret(req, { allowLegacyQuery });
+  if (auth.error) return auth.error;
+  const cronAuth = auth.legacy ? 'legacy' : 'header';
   try {
     const result = await runCaptchaCron();
+    await flushObservabilityMetrics({ cronAuth, cronSource: 'captcha', botDeleted: result.botDeleted });
     return NextResponse.json(result, { headers: NO_STORE });
   } catch (err) {
-    logger.error('[cron] captcha run error:', errorMessage(err));
+    const message = errorMessage(err);
+    logger.error('[cron] captcha run error:', message);
+    await flushObservabilityMetrics({ cronAuth, cronSource: 'captcha', error: message });
     return apiError(resolveRequestLocale(req), 'api.cron.runFailed', undefined, 500);
   }
 }
