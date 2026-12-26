@@ -28,7 +28,6 @@ export async function GET() {
     lastOk,
     ageMs,
     runs: heartbeat?.runs ?? 0,
-    legacyAuth: Boolean(heartbeat?.legacyAuth),
   };
   if (!ok) await reportCronHealthAlert(cron, now);
   return NextResponse.json({ ok, cron, now }, { status: ok ? 200 : 503, headers: NO_STORE });

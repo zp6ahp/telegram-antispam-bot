@@ -98,7 +98,6 @@ export default function CronCard({ initialCron, serverNow, appUrl }: CronCardPro
             {Number(cronInfo.skippedTotal) > 0
               ? ` · ${t('system.cron.skippedTotal', { n: Number(cronInfo.skippedTotal) })}`
               : ''}
-            {cronInfo.legacyAuth === false ? ` · ${t('system.cron.authHeader')}` : ''}
           </div>
         ) : null}
         {cronInfo?.error ? (
@@ -110,9 +109,6 @@ export default function CronCard({ initialCron, serverNow, appUrl }: CronCardPro
               ? t('api.ads.duplicateSkippedAlert', { n: Number(cronInfo.consecutiveSkipped) })
               : cronInfo.alert}
           </div>
-        ) : null}
-        {cronInfo?.legacyAuth === true ? (
-          <div className="alert alert-warn">{t('system.cron.legacyAuthWarning')}</div>
         ) : null}
         {cronError ? <div className="alert alert-warn">{cronError}</div> : null}
         {cronStale ? <div className="alert alert-warn">{t('system.cron.stale')}</div> : null}
@@ -200,7 +196,6 @@ export default function CronCard({ initialCron, serverNow, appUrl }: CronCardPro
           <li>{t('system.cron.step7')}</li>
           <li>{t('system.cron.step8')}</li>
         </ol>
-        <div className="field-hint">{t('system.cron.altAuthHint')}</div>
       </div>
     </Card>
   );

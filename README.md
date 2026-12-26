@@ -301,7 +301,7 @@ There you can, without editing code or env:
 - **Telegram webhook secret** — generated automatically on first run or with the
   "Generate" button. Used as the webhook `secret_token` and verified on every Telegram
   request. After saving, the secret is hidden.
-- **Setup and cron secret (`SETUP_SECRET`)** — passed only in headers: the primary one for cron-job.org is `X-Cron-Secret` with the secret value (no `Bearer`); `X-Setup-Secret` and `Authorization: Bearer <secret>` are also accepted. Headers work for `/api/setup`, `/api/cron` and `/api/cron/ads` (cron endpoints accept POST only). If unset, the webhook secret is used.
+- **Setup and cron secret (`SETUP_SECRET`)** — passed only in the `X-Cron-Secret` header with the secret value (no `Bearer`) to `/api/setup`, `/api/cron` and `/api/cron/ads` (cron endpoints accept POST only). If unset, the webhook secret is used.
   Hints for both secrets and the **"⏰ Cron"** block with a ready URL are in
   **Basic → Bot & Access** («Основные → Бот и доступ»).
 - **Public URL (`APP_URL`)** — defaults to the Vercel domain; you can specify your own
@@ -472,7 +472,7 @@ The header buttons work with both chat settings and system settings:
 | Global administrator IDs | [@userinfobot](https://t.me/userinfobot) or `/id` in the bot | First-run wizard or **Basic → Bot & Access → Panel access** | Numeric Telegram IDs separated by commas or new lines. The panel list overrides the `ADMIN_IDS` env variable. |
 | Public application URL | Your HTTPS domain or the Vercel domain | **Basic → Bot & Access → Webhook and application URL** | Leave empty to use the automatic Vercel domain. Telegram webhooks require `https://`. Used for the webhook and links in messages/rules. |
 | Telegram webhook secret | Generated automatically or with **Generate** | **Basic → Bot & Access → Secrets** | 8–256 characters: Latin letters, digits, `_`, `-`. Required for `/api/webhook`. After changing, click Save (the webhook is re-applied). Hidden after saving. |
-| Setup and cron secret (`SETUP_SECRET`) | Generate or set your own | **Basic → Bot & Access → Secrets** | Used for `/api/setup`, `/api/cron`, `/api/cron/ads` via the `X-Cron-Secret` header with the secret value (primary method); `X-Setup-Secret` and `Authorization: Bearer …` are also accepted. If empty, the webhook secret is used. |
+| Setup and cron secret (`SETUP_SECRET`) | Generate or set your own | **Basic → Bot & Access → Secrets** | Used for `/api/setup`, `/api/cron`, `/api/cron/ads` via the `X-Cron-Secret` header with the secret value (no `Bearer`). If empty, the webhook secret is used. |
 | CAS API key (Combot Anti-Spam) | [combot.org](https://combot.org) via Telegram → **Settings → API key** | **Basic → Bot & Access → Secrets → CAS API key** | Optional; required only for CAS checks. LOLS works without a key. Stored encrypted and write-only. |
 | Log channel | Telegram channel ID (`-100…`) or `@channel_username` | **Overview → Logs and trusted users → Log channel ID** | The bot must be an administrator of the channel. All punishments, reports, and captcha events are sent there. |
 | Trusted users | Telegram IDs | **Overview → Logs and trusted users → Trusted users** | IDs separated by commas or new lines; these users are never moderated. |
@@ -483,7 +483,7 @@ The header buttons work with both chat settings and system settings:
 | Rules and welcome | Write your own or use defaults | **Basic → Rules & Welcome** | Rules are shown by `/rules` and at `/rules/<chat_id>`. Welcome supports `{name}`, `{chat}`, `{rules_url}`, `{rules}` and Telegram HTML. Default templates follow the chat language. |
 | Warnings | Your moderation policy | **Antispam → Warnings** | Maximum warnings, punishment at limit, mute duration, expiration days. |
 | Scheduled ads | Your ad content | **Ads → Posts & Schedule** | Create a post, choose schedule (once/daily/weekly/every N hours), timezone, button, pin, auto-delete; save inside the editor. |
-| Ad cron | Copy from the panel | **Basic → Bot & Access → Cron** → paste into [cron-job.org](https://cron-job.org) | URL `https://<domain>/api/cron/ads` (no `?secret=`); method POST, interval 1 minute, in Advanced → Headers set `X-Cron-Secret` = the `SETUP_SECRET` value. The step-by-step guide and copy buttons are in the "⏰ Cron" card. Required for scheduled posts and auto-deletion. |
+| Ad cron | Copy from the panel | **Basic → Bot & Access → Cron** → paste into [cron-job.org](https://cron-job.org) | URL `https://<domain>/api/cron/ads`; method POST, interval 1 minute, in Advanced → Headers set `X-Cron-Secret` = the `SETUP_SECRET` value. The step-by-step guide and copy buttons are in the "⏰ Cron" card. Required for scheduled posts and auto-deletion. |
 | Telegram bot rights | Group administrator settings | Group → Administrators → bot permissions | Enable **Delete messages**, **Ban users**, **Restrict members** (captcha/mute), **Pin messages** (optional for `/pin`). Also disable privacy mode in @BotFather or make the bot an admin. |
 
 ### 5. First setup checklist
@@ -532,12 +532,10 @@ X-Cron-Secret: <SECRET>
 ```
 
 `SECRET` is the "Setup and cron secret" from **Basic → Bot & Access → Secrets**
-(if it is not set, the webhook secret is used). `X-Cron-Secret` is the primary and simplest
-method: the header value is the secret itself, with no `Bearer` prefix. The `Authorization: Bearer <SECRET>`
-and `X-Setup-Secret` headers are also supported.
+(if it is not set, the webhook secret is used). `X-Cron-Secret` is the only cron auth method: the header value is the secret itself, with no `Bearer` prefix.
 
 Setting up in [cron-job.org](https://cron-job.org):
-1. **Create cronjob** → **Common** tab: URL `https://<your-domain>/api/cron/ads` (no `?secret=`), Schedule → **Every 1 minute**.
+1. **Create cronjob** → **Common** tab: URL `https://<your-domain>/api/cron/ads`, Schedule → **Every 1 minute**.
 2. **Advanced** tab/section: Request method → **POST**.
 3. There, in **Advanced → Headers → Add header**: Name = `X-Cron-Secret`, Value = `<SECRET>` (no `Bearer`, quotes or spaces).
 4. **Save**, then **Test run**: expect HTTP 200 and a JSON response like `{"ok":true,...}`.
@@ -593,7 +591,6 @@ padding for the notch. The service worker does not cache API responses — only 
 | `VERCEL_ENV` / `NODE_ENV` | ⬜ auto | Determine production mode (including fail-closed rate-limit by default and `Secure` cookie) |
 | `SESSION_SECRET` | ⬜ | Can be used as key material (secret encryption and session signing) |
 | `CRON_SECRET` | ⬜ | Alias for `SETUP_SECRET` (Vercel Cron compatible) |
-| `CRON_LEGACY_QUERY` | ⬜ | `0` — disables the temporary legacy cron auth via `GET ?secret=` (after switching cron-job.org to `POST` + `X-Cron-Secret` header) |
 | `OBSERVABILITY_WEBHOOK_URL` / `OBSERVABILITY_TOKEN` | ⬜ | External JSON sink for metrics and alerts (webhook errors spike, stale/failed cron) and its bearer token; Vercel Log Drains also ingests JSON logs |
 | `ALERT_WEBHOOK_ERRORS` / `ALERT_WEBHOOK_WINDOW_MS` | ⬜ | Webhook error spike alert threshold (default 10 errors per 60000 ms) |
 | `HEALTH_CRON_STALE_MS` / `ALERT_CRON_COOLDOWN_MS` | ⬜ | Cron staleness threshold for `/api/health` (150000 ms) and alert cooldown (300000 ms) |
@@ -607,7 +604,7 @@ only the source ("saved in the panel" / "from environment variables" / "not set"
 | Method and path | Purpose |
 | --- | --- |
 | `POST /api/webhook` | Receive Telegram updates (only with the correct secret token) |
-| `GET/POST/DELETE /api/setup` | Install / reset pending updates / remove the webhook and commands (`X-Cron-Secret` or `X-Setup-Secret` / `Authorization: Bearer <SETUP_SECRET>`) |
+| `GET/POST/DELETE /api/setup` | Install / reset pending updates / remove the webhook and commands (`X-Cron-Secret` = `SETUP_SECRET`) |
 | `POST /api/cron` | Process expired captchas in all chats (optional; `X-Cron-Secret` = `SETUP_SECRET`) |
 | `POST /api/cron/ads` | Send scheduled ad posts and run auto-deletions (cron-job.org every minute; `X-Cron-Secret` = `SETUP_SECRET`) |
 | `GET /api/health` | Public monitoring health-check: `503` if cron heartbeat is stale or the last run failed |
@@ -725,7 +722,7 @@ E2E smoke: `npm run test:e2e` (Playwright desktop + Pixel 7 mobile Chromium + iP
 - **Webhook.** The webhook secret is required for applying it; every incoming request is compared
   against it in constant time. If the secret is not configured, `/api/webhook` returns 503 and does not
   process updates (fail-closed). For `/api/setup` and `/api/cron`, the setup secret (or webhook
-  secret) is used. The primary way is the `X-Cron-Secret` header with the secret value (no `Bearer`); `X-Setup-Secret` and `Authorization: Bearer <secret>` are also accepted, and cron endpoints require `POST`. For backward compatibility the old `GET /api/cron/ads?secret=…` form is temporarily accepted (disable with `CRON_LEGACY_QUERY=0`); the setup secret and `/api/setup` accept headers only.
+  secret) is used. The secret is passed in the `X-Cron-Secret` header with the secret value (no `Bearer`); cron endpoints require `POST`, and secrets in query parameters are rejected.
 - **Validation.** `appUrl` — only `http(s)` without credentials; token — format check and
   `getMe`; secrets — `[A-Za-z0-9_-]{8,256}`; administrator IDs — strictly numeric.
   All API responses are sent with `Cache-Control: no-store`.
@@ -745,7 +742,7 @@ E2E smoke: `npm run test:e2e` (Playwright desktop + Pixel 7 mobile Chromium + iP
 | Webhook was not applied after saving the token | Check "Public URL" — HTTPS is required. On Vercel it is filled automatically; for local development a tunnel is needed |
 | Webhook returns 403 | The webhook secret in Telegram does not match the one saved in the panel. Click "Apply webhook" (or save the settings again) |
 | "Failed to decrypt saved secrets" | `CONFIG_ENCRYPTION_KEY` / `SESSION_SECRET` / Redis REST token changed. Re-enter the bot token, secrets, and a new password |
-| `/api/setup` or `/api/cron` return 403 | Wrong or missing header secret. Send `X-Cron-Secret: <secret>` (or `X-Setup-Secret`, or `Authorization: Bearer <secret>`) with the setup secret from the panel (or `SETUP_SECRET`/webhook secret if it is not set); cron endpoints require POST. In cron-job.org check Advanced → Headers: Name = `X-Cron-Secret`, Value = secret without `Bearer` or quotes |
+| `/api/setup` or `/api/cron` return 403 | Wrong or missing `X-Cron-Secret` header. Send `X-Cron-Secret: <secret>` with the setup secret from the panel (or `SETUP_SECRET`/webhook secret if it is not set); cron endpoints require POST. In cron-job.org check Advanced → Headers: Name = `X-Cron-Secret`, Value = secret without `Bearer` or quotes |
 | Captcha does not work | The bot lacks the "Restrict members" right, or the timeout is less than 35 sec (raised to 35 automatically) |
 | `/purge` did not delete everything | Telegram only allows deleting messages younger than 48 hours; the command limit is 100 messages |
 

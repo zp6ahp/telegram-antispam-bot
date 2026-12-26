@@ -655,7 +655,9 @@ test('cron/ads route: forbidden, success and runFailed catch branches', async ()
   await store.kvDel('ads:lock');
   try {
     const forbidden = await cronAdsRoute.POST(makeReq('https://example.test/api/cron/ads', { method: 'POST', locale: 'en', body: {} }));
-    check('cron routes: deprecated GET kept for legacy cron-job compatibility', typeof cronRoute.GET === 'function' && typeof cronAdsRoute.GET === 'function');
+    check('cron routes: POST only, GET handlers removed', typeof cronRoute.GET === 'undefined' && typeof cronAdsRoute.GET === 'undefined');
+    const queryOnly = await cronAdsRoute.POST(new Request('https://example.test/api/cron/ads?secret=setup_12345678', { method: 'POST' }));
+    check('cron/ads: query-string secret rejected', queryOnly.status === 403, String(queryOnly.status));
     const forbiddenBody = await forbidden.json();
     check(
       'cron/ads: forbidden without secret localized',

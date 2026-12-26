@@ -54,9 +54,9 @@ export default {
   'system.secrets.setup.label': { en: 'Setup and cron secret (SETUP_SECRET)', ru: 'Секрет настройки и cron (SETUP_SECRET)', es: 'Secreto de configuración y cron (SETUP_SECRET)' },
   'system.secrets.setup.lead': { en: 'Secret for cron requests and service endpoints (scheduled ads). If empty, the webhook secret is used.', ru: 'Секрет для cron-запросов и служебных эндпоинтов (реклама по расписанию). Если пусто — берётся секрет вебхука.', es: 'Secreto para las solicitudes cron y los endpoints de servicio (publicidad programada). Si está vacío, se usa el secreto del webhook.' },
   'system.secrets.setup.rest': {
-    en: 'Technically: for cron-job.org use the X-Cron-Secret header whose value is the secret itself (no "Bearer" prefix). Authorization: Bearer <secret> and X-Setup-Secret are also accepted. Headers work for /api/setup, /api/cron and /api/cron/ads; cron endpoints accept POST only. The old ?secret= URL form is temporarily accepted for existing jobs (disable with CRON_LEGACY_QUERY=0).',
-    ru: 'Технически: для cron-job.org используйте заголовок X-Cron-Secret со значением секрета (без слова Bearer). Также принимаются Authorization: Bearer <секрет> и X-Setup-Secret. Заголовки работают для /api/setup, /api/cron и /api/cron/ads; cron-эндпоинты принимают только POST. Старый вариант с ?secret= в URL временно принимается для существующих заданий (отключается CRON_LEGACY_QUERY=0).',
-    es: 'Técnicamente: para cron-job.org usa la cabecera X-Cron-Secret con el secreto como valor (sin el prefijo Bearer). También se aceptan Authorization: Bearer <secreto> y X-Setup-Secret. Las cabeceras funcionan para /api/setup, /api/cron y /api/cron/ads; los endpoints cron solo aceptan POST. La forma antigua con ?secret= en la URL se acepta temporalmente para tareas existentes (se desactiva con CRON_LEGACY_QUERY=0).',
+    en: 'Technically: the secret is passed in the X-Cron-Secret header with the secret value (no "Bearer" prefix) for /api/setup, /api/cron and /api/cron/ads. Cron endpoints accept POST only.',
+    ru: 'Технически: секрет передаётся в заголовке X-Cron-Secret со значением секрета (без слова Bearer) — для /api/setup, /api/cron и /api/cron/ads. Cron-эндпоинты принимают только POST.',
+    es: 'Técnicamente: el secreto se pasa en la cabecera X-Cron-Secret con el secreto como valor (sin el prefijo Bearer) para /api/setup, /api/cron y /api/cron/ads. Los endpoints cron solo aceptan POST.',
   },
   'system.secrets.cas.label': { en: 'CAS API key (Combot Anti-Spam)', ru: 'CAS API key (Combot Anti-Spam)', es: 'CAS API key (Combot Anti-Spam)' },
   'system.secrets.cas.hint': {
@@ -97,16 +97,6 @@ export default {
     en: 'Cron has not checked in for more than 2.5 minutes. Check that the job in cron-job.org is enabled, the method is POST, the interval is 1 minute, and the X-Cron-Secret header value matches the secret saved in the panel.',
     ru: 'Крон не отстучался дольше 2,5 минут. Проверьте, что задание в cron-job.org включено, метод — POST, интервал — 1 минута, а заголовок X-Cron-Secret совпадает с сохранённым в панели секретом.',
     es: 'El cron lleva más de 2,5 minutos sin dar señal. Comprueba que la tarea en cron-job.org esté activada, el método sea POST, el intervalo sea de 1 minuto y la cabecera X-Cron-Secret coincida con el secreto guardado en el panel.',
-  },
-  'system.cron.legacyAuthWarning': {
-    en: '⚠️ Cron is still authenticating with the deprecated method: the secret is in the URL (?secret=...). Remove ?secret= from the job URL in cron-job.org, add the X-Cron-Secret header as shown below, and after the next successful run legacy auth can be disabled (CRON_LEGACY_QUERY=0).',
-    ru: '⚠️ Cron всё ещё авторизуется устаревшим способом — секретом в URL (?secret=...). Уберите ?secret= из URL задания в cron-job.org, добавьте заголовок X-Cron-Secret по инструкции ниже, и после следующего успешного запуска legacy-режим можно отключить (CRON_LEGACY_QUERY=0).',
-    es: '⚠️ El cron aún se autentica con el método obsoleto: el secreto está en la URL (?secret=...). Quita ?secret= de la URL de la tarea en cron-job.org, añade la cabecera X-Cron-Secret según la instrucción de abajo y, tras la siguiente ejecución correcta, se puede desactivar el modo legacy (CRON_LEGACY_QUERY=0).',
-  },
-  'system.cron.authHeader': {
-    en: 'auth: header (no secret in URL)',
-    ru: 'авторизация: заголовок (секрета в URL нет)',
-    es: 'autorización: cabecera (sin secreto en la URL)',
   },
   'system.cron.urlLabel': { en: 'URL for cron (POST, cron-job.org, every minute)', ru: 'URL для cron (POST, cron-job.org, каждую минуту)', es: 'URL para cron (POST, cron-job.org, cada minuto)' },
   'system.cron.copyUrl': { en: 'Copy URL', ru: 'Копировать URL', es: 'Copiar URL' },
@@ -152,9 +142,9 @@ export default {
     es: 'Abre cron-job.org → Create cronjob (o Edit en la tarea existente).',
   },
   'system.cron.step2': {
-    en: 'URL: paste the copied address above. After /api/cron/ads there must be nothing — remove ?secret=... if it is still there.',
-    ru: 'URL: вставьте скопированный адрес выше. После /api/cron/ads не должно быть ничего лишнего — удалите ?secret=... , если он ещё есть.',
-    es: 'URL: pega la dirección copiada arriba. Después de /api/cron/ads no debe haber nada — elimina ?secret=... si sigue ahí.',
+    en: 'URL: paste the copied address above — no extra parameters after /api/cron/ads.',
+    ru: 'URL: вставьте скопированный адрес выше — без каких-либо параметров после /api/cron/ads.',
+    es: 'URL: pega la dirección copiada arriba — sin parámetros adicionales después de /api/cron/ads.',
   },
   'system.cron.step3': {
     en: 'Schedule: Every 1 minute (the cron sends scheduled ads and drains queues every minute).',
@@ -185,11 +175,6 @@ export default {
     en: 'If Test run returns 403 — check that the header name is exactly X-Cron-Secret and the value is the secret from Secrets with no spaces, quotes or "Bearer". If 405 — POST is not selected. If the status still does not appear — the job is disabled or its interval is longer than 2.5 minutes.',
     ru: 'Если Test run вернул 403 — проверьте, что имя заголовка ровно X-Cron-Secret, а значение — секрет из «Секреты» без пробелов, кавычек и слова Bearer. Если 405 — выбран не POST. Если статус не появился — задание выключено или интервал больше 2,5 минут.',
     es: 'Si Test run devuelve 403 — comprueba que el nombre de la cabecera sea exactamente X-Cron-Secret y el valor sea el secreto de «Secretos» sin espacios, comillas ni Bearer. Si devuelve 405 — no está seleccionado POST. Si el estado no aparece — la tarea está desactivada o el intervalo supera 2,5 minutos.',
-  },
-  'system.cron.altAuthHint': {
-    en: 'Alternative: the Authorization header with value Bearer <secret> is also supported, but X-Cron-Secret is simpler — no Bearer prefix needed.',
-    ru: 'Альтернатива: также поддерживается заголовок Authorization со значением Bearer <секрет>, но X-Cron-Secret проще — не нужен префикс Bearer.',
-    es: 'Alternativa: también se admite la cabecera Authorization con el valor Bearer <secreto>, pero X-Cron-Secret es más simple — no hace falta el prefijo Bearer.',
   },
 
   'system.webhook.title': { en: '🌐 Webhook and application URL', ru: '🌐 Вебхук и адрес приложения', es: '🌐 Webhook y URL de la aplicación' },

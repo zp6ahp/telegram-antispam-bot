@@ -38,7 +38,6 @@ export async function recordCronHeartbeat(result: Partial<AsbCronHeartbeat> = {}
         locked,
         error: result.error ? String(result.error).slice(0, 300) : '',
         runs: (Number(prev?.runs) || 0) + 1,
-        legacyAuth: Boolean(result.legacyAuth),
       };
       await setJSON(CRON_HEARTBEAT_KEY, entry, 30 * 24 * 3600);
       if (alert) logger.warn('[ads] cron heartbeat alert:', alert);

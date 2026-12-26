@@ -136,10 +136,10 @@ test('/api/health: ok, stale and failed cron heartbeat states', async () => {
     let body = await res.json();
     check('health: no heartbeat -> 503 stale', res.status === 503 && body.ok === false && body.cron.stale === true && body.cron.lastOk === null && res.headers.get('cache-control') === 'no-store');
 
-    await heartbeat.recordCronHeartbeat({ sent: 0, legacyAuth: true });
+    await heartbeat.recordCronHeartbeat({ sent: 0 });
     res = await healthRoute.GET();
     body = await res.json();
-    check('health: fresh heartbeat -> 200 ok', res.status === 200 && body.ok === true && body.cron.stale === false && body.cron.lastOk === true && body.cron.legacyAuth === true && body.cron.runs >= 1);
+    check('health: fresh heartbeat -> 200 ok', res.status === 200 && body.ok === true && body.cron.stale === false && body.cron.lastOk === true && body.cron.runs >= 1 && !('legacyAuth' in body.cron));
 
     const prev = await heartbeat.getCronHeartbeat();
     await store.setJSON('cron:ads:last', { ...prev, at: Date.now() - 200000, ok: true });
@@ -159,26 +159,24 @@ test('/api/health: ok, stale and failed cron heartbeat states', async () => {
   assertDone();
 });
 
-test('cron auth telemetry: heartbeat records legacy/header mode and metrics counters', async () => {
+test('cron auth: X-Cron-Secret header accepted, query rejected, metrics and heartbeat updated', async () => {
   const prevSetup = process.env.SETUP_SECRET;
   process.env.SETUP_SECRET = 'setup_12345678';
   await store.kvDel('app:config', 'cron:ads:last');
   metrics.resetMetrics();
   try {
-    const headerReq = new Request('https://example.test/api/cron/ads', { method: 'POST', headers: { authorization: 'Bearer setup_12345678' } });
+    const headerReq = new Request('https://example.test/api/cron/ads', { method: 'POST', headers: { 'x-cron-secret': 'setup_12345678' } });
     const headerAuth = await requireSharedSecret(headerReq);
-    check('cron auth: header result legacy=false', headerAuth.error === undefined && headerAuth.legacy === false);
-    const legacyReq = new Request('https://example.test/api/cron/ads?secret=setup_12345678');
-    const legacyAuth = await requireSharedSecret(legacyReq, { allowLegacyQuery: true });
-    check('cron auth: legacy query result legacy=true', legacyAuth.error === undefined && legacyAuth.legacy === true);
+    check('cron auth: X-Cron-Secret header accepted', headerAuth.error === undefined && !('legacy' in headerAuth));
+    const queryReq = new Request('https://example.test/api/cron/ads?secret=setup_12345678', { method: 'POST' });
+    const queryAuth = await requireSharedSecret(queryReq);
+    check('cron auth: query secret rejected with 403', queryAuth.error?.status === 403);
     const snap = metrics.metricsSnapshot();
-    check('cron auth: metrics count both modes', snap.counters['cron.auth.header'] === 1 && snap.counters['cron.auth.legacy'] === 1);
+    check('cron auth: header metric incremented, no legacy metric', snap.counters['cron.auth.header'] === 1 && !snap.counters['cron.auth.legacy']);
 
-    const hbLegacy = await heartbeat.recordCronHeartbeat({ legacyAuth: true, ok: true });
-    const storedLegacy = await heartbeat.getCronHeartbeat();
-    const hbHeader = await heartbeat.recordCronHeartbeat({ legacyAuth: false, ok: true });
-    const storedHeader = await heartbeat.getCronHeartbeat();
-    check('heartbeat: legacyAuth recorded and overwritten', hbLegacy?.legacyAuth === true && storedLegacy?.legacyAuth === true && hbHeader?.legacyAuth === false && storedHeader?.legacyAuth === false);
+    const hb = await heartbeat.recordCronHeartbeat({ ok: true });
+    const stored = await heartbeat.getCronHeartbeat();
+    check('heartbeat: recorded without legacyAuth field', hb?.ok === true && stored?.ok === true && !('legacyAuth' in (stored || {})));
   } finally {
     if (prevSetup === undefined) delete process.env.SETUP_SECRET;
     else process.env.SETUP_SECRET = prevSetup;

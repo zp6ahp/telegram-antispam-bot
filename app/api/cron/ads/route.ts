@@ -12,10 +12,9 @@ import { processBotMessageDeletions } from '@/lib/bot-cleanup';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-async function run(req: Request, allowLegacyQuery: boolean) {
-  const auth = await requireSharedSecret(req, { allowLegacyQuery });
+async function run(req: Request) {
+  const auth = await requireSharedSecret(req);
   if (auth.error) return auth.error;
-  const legacyAuth = Boolean(auth.legacy);
   try {
     const api = await getApi();
     const result = await processDueAds(api);
@@ -25,24 +24,19 @@ async function run(req: Request, allowLegacyQuery: boolean) {
     } catch (cleanupError) {
       logger.warn('[cron] bot cleanup skipped:', errorMessage(cleanupError));
     }
-    const heartbeat = await recordCronHeartbeat({ ...result, legacyAuth });
-    await flushObservabilityMetrics({ cron: heartbeat, cronAuth: legacyAuth ? 'legacy' : 'header', botDeleted });
+    const heartbeat = await recordCronHeartbeat(result);
+    await flushObservabilityMetrics({ cron: heartbeat, cronAuth: 'header', botDeleted });
     return NextResponse.json({ ...result, botDeleted }, { headers: NO_STORE });
   } catch (err) {
     const message = errorMessage(err);
     logger.error('[cron] ads run error:', message);
-    const heartbeat = await recordCronHeartbeat({ ok: false, error: message, legacyAuth });
-    await flushObservabilityMetrics({ cron: heartbeat, cronAuth: legacyAuth ? 'legacy' : 'header', error: message });
+    const heartbeat = await recordCronHeartbeat({ ok: false, error: message });
+    await flushObservabilityMetrics({ cron: heartbeat, cronAuth: 'header', error: message });
     return apiError(resolveRequestLocale(req), 'api.cron.runFailed', undefined, 500);
   }
 }
 
-/** POST /api/cron/ads — отправка постов по расписанию и автоудаления; секрет в заголовке. */
+/** POST /api/cron/ads — отправка постов по расписанию и автоудаления; секрет в заголовке X-Cron-Secret. */
 export async function POST(req: Request) {
-  return run(req, true);
-}
-
-/** @deprecated GET оставлен для совместимости со старыми cron-job.org заданиями (до CRON_LEGACY_QUERY=0). */
-export async function GET(req: Request) {
-  return run(req, true);
+  return run(req);
 }
