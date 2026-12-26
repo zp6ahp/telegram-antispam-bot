@@ -38,7 +38,7 @@ export async function requireGlobalAdmin(
 }
 
 /**
- * Проверяет общий секрет для cron/setup-эндпоинтов (Authorization: Bearer или X-Cron-Secret/X-Setup-Secret).
+ * Проверяет общий секрет для cron/setup-эндпоинтов (основной заголовок X-Cron-Secret; также X-Setup-Secret и Authorization: Bearer).
  * allowLegacyQuery временно принимает ?secret= для уже настроенных cron-job.org заданий;
  * отключается переменной CRON_LEGACY_QUERY=0.
  */
@@ -61,7 +61,7 @@ export async function requireSharedSecret(
   }
   incMetric(legacyQuery ? 'cron.auth.legacy' : 'cron.auth.header');
   if (legacyQuery) {
-    logger.warn('[cron] deprecated ?secret= query auth used; migrate to POST + Authorization: Bearer / X-Cron-Secret header');
+    logger.warn('[cron] deprecated ?secret= query auth used; migrate to POST + X-Cron-Secret header');
   }
   return { legacy: legacyQuery };
 }

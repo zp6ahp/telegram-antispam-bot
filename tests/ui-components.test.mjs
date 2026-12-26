@@ -60,7 +60,31 @@ test('UI components smoke', async () => {
   check('WebhookStatus error', html.includes('fail'));
 
   html = render(CronCard, { initialCron: null, serverNow: Date.now(), appUrl: 'https://x' });
-  check('CronCard renders URL/status', html.includes('URL для cron') && html.includes('Крон ещё не запускался'));
+  check(
+    'CronCard renders URL/status, X-Cron-Secret header and step-by-step instructions',
+    html.includes('URL для cron') &&
+      html.includes('Крон ещё не запускался') &&
+      html.includes('X-Cron-Secret') &&
+      html.includes('Пошаговая настройка в cron-job.org') &&
+      html.includes('Advanced → Headers') &&
+      html.includes('Test run') &&
+      html.includes('Копировать имя') &&
+      html.includes('Копировать секрет') &&
+      !html.includes('устаревшим способом')
+  );
+  const legacyNow = Date.now();
+  html = render(CronCard, {
+    initialCron: { at: legacyNow, ok: true, runs: 3, sent: 0, failed: 0, skipped: 0, recovered: 0, recoveredTotal: 0, skippedTotal: 0, consecutiveSkipped: 0, alert: '', deleted: 0, locked: false, error: '', legacyAuth: true },
+    serverNow: legacyNow,
+    appUrl: 'https://x',
+  });
+  check('CronCard warns about legacy ?secret= query auth', html.includes('устаревшим способом') && html.includes('CRON_LEGACY_QUERY=0'), html.slice(0, 300));
+  html = render(CronCard, {
+    initialCron: { at: legacyNow, ok: true, runs: 4, sent: 0, failed: 0, skipped: 0, recovered: 0, recoveredTotal: 0, skippedTotal: 0, consecutiveSkipped: 0, alert: '', deleted: 0, locked: false, error: '', legacyAuth: false },
+    serverNow: legacyNow,
+    appUrl: 'https://x',
+  });
+  check('CronCard confirms header auth without warning', html.includes('авторизация: заголовок') && !html.includes('устаревшим способом'), html.slice(0, 300));
 
   html = render(AdCard, {
     ad: { id: 'a', name: 'Пост', text: 'Текст', enabled: false, retryCount: 5, lastError: 'bad', schedule: { type: 'daily', time: '12:00', timezone: 'UTC' } },

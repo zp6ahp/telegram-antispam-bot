@@ -90,7 +90,7 @@
 | `api.setup.saveFailed` | Не удалось сохранить настройки. Проверьте подключение Redis. |
 | `api.setup.savedRereadFailed` | Настройки сохранены, но не удалось перечитать конфигурацию. |
 | `api.setup.tokenMissing` | Токен бота не указан — добавьте его в разделе «Настройки бота». |
-| `api.setup.secretInvalid` | Неверный секрет. Передайте Authorization: Bearer <SETUP_SECRET> (или заголовок X-Setup-Secret / X-Cron-Secret). Секрет настраивается в админке: «Настройки бота» → «Секрет настройки». |
+| `api.setup.secretInvalid` | Неверный секрет. Передайте заголовок X-Cron-Secret со значением секрета (или X-Setup-Secret, или Authorization: Bearer <SETUP_SECRET>). Секрет настраивается в админке: «Настройки бота» → «Секрет настройки». |
 | `api.setup.secretWrong` | Неверный секрет. |
 | `api.system.readFailed` | Не удалось прочитать настройки. Проверьте подключение хранилища. |
 | `api.system.saveFailed` | Не удалось сохранить настройки. Проверьте подключение хранилища. |

@@ -19,10 +19,10 @@ export async function checkPassword(provided: unknown): Promise<boolean> {
 }
 
 export function getRequestSecret(req: Request): string {
+  const direct = req.headers.get('x-cron-secret') || req.headers.get('x-setup-secret') || '';
+  if (direct) return direct;
   const auth = req.headers.get('authorization') || '';
-  const bearer = auth.toLowerCase().startsWith('bearer ') ? auth.slice(7).trim() : '';
-  if (bearer) return bearer;
-  return req.headers.get('x-cron-secret') || req.headers.get('x-setup-secret') || '';
+  return auth.toLowerCase().startsWith('bearer ') ? auth.slice(7).trim() : '';
 }
 
 export async function checkSharedSecret(provided: unknown): Promise<boolean> {

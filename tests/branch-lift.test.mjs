@@ -241,6 +241,7 @@ test('auth secrets and session branches', async () => {
     check('getRequestSecret: setup header', secrets.getRequestSecret(req({ 'x-setup-secret': 'setup123' })) === 'setup123');
     check('getRequestSecret: query secret ignored', secrets.getRequestSecret(req({}, 'https://example.test/?secret=q123')) === '');
     check('getRequestSecret: none', secrets.getRequestSecret(req()) === '');
+    check('getRequestSecret: x-cron-secret takes priority over Authorization', secrets.getRequestSecret(req({ authorization: 'Bearer legacyTok', 'x-cron-secret': 'cronTok' })) === 'cronTok');
     check('checkSharedSecret: not configured', (await secrets.checkSharedSecret('x')) === false);
     check('publicUser: null', secrets.publicUser(null) === null);
     const pu = secrets.publicUser({ uid: 1, name: 'A', global: true, via: 'password' });

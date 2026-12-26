@@ -288,9 +288,14 @@ test('SecretInput and CronCard copy URL', async () => {
     check('CronCard: secret visibility toggle works', document.querySelector('input[name="cron-secret"]').type === 'text');
     copiedText = '';
     await act(async () => {
-      fireEvent.click(screen.getByRole('button', { name: 'Копировать заголовок' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Копировать имя' }));
     });
-    check('CronCard: copies ready Authorization header', copiedText === 'Authorization: Bearer my-secret-123', copiedText);
+    check('CronCard: copies X-Cron-Secret header name', copiedText === 'X-Cron-Secret', copiedText);
+    copiedText = '';
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Копировать секрет' }));
+    });
+    check('CronCard: copies secret value without Bearer prefix', copiedText === 'my-secret-123', copiedText);
     cleanup();
   } finally {
     globalThis.fetch = origFetch;
